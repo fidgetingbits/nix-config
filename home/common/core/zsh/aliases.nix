@@ -235,4 +235,6 @@ in
   tss = "tailscale status";
   tsh = "tailscale help";
   tsv = "tailscale help";
+
+  pause = "read -p 'Press [Enter] key to continue...'";
 }
