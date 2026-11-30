@@ -144,6 +144,10 @@ in
     system.ssh-motd.enable = true;
     llm.cli-tools.enable = true;
     dictation.enable = true;
+    atuin = {
+      enable = true;
+      sync.enable = false;
+    };
   };
 
   stylix = {
