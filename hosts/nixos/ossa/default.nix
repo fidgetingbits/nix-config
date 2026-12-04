@@ -80,7 +80,6 @@
   console.earlySetup = lib.mkDefault true;
 
   # Enable swap on luks
-  boot.initrd.systemd.enable = true;
   boot.supportedFilesystems = [ "ntfs" ];
 
   # Keyring, required for auth even without gnome
@@ -120,7 +119,7 @@
       # gnupg - see yubikey.nix
       paperkey # printed gpg key backup utilitie
       pinentry-curses # for gpg-agent
-      pinentry-gtk2 # for gpg-agent
+      pinentry-gnome3 # for gpg-agent
 
       fw-ectool # FW16 fan speed, charge limit
       ;

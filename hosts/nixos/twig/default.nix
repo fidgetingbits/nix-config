@@ -50,8 +50,6 @@
   #console.font = lib.mkDefault "${pkgs.terminus_font}/share/consolefonts/ter-v32n.psf.gz";
   console.earlySetup = lib.mkDefault true;
 
-  boot.initrd.systemd.enable = true;
-
   # Keyring, required for auth even without gnome
   # FIXME: double check this
   security.pam.services.sddm.enableGnomeKeyring = true;
@@ -66,7 +64,7 @@
       # gnupg - see yubikey.nix
       paperkey # printed gpg key backup utilitie
       pinentry-curses # for gpg-agent
-      pinentry-gtk2 # for gpg-agent
+      pinentry-gnome3 # for gpg-agent
 
       fw-ectool # FW16 fan speed, charge limit
       ;

@@ -28,7 +28,7 @@ in
           ;
         inherit (pkgs.introdus)
           yomitan-api
-          llm-subtrans
+          # llm-subtrans
           ;
       };
 

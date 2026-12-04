@@ -28,7 +28,8 @@ in
         credentialFiles = {
           "GANDIV5_PERSONAL_ACCESS_TOKEN_FILE" = config.sops.secrets."tokens/gandi".path;
         };
-        dnsPropagationCheck = true;
+        dnsRecursivePropagationCheck = true;
+        dnsAuthoritativePropagationCheck = true;
       };
     };
 

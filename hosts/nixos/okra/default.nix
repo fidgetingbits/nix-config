@@ -29,7 +29,6 @@
   ];
 
   boot.initrd = {
-    systemd.enable = true;
     # FIXME: Not sure we need to be explicit with all, but testing virtio due to luks disk errors on qemu
     # This mostly mirrors what is generated on qemu from nixos-generate-config in hardware-configuration.nix
     # NOTE: May be important here for this to be kernelModules, not just availableKernelModules
@@ -71,7 +70,7 @@
       # gnupg - see yubikey.nix
       paperkey # printed gpg key backup utilitie
       pinentry-curses # for gpg-agent
-      pinentry-gtk2 # for gpg-agent
+      pinentry-gnome3 # for gpg-agent
       ;
   };
 

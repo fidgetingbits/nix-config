@@ -37,7 +37,7 @@ in
     systemd.enable = true;
     settings =
       let
-        baseSettings = import ./settings.nix { inherit inputs; };
+        baseSettings = import ./settings.nix { inherit lib inputs; };
         hostConfigPath = lib.custom.relativeToRoot "hosts/nixos/${osConfig.hostSpec.hostName}/noctalia.nix";
         hostSettings = if lib.pathExists hostConfigPath then import hostConfigPath else { };
       in

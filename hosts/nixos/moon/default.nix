@@ -3,7 +3,7 @@
   inputs,
   lib,
   # config,
-  namespace,
+  # namespace,
   ...
 }:
 {
@@ -52,8 +52,6 @@
   introdus = {
     plymouth.enable = true;
   };
-
-  boot.initrd.systemd.enable = true;
 
   networking.networkmanager.enable = true;
   networking.networkmanager.wifi.powersave = false;

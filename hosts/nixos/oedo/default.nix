@@ -76,20 +76,20 @@
       hosts = [ "ooze" ];
     };
     services.llama-swap = {
-    enable = true;
-    allowedHosts = [
-    "ossa"
-    "onyx"
-    # ATM roaming systems will appear as ooze when routing via wireguard
-    "ooze"
-    "opia"
-    ];
-    # See models set in modules/hosts/nixos/llama-swap.nix for full list
-    # Keep default ("all") for now, since everything should run on this box
-    # FIXME: We should probably trim stuff that is "weak" and only for Strix Point
-    # models = [
-    #
-    # ];
+      enable = true;
+      allowedHosts = [
+        "ossa"
+        "onyx"
+        # ATM roaming systems will appear as ooze when routing via wireguard
+        "ooze"
+        "opia"
+      ];
+      # See models set in modules/hosts/nixos/llama-swap.nix for full list
+      # Keep default ("all") for now, since everything should run on this box
+      # FIXME: We should probably trim stuff that is "weak" and only for Strix Point
+      # models = [
+      #
+      # ];
     };
     networking.granularFirewall.allowedRules.llama-swap.hosts =
       let
@@ -115,7 +115,6 @@
 
   # Bootloader.
   boot.supportedFilesystems = [ "ntfs" ];
-  boot.initrd.systemd.enable = true;
 
   services.remoteLuksUnlock = {
     enable = true;
@@ -164,8 +163,6 @@
     wlans = [ "o-lan" ];
   };
 
-
-
   boot.kernelParams =
     let
       # 96 GiB dedicated in BIOS
@@ -179,12 +176,10 @@
       "ttm.page_pool_size=${sz}"
     ];
 
-
   services.btrfs.autoScrub = {
     enable = true;
     interval = "monthly";
   };
-
 
   # ${namespace}.services.monit = {
   #   enable = true;

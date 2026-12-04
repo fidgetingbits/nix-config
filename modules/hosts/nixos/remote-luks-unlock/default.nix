@@ -162,7 +162,6 @@ in
         };
 
         systemd = {
-          enable = true;
           emergencyAccess = cfg.unlockOnly;
           contents."/etc/motd".text = ''
             Use systemd-tty-ask-password-agent

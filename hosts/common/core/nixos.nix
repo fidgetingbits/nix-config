@@ -138,14 +138,14 @@
 
   # FIXME: I've run into a case on ooze where logging just stopped... and I had to restart systemd-journald. Should
   # maybe add a service to restart it if it stops and also send an alert. For now I just restart weekly
-  services.journald.extraConfig = ''
-    SystemMaxUse=4G
-    SystemKeepFree=10G
-    SystemMaxFileSize=128M
-    SystemMaxFiles=500
-    MaxFileSec=1month
-    MaxRetentionSec=2month
-  '';
+  services.journald.settings.Journal = {
+    SystemMaxUse = "4G";
+    SystemKeepFree = "10G";
+    SystemMaxFileSize = "128M";
+    SystemMaxFiles = "500";
+    MaxFileSec = "1month";
+    MaxRetentionSec = "2month";
+  };
   systemd.timers."restart-journald" = {
     wantedBy = [ "timers.target" ];
     timerConfig = {
@@ -168,14 +168,9 @@
     # It supports a richer feature set than the standard linux console VT,
     # including full unicode support, and when the video card supports drm should be much faster.
     enable = true;
-    fonts = [
-      {
-        name = "Source Code Pro";
-        package = pkgs.source-code-pro;
-      }
-    ];
-    extraOptions = "--term xterm-256color";
-    extraConfig = "font-size=12";
+    # config = {
+    # extraOptions = "--term xterm-256color";
+    # };
     # Whether to use 3D hardware acceleration to render the console.
     hwRender = true;
   };

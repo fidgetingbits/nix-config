@@ -9,7 +9,7 @@ let
   sopsFolder = (lib.toString inputs.nix-secrets) + "/sops";
 in
 {
-  home.packages = lib.attrValues { inherit (pkgs) awscli eksctl kubectl; };
+  home.packages = lib.attrValues { inherit (pkgs) awscli2 eksctl kubectl; };
 
   sops = {
     secrets = {

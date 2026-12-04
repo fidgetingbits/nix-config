@@ -555,7 +555,7 @@ in
       # When using -hf for models, it will auto-download from HuggingFace to this cache path
       systemd.services.llama-swap = {
         environment = {
-          "LLAMA_CACHE" = cachePath;
+          "LLAMA_CACHE" = lib.mkForce cachePath;
           "HF_HOME" = modelsPath;
         };
 

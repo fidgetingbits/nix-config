@@ -4,6 +4,7 @@
 # - output will include values from other areas (introdus) which need to be removed
 {
   inputs,
+  lib,
   ...
 }:
 {
@@ -175,12 +176,12 @@
   };
   theme = {
     builtin = "Catppuccin";
-    mode = "dark";
-    source = "builtin";
+    # mode = "dark";
+    # source = "builtin";
   };
   wallpaper = {
     default = {
-      path = "${inputs.nix-assets}/images/wallpapers/astronaut.webp";
+      path = lib.mkForce "${inputs.nix-assets}/images/wallpapers/astronaut.webp";
     };
     enabled = true;
   };

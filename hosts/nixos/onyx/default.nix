@@ -73,7 +73,6 @@ rec {
   };
 
   # Enable swap on luks
-  boot.initrd.systemd.enable = true;
   boot.supportedFilesystems = [ "ntfs" ];
 
   # Keyring, required for auth even without gnome
@@ -85,7 +84,7 @@ rec {
       # gnupg - see yubikey.nix
       paperkey # printed gpg key backup utilitie
       pinentry-curses # for gpg-agent
-      pinentry-gtk2 # for gpg-agent
+      pinentry-gnome # for gpg-agent
       ;
   };
   services.fwupd.enable = true;
