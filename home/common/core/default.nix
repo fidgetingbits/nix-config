@@ -103,5 +103,8 @@
     tealdeer.enable = true;
   };
 
-  introdus.xdg.enable = true;
+  introdus.xdg = {
+    enable = true;
+    editors = [ "nvim-neovide.desktop" ];
+  };
 }
