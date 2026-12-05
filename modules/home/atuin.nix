@@ -34,6 +34,7 @@ in
       enableFishIntegration = false;
 
       settings = {
+        auto_sync = cfg.sync.enable;
         update_check = false;
         filter_mode = "global";
         invert = true;
@@ -54,7 +55,6 @@ in
         ];
       }
       // (lib.mkIf cfg.sync.enable {
-        auto_sync = true;
         sync_address = cfg.sync.server;
         sync_frequency = "30m";
       });
