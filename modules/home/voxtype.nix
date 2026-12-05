@@ -142,6 +142,10 @@ in
               "pgrp" = "pgrep";
               "luojit" = "luajit";
               "opencoed" = "opencode";
+              "I priorly" = "temporarily";
+              "I.O" = "io";
+              "rows in past" = "rosenpass";
+              "Rosen has" = "rosenpass";
             };
 
           };
