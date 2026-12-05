@@ -14,6 +14,7 @@
       inputs.stylix.homeModules.stylix
     ];
 
+  stylix.autoEnable = false;
   home.packages = lib.attrValues {
 
   };

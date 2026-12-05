@@ -27,6 +27,12 @@
       inputs.stylix.homeModules.stylix
     ];
 
+  stylix.targets = {
+    nixos-icons.enable = false;
+    gtksourceview.enable = false;
+
+  };
+  stylix.autoEnable = false;
   home.packages =
     (lib.attrValues {
       inherit (pkgs)

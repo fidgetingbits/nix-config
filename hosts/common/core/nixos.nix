@@ -49,7 +49,7 @@
 
   boot.loader.systemd-boot = {
     enable = true;
-    configurationLimit = lib.mkDefault 8;
+    configurationLimit = lib.mkDefault 4;
     # Pin a stable boot entry. In order to generate the pinned-boot-entry.conf
     # for a "stable" generation run 'just pin'.
     # See the pin recipe in justfile for more information
