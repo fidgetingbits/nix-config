@@ -191,6 +191,7 @@ window-rule {
 // ========== Always opaque ==========
 window-rule {
     // applications
+    match app-id="^(firefox|org\\.mozilla\\.firefox)$"
     match title="^([Gg]imp)$"
     match title="^([Ff]lameshot)$"
     match title="^([Ii]nkscape)$"

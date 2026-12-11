@@ -404,5 +404,9 @@
       # inputs.neovim-src.url = "github:neovim/neovim/89837bdd72a89cab69d3117021d087fce09c118d";
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
+    luciole = {
+      url = "github:noctalia-dev/luciole";
+      inputs.nixpkgs.follows = "nixpkgs-unstable";
+    };
   };
 }

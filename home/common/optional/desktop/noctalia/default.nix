@@ -24,6 +24,18 @@ let
   # };
 in
 {
+  imports = [ inputs.luciole.homeModules.default ];
+
+  programs.luciole = {
+    enable = true;
+    settings = {
+      browser = {
+        view_mode = "grid";
+        show_hidden = false;
+      };
+    };
+  };
+
   home.packages = [
     pkgs.adwaita-icon-theme
   ];

@@ -19,7 +19,6 @@ in
   ldt = "eza -TD"; # list directory tree
   tree = "eza -T";
   gdb = "gdb -q";
-  rg = "rg -M300";
   du = "dust";
   # FIXME: Switch this to a function since you always do 'df -h'
   df = "duf";
@@ -35,8 +34,12 @@ in
   journactl = "journalctl --no-pager";
   unzip = "7z x";
   genpasswd = "bw generate --words 5 --includeNumber --ambiguous --separator '-' -p -c";
+
   # file searching
   fdi = "fd -I"; # fd with --no-ignore
+  rg = "rg -M300";
+  rgi = "rg -M300 --hidden --no-ignore";
+
   biggest = "find . -printf '%s %p\n'|sort -nr|head";
   myip = "dig +short myip.opendns.com @resolver1.opendns.com";
 
