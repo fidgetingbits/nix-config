@@ -4,7 +4,7 @@ import 'just/base.just'
 
 private_hosts := "twig"
 
-export HELPERS_PATH := justfile_directory() + "../introdus/pkgs/introdus-helpers/helpers.sh"
+export HELPERS_PATH := justfile_directory() + "/../introdus/pkgs/introdus-helpers/helpers.sh"
 
 # Update commonly changing flakes and prep for a build
 [private]
