@@ -169,11 +169,6 @@ sops-add-creation-rules USER HOST:
 talon-linux URL:
     just talon linux {{ URL }}
 
-# Add a talon beta darwin URL hash to talon-versions.json
-[group("talon")]
-talon-darwin URL:
-    just talon darwin {{ URL }}
-
 # Automatically add a new talon version to the talon-versions.json file
 [group("talon")]
 talon OS URL:
@@ -223,14 +218,14 @@ turn-off-raid-resync:
 facter HOST:
     #!/usr/bin/env bash
     if ssh {{ HOST }} "sudo /bin/sh -c 'nix run --option experimental-features \"nix-command flakes\" nixpkgs#nixos-facter -- -o facter.json' && sudo chmod 644 facter.json" && \
-    scp {{ HOST }}:/home/$USER/facter.json hosts/nixos/{{ HOST }}/ && \
-    chown $USER:$(id -g) hosts/nixos/{{ HOST }}/facter.json; then
+    scp {{ HOST }}:/home/$USER/facter.json hosts/{{ HOST }}/ && \
+    chown $USER:$(id -g) hosts/{{ HOST }}/facter.json; then
         if ! grep facter .gitattributes | grep -q crypt; then
             echo "WARNING: You are potenttially exposing your facter.json file publicly. Add a git-crypt entry to .gitattributes"
             exit 0
         else
-            echo "Added and generated hosts/nixos/{{ HOST }}/facter.json"
-            git add hosts/nixos/{{ HOST }}/facter.json
+            echo "Added and generated hosts/{{ HOST }}/facter.json"
+            git add hosts/{{ HOST }}/facter.json
         fi
     fi
 
@@ -274,7 +269,7 @@ noctalia-save:
 [group("noctalia")]
 noctalia-save-host:
     #!/usr/bin/env bash
-    SETTINGS=hosts/nixos/$(hostname)/noctalia/settings.nix
+    SETTINGS=hosts/$(hostname)/noctalia/settings.nix
     mkdir -p "$PATH" ||  true
     echo "{ $(just noctalia-json | json2nix)}" > "$SETTINGS")
 

@@ -5,7 +5,9 @@
   ...
 }:
 {
-  # NOTE: Some folders are handled in hosts/common/core/nixos.nix via xdg user dirs
+  imports = [ ./session.nix ];
+
+  # NOTE: Some folders are handled in hosts/common/core/base.nix via xdg user dirs
   home.file = {
   }
   # Create some empty place holder folders no matter what

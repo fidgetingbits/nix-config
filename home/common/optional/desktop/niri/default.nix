@@ -131,7 +131,7 @@ in
       ];
     file =
       let
-        hostPath = lib.custom.relativeToRoot "hosts/nixos/${osConfig.hostSpec.hostName}/niri";
+        hostPath = lib.custom.relativeToRoot "hosts/${osConfig.hostSpec.hostName}/niri";
         finalConfig =
           lib.flatten [
             ./inputs.kdl

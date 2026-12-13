@@ -10,7 +10,6 @@
   imports = map lib.custom.relativeToRoot (
     [
       "home/common/core"
-      "home/common/core/nixos.nix"
     ]
     ++
       # Optional common modules
@@ -92,7 +91,7 @@
   };
 
   home.file = {
-    ".ssh/id_ed25519.pub".source = lib.custom.relativeToRoot "hosts/nixos/oedo/keys/id_ed25519.pub";
+    ".ssh/id_ed25519.pub".source = lib.custom.relativeToRoot "hosts/oedo/keys/id_ed25519.pub";
   };
 
 }

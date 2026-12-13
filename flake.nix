@@ -31,31 +31,23 @@
       );
       secrets = nix-secrets.mkSecrets nixpkgs customLib;
 
-      mkHost = host: isDarwin: extraSpecialArgs: extraModules: {
-        ${host} =
-          let
-            func = if isDarwin then inputs.nix-darwin.lib.darwinSystem else lib.nixosSystem;
-            systemFunc = func;
-            # Propagate lib.custom into hm
-            # see: https://github.com/nix-community/home-manager/pull/3454
-          in
-          systemFunc {
-            specialArgs = rec {
-              inherit
-                inputs
-                outputs
-                namespace
-                secrets
-                ;
-              lib = customLib;
-              inherit isDarwin;
-            }
-            // extraSpecialArgs; # Allow extra inputs to be added without needing a separate name
-            modules = [
-              ./hosts/${if isDarwin then "darwin" else "nixos"}/${host}
-            ]
-            ++ extraModules;
-          };
+      mkHost = host: extraSpecialArgs: extraModules: {
+        ${host} = lib.nixosSystem {
+          specialArgs = {
+            inherit
+              inputs
+              outputs
+              namespace
+              secrets
+              ;
+            lib = customLib;
+          }
+          // extraSpecialArgs; # Allow extra inputs to be added without needing a separate name
+          modules = [
+            ./hosts/${host}
+          ]
+          ++ extraModules;
+        };
       };
 
       # FIXME: Move this
@@ -73,7 +65,6 @@
               secrets
               ;
             lib = customLib;
-            isDarwin = false;
           };
           modules = lib.flatten (
             [
@@ -96,24 +87,24 @@
               # not introdus
               (map customLib.custom.relativeToRoot [
                 # Minimal modules for quick setup
-                "modules/hosts/common/host-spec.nix"
-                "modules/hosts/nixos/disks.nix"
+                "modules/hosts/host-spec.nix"
+                "modules/hosts/disks.nix"
                 # FIXME: verify this gets auto-loaded
-                # "modules/hosts/nixos/impermanence"
+                # "modules/hosts/impermanence"
 
-                "hosts/nixos/${host}/host-spec.nix"
-                "hosts/nixos/${host}/disks.nix"
+                "hosts/${host}/host-spec.nix"
+                "hosts/${host}/disks.nix"
                 # FIXME: Need to add network if it exists?
 
                 "hosts/common/optional/minimal-configuration.nix"
               ])
-            ++ lib.optional (lib.pathExists ./hosts/nixos/${host}/core.nix) (
-              customLib.custom.relativeToRoot "hosts/nixos/${host}/core.nix"
+            ++ lib.optional (lib.pathExists ./hosts/${host}/core.nix) (
+              customLib.custom.relativeToRoot "hosts/${host}/core.nix"
             )
-            ++ lib.optional (lib.pathExists ./hosts/nixos/${host}/facter.json) [
+            ++ lib.optional (lib.pathExists ./hosts/${host}/facter.json) [
               inputs.nixos-facter-modules.nixosModules.facter
               {
-                config.facter.reportPath = customLib.custom.relativeToRoot "hosts/nixos/${host}/facter.json";
+                config.facter.reportPath = customLib.custom.relativeToRoot "hosts/${host}/facter.json";
               }
             ]
           );
@@ -121,12 +112,15 @@
       };
 
       mkHostConfigs =
-        hosts: isDarwin:
+        hosts:
         lib.foldl (acc: set: acc // set) { } (
-          (lib.map (host: mkHost host isDarwin { } [ ]) hosts)
+          (lib.map (host: mkHost host { } [ ]) hosts)
           ++ (lib.map mkMinimalHost (lib.filter (h: h != "iso") hosts))
         );
-      readHosts = folder: lib.attrNames (lib.readDir ./hosts/${folder});
+      # Every directory under hosts/ is a host, except hosts/common (shared config)
+      hosts = lib.attrNames (
+        lib.filterAttrs (name: type: type == "directory" && name != "common") (lib.readDir ./hosts)
+      );
     in
     flake-parts.lib.mkFlake { inherit inputs; } {
       flake = {
@@ -136,8 +130,7 @@
         lib = {
           inherit mkHost customLib secrets;
         };
-        nixosConfigurations = mkHostConfigs (readHosts "nixos") false;
-        darwinConfigurations = mkHostConfigs (readHosts "darwin") true;
+        nixosConfigurations = mkHostConfigs hosts;
       };
       systems = [
         "x86_64-linux"

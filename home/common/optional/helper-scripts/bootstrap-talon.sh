@@ -18,10 +18,6 @@ EXTRAS_LINKS=(
     "https://github.com/C-Loftus/talon-ai-tools"
     "https://github.com/fidgetingbits/talon-shotbox"
 )
-# Extra plugin repos for mac (optional)
-EXTRAS_MAC_LINKS=(
-    "https://github.com/phillco/talon-axkit"
-)
 
 REQUIRED_UTILS=(git wget)
 UTILS_MISSING=0
@@ -47,11 +43,6 @@ if [[ -z ${TALON_USER} ]]; then
     TALON_USER=~/.talon/user/
 fi
 echo "[+] Setting TALON_USER to ${TALON_USER}"
-
-# Mac only
-if [[ $OSTYPE == "darwin"* ]]; then
-    EXTRAS_LINKS=("${EXTRAS_LINKS[@]}" "${EXTRAS_MAC_LINKS[@]}")
-fi
 
 OLDPWD=$(pwd)
 

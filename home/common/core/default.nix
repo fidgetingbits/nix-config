@@ -12,7 +12,7 @@
     (map lib.custom.relativeToRoot [
       "modules/home/"
     ])
-    (lib.custom.scanPathsFilterPlatform ./.)
+    (lib.custom.scanPaths ./.)
   ];
 
   home.packages = lib.attrValues (
@@ -95,7 +95,7 @@
   # The borg-backup tldr page (documented in the backup module) is installed
   # into the default tealdeer custom-page folder.
   home.file.".local/share/tealdeer/pages/borg-backup.page.md".source =
-    ../../../modules/hosts/nixos/backup/borg-backup.page.md;
+    ../../../modules/hosts/backup/borg-backup.page.md;
   programs = {
     bash.enable = true;
     home-manager.enable = true;

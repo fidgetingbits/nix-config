@@ -29,9 +29,8 @@ in
   # the age key.
   sops.secrets =
     let
-      linuxEntries = lib.mergeAttrsList (
+      userPasswordEntries = lib.mergeAttrsList (
         map (user: {
-          # FIXME: This might end up not being linux-specific depending on nix-darwin sops PR
           "passwords/${user}" = {
             sopsFile = "${sopsFolder}/shared.yaml";
             neededForUsers = true;
@@ -44,11 +43,7 @@ in
         # FIXME: We may need an age key per user technically?
         "keys/age" = {
           owner = config.users.users.${config.hostSpec.primaryUsername}.name;
-          group =
-            if pkgs.stdenv.hostPlatform.isLinux then
-              config.users.users.${config.hostSpec.primaryUsername}.group
-            else
-              "staff";
+          group = config.users.users.${config.hostSpec.primaryUsername}.group;
           # See later activation script for folder permission sanitization
           path = "${config.hostSpec.home}/.config/sops/age/keys.txt";
         };
@@ -71,12 +66,12 @@ in
       (lib.mkIf config.${namespace}.services.backup.enable {
         "passwords/borg" = {
           owner = "root";
-          group = if pkgs.stdenv.hostPlatform.isLinux then "root" else "wheel";
+          group = "root";
           mode = "0600";
           path = "/etc/borg/passphrase";
         };
       })
-      (lib.mkIf pkgs.stdenv.hostPlatform.isLinux linuxEntries)
+      userPasswordEntries
     ];
 
   # The containing folders are created as root, and if this is the first ~/.config/ entry,
@@ -91,11 +86,7 @@ in
     let
       ageFolder = "${config.hostSpec.home}/.config/sops/age";
       user = config.users.users.${config.hostSpec.username}.name;
-      group =
-        if pkgs.stdenv.hostPlatform.isLinux then
-          config.users.users.${config.hostSpec.username}.group
-        else
-          "staff";
+      group = config.users.users.${config.hostSpec.username}.group;
     in
     ''
       mkdir -p ${ageFolder} || true

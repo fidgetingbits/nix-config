@@ -49,7 +49,7 @@
         ;
     })
 
-    (lib.optionals pkgs.stdenv.hostPlatform.isLinux (
+    ((
       lib.attrValues {
         inherit (pkgs)
           gdb

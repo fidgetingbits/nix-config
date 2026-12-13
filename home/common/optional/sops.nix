@@ -17,9 +17,7 @@ let
     "desi"
   ];
 
-  # Linux: Exists in $XDG_RUNTIME_DIR/id_dade
-  # Darwin: Exists in $(getconf DARWIN_USER_TEMP_DIR)
-  #   ex: /var/folders/pp/t8_sr4ln0qv5879cp3trt1b00000gn/T/id_dade
+  # Exists in $XDG_RUNTIME_DIR/id_dade
   yubikeySecrets = lib.optionalAttrs osConfig.hostSpec.useYubikey (
     {
       "keys/u2f" = {
