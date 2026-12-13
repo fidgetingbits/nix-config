@@ -229,6 +229,46 @@ facter HOST:
         fi
     fi
 
+# NOTE: forces toplevel.drvPath, so every module and generated file is evaluated
+# but nothing is built. Hosts without their own lock (iso) use the local one.
+# Extra nix flags (eg: --override-input in CI) can be passed via $EVAL_ARGS.
+# Evaluate a host (and its Minimal variant) without building it
+[group("checks")]
+eval HOST=`hostname`: (guard-private-host HOST)
+    #!/usr/bin/env bash
+    set -euo pipefail
+    lock=locks/{{ HOST }}.lock
+    [ -f "$lock" ] || lock=locks/$(hostname).lock
+    for attr in {{ HOST }} {{ HOST }}Minimal; do
+        [ "$attr" = isoMinimal ] && continue
+        printf '%-14s ' "$attr"
+        NIXPKGS_ALLOW_UNFREE=1 REPO_PATH=$(pwd) nix eval --raw \
+            --impure \
+            --no-write-lock-file \
+            --reference-lock-file "$lock" \
+            ${EVAL_ARGS-} \
+            ".#nixosConfigurations.${attr}.config.system.build.toplevel.drvPath"
+        echo
+    done
+
+# Evaluate every host against its own lock and summarize failures
+[group("checks")]
+eval-all:
+    #!/usr/bin/env bash
+    set -uo pipefail
+    failed=()
+    for dir in hosts/*/; do
+        host=$(basename "$dir")
+        [ "$host" = common ] && continue
+        [[ " {{ private_hosts }} " == *" $host "* ]] && continue
+        just eval "$host" || failed+=("$host")
+    done
+    if [ ${#failed[@]} -gt 0 ]; then
+        echo "Evaluation failed for: ${failed[*]}" >&2
+        exit 1
+    fi
+    echo "All hosts evaluate"
+
 # Refresh dev environment with updated inputs
 [group("dev")]
 dev:
