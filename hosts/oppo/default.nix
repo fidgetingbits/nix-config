@@ -40,7 +40,6 @@ in
         "sound.nix"
 
         # Desktop environment and login manager
-        # "x11.nix"
 
         #"hyprland.nix"
         # "gnome.nix"

@@ -19,7 +19,6 @@
         (map (f: "hosts/common/optional/${f}") [
           # Host-specific stuff
           "locale.nix"
-          "x11.nix"
           "sound.nix"
           "gnome.nix"
           "yubikey.nix"
@@ -63,6 +62,9 @@
       # editing
       xclip # required for clipboard with vim
 
+      # input
+      xf86-input-evdev # for gilrs used by talon. need evdev
+
       # window management
       snixembed # Old school system tray (talon icon, etc)
 
@@ -75,5 +77,6 @@
 
   introdus = {
     plymouth.enable = true;
+    services.x11.enable = true;
   };
 }
