@@ -38,6 +38,7 @@
   programs.zsh = {
     shellAliases = {
       gll = "git log";
+      gllv = "git log --show-signature --format=fuller";
       gl = lib.mkForce "glo";
       # Copy the last commit id from a branch
       glc = "git-last-commit";
