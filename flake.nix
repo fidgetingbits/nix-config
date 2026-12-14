@@ -144,15 +144,17 @@
             directory = ./pkgs;
           };
           # FIXME: There might be a better way to auto-integrate the introdus formatter
-          checks = import ./checks {
-            inherit
-              inputs
-              pkgs
-              system
-              lib
-              formatter
-              ;
-          };
+          checks =
+            import ./checks {
+              inherit
+                inputs
+                pkgs
+                system
+                lib
+                formatter
+                ;
+            }
+            // import ./checks/eval-hosts.nix { inherit self pkgs lib; };
           inherit formatter;
           devShells = import ./shell.nix {
             inherit
