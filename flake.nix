@@ -31,18 +31,21 @@
       );
       secrets = nix-secrets.mkSecrets nixpkgs customLib;
 
+      # specialArgs shared by full and minimal host builds
+      commonSpecialArgs = {
+        inherit
+          inputs
+          outputs
+          namespace
+          secrets
+          ;
+        lib = customLib;
+      };
+
       mkHost = host: extraSpecialArgs: extraModules: {
         ${host} = lib.nixosSystem {
-          specialArgs = {
-            inherit
-              inputs
-              outputs
-              namespace
-              secrets
-              ;
-            lib = customLib;
-          }
-          // extraSpecialArgs; # Allow extra inputs to be added without needing a separate name
+          # Allow extra inputs to be added without needing a separate name
+          specialArgs = commonSpecialArgs // extraSpecialArgs;
           modules = [
             ./hosts/${host}
           ]
@@ -56,27 +59,13 @@
         "${host}Minimal" = lib.nixosSystem {
           # FIXME: This will break when we add aarch64, so set it via in hostSpec maybe?
           system = "x86_64-linux";
-          # FIXME:This should merge with the above specialArgs
-          specialArgs = {
-            inherit
-              inputs
-              outputs
-              namespace
-              secrets
-              ;
-            lib = customLib;
-          };
+          specialArgs = commonSpecialArgs;
           modules = lib.flatten (
             [
               # FIXME: See if we can lift this from elsewhere now that we aren't standalone
               {
                 nixpkgs.overlays = [
-                  (final: prev: {
-                    unstable = import inputs.nixpkgs-unstable {
-                      system = final.stdenv.hostPlatform.system;
-                      config.allowUnfree = true;
-                    };
-                  })
+                  outputs.overlays.unstable
                   introdus.overlays.default
                 ];
               }

@@ -105,6 +105,8 @@ let
   };
 in
 {
+  # Exposed on its own for minimal/ISO hosts that don't want the full overlay
+  unstable = overlays.unstable-packages;
   default =
     final: prev:
     lib.attrNames overlays

@@ -1,5 +1,6 @@
 {
   inputs,
+  outputs,
   pkgs,
   lib,
   config,
@@ -49,12 +50,7 @@
     hostPlatform = lib.mkDefault "x86_64-linux";
     config.allowUnfree = true;
     overlays = [
-      (final: prev: {
-        unstable = import inputs.nixpkgs-unstable {
-          system = final.stdenv.hostPlatform.system;
-          config.allowUnfree = true;
-        };
-      })
+      outputs.overlays.unstable
       inputs.introdus.overlays.default
     ];
   };
