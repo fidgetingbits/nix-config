@@ -175,6 +175,7 @@ in
     systemd.services.rosenpass = {
       # Wait for wireguard to sop reStart can pull out the default interface
       # Also restart when wireguard goes down, otherwise seems to stall
+      after = [ "wireguard-${cfg.interface}.service" ];
       requires = [ "wireguard-${cfg.interface}.service" ];
       partOf = [ "wireguard-${cfg.interface}.service" ];
 
