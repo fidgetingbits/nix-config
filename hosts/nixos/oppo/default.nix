@@ -60,6 +60,8 @@ in
         "fonts.nix"
 
         "nzxt.nix"
+
+        "iphone-backup.nix"
       ])
     ))
   ];

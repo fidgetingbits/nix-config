@@ -60,6 +60,8 @@
           "fonts.nix"
 
           "logind.nix"
+
+          "iphone-backup.nix"
         ])
     ))
   ];
@@ -122,6 +124,8 @@
       pinentry-gnome3 # for gpg-agent
 
       fw-ectool # FW16 fan speed, charge limit
+
+      android-tools
       ;
   };
   services.fwupd.enable = true;
@@ -233,5 +237,12 @@
   };
   systemd.services.tailscaled.serviceConfig.Environment = [
     "TS_DEBUG_FIREWALL_MODE=nftables"
+  ];
+
+  # Graphene install
+  # FIXME: Not sure if this is needed with android-tools
+  users.users.aa.extraGroups = [
+    "adbusers"
+    "kvm"
   ];
 }
