@@ -8,7 +8,6 @@
     # FIXME: remove after fixing user/home values in HM
     [
       "home/common/core"
-      "home/common/core/nixos.nix"
     ]
     ++ (map (f: "home/common/optional/${f}") [
       "sops.nix"

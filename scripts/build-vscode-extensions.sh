@@ -10,7 +10,7 @@ set -eo pipefail
 # their config.
 
 root_path=$(git rev-parse --show-toplevel)
-if grep 'voiceCoding.enable = true' "$root_path/hosts/nixos/$(hostname)/default.nix"; then
+if grep 'voiceCoding.enable = true' "$root_path/hosts/$(hostname)/default.nix"; then
     build-cursorless-pr-bundle "$1" || true
     build-command-server-pr-bundle "$1" || true
 fi

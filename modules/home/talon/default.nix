@@ -8,7 +8,7 @@
 let
   cfg = config.${namespace}.talon;
 in
-# linuxPackages = lib.optional pkgs.stdenv.hostPlatform.isLinux [
+# linuxPackages = [
 #   pkgs.xsel
 #   pkgs.xdg-utils
 # ];
@@ -56,7 +56,7 @@ in
 
         # FIXME: Double check these are actually needed anymore?
         (pkgs.python311.withPackages (p: (lib.attrValues { inherit (p) lxml beautifulsoup4 requests; })))
-        (lib.optional pkgs.stdenv.hostPlatform.isLinux [
+        ([
           pkgs.xsel
           pkgs.xdg-utils
         ])

@@ -14,7 +14,7 @@ Although much of the process is automated, there are still some manual steps.
 
 ### Pre-installation steps:
 
-1. Add `nix-config/hosts/nixos/[hostname]/` and
+1. Add `nix-config/hosts/[hostname]/` and
    `nix-config/home/[user]/[hostname].nix` files. You must declare the
     configuration settings for the target host as usual in your nix-config.
 
@@ -35,7 +35,7 @@ Although much of the process is automated, there are still some manual steps.
 
     For example:
     ```nix
-    # nix-config/hosts/nixos/guppy/default.nix
+    # nix-config/hosts/guppy/default.nix
     #--------------------
 
     # ...
@@ -49,7 +49,7 @@ Although much of the process is automated, there are still some manual steps.
 
 ## New host setup
 
-- Add `hosts/nixos/<hostname>/{default, disks, host-spec}.nix`
+- Add `hosts/<hostname>/{default, disks, host-spec}.nix`
 - Find disk name from livecd with `lsblk`
 - Find RAM amount form livcd with `free -m`
   - Only relevant if using swap
@@ -245,7 +245,7 @@ There are two know causes for this issue:
 2. The `hardware-configuration.nix` file may not have the required virtual I/O kernel module. Depending on the VM device type you will need to add either `virtio_pci` or `virtio_scsi` to the list of `availableKernelModules` in the host's `hardware-configuration.nix`
    For example:
    ```nix
-   # nix-config/hosts/nixos/guppy/hardware-configuration.nix
+   # nix-config/hosts/guppy/hardware-configuration.nix
    # -------------------
 
     # ...
@@ -260,7 +260,7 @@ There are two know causes for this issue:
 
 ## Generating a custom NixOS ISO
 
-We recommend using a custom ISO similar to what is defined in `nix-config/hosts/nixos/iso`. The official minimal NixOS iso has historical omitted some basic tty utilities that are expected by the installer scripts. The config for the ISO used in nix-config are similarly light-weight to [`nixos-installer/flake.nix`](flake.nix).
+We recommend using a custom ISO similar to what is defined in `nix-config/hosts/iso`. The official minimal NixOS iso has historical omitted some basic tty utilities that are expected by the installer scripts. The config for the ISO used in nix-config are similarly light-weight to [`nixos-installer/flake.nix`](flake.nix).
 
 To generate the ISO, simply run `just iso` from the root of your `nix-config` directory. The resulting .iso file will be saved to `nix-config/result/iso/foo.iso`. A symlink to the file is also created at `nix-config/latest.iso`. The filename is time stamped for convenient reference when frequently trying out different ISOs in VMs. For example, `nixos-24.11.20250123.035f8c0-x86_64-linux.iso`.
 

@@ -1,35 +1,28 @@
 # This file (and the global directory) holds config that I use on all hosts
-# except nixos-installer. IMPORTANT: This is used by NixOS and nix-darwin so
-# options must exist in both!
+# except nixos-installer.
 {
   inputs,
   outputs,
   config,
   lib,
   pkgs,
-  isDarwin,
   secrets,
   ...
 }:
-let
-  platform = if isDarwin then "darwin" else "nixos";
-  platformModules = "${platform}Modules";
-in
 {
   imports = lib.flatten [
-    inputs.home-manager.${platformModules}.home-manager
-    inputs.sops-nix.${platformModules}.sops
-    inputs.disko.${platformModules}.disko
-    inputs.nix-index-database.${platformModules}.nix-index
+    inputs.home-manager.nixosModules.home-manager
+    inputs.sops-nix.nixosModules.sops
+    inputs.disko.nixosModules.disko
+    inputs.nix-index-database.nixosModules.nix-index
     { programs.nix-index-database.comma.enable = true; }
 
     (map lib.custom.relativeToRoot [
-      "modules/hosts/common"
-      "modules/hosts/${platform}"
+      "modules/hosts"
 
       "hosts/common/core/sops.nix" # Core because it's used for backups, mail
       "hosts/common/core/cli.nix"
-      "hosts/common/core/${platform}.nix"
+      "hosts/common/core/base.nix"
 
       "hosts/common/users"
     ])
@@ -91,7 +84,7 @@ in
 
   # FIXME: This isn't always accurate info if system is remotely managed, so need to
   # rework it. Ideally want to check something like isRemotelyManaged, but
-  # will have to be like isDarwin outside of host-spec
+  # that would have to live outside of host-spec
   hostSpec = {
     primaryUsername = lib.mkDefault "aa";
     username = lib.mkDefault "aa"; # FIXME: deprecate

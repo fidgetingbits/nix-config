@@ -588,12 +588,6 @@ in
               in (lib.head (lib.attrValues configs)).options
             '';
           };
-          darwin = {
-            expr = ''
-              let configs = (builtins.getFlake ${flakeRoot}).darwinConfigurations;
-              in (lib.head (lib.attrValues configs)).options
-            '';
-          };
         };
     };
   };

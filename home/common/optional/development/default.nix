@@ -49,8 +49,8 @@
         ;
     })
 
-    (lib.optionals pkgs.stdenv.hostPlatform.isLinux (
-      lib.attrValues {
+    (
+      (lib.attrValues {
         inherit (pkgs)
           gdb
           # pwndbg
@@ -64,11 +64,12 @@
           clippy
           ;
       }
-      # ++ [
-      # pkgs.bindiff.override
-      # { enableIDA = false; } # NOTE: This requires manual setup if enabled
-      # ]
-    ))
+        # ++ [
+        # pkgs.bindiff.override
+        # { enableIDA = false; } # NOTE: This requires manual setup if enabled
+        # ]
+      )
+    )
   ];
 
   # FIXME: This should merge the introdus defaults probably instead of repeating
