@@ -43,6 +43,8 @@
       # Copy the last commit id from a branch
       glc = "git-last-commit";
       glcf = "git-fuzzy-find-commit";
+      gcpe = "git cherry-pick --edit";
+      gcpn = "git cherry-pick --no-commit";
     };
     initContent =
       lib.mkAfter # bash
