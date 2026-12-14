@@ -26,6 +26,7 @@
 }:
 let
   cfg = config.system.disks;
+  isImpermanent = config.introdus.impermanence.enable;
 in
 {
   imports = [
@@ -153,7 +154,7 @@ in
             ];
           };
         }
-        // (lib.optionalAttrs config.introdus.impermanence.enable {
+        // (lib.optionalAttrs isImpermanent {
           "@persist" = {
             mountpoint = "${config.hostSpec.persistFolder}";
             mountOptions = [
@@ -293,19 +294,23 @@ in
         etc.crypttab.text =
           lib.optionalString (!config.hostSpec.isMinimal && !(builtins.isNull cfg.extraDisks))
             (
+              let
+                keyPath = "${lib.optionalString isImpermanent config.hostSpec.persistFolder}//luks-secondary-unlock.key";
+              in
               lib.concatMapStringsSep "\n" (
                 d:
                 # FIXME: noauto doesn't work, so path has to be correct or boot fails
                 # investigate a way to use x-systemd.automount mount or similar
-                "${d.name} ${d.path} /luks-secondary-unlock.key noauto,nofail"
+                "${d.name} ${d.path} ${keyPath} noauto,nofail"
               ) cfg.extraDisks
             );
       }
-      // lib.optionalAttrs config.introdus.impermanence.enable {
+      // lib.optionalAttrs isImpermanent {
         persistence."${config.hostSpec.persistFolder}" = {
-          files = lib.optionals (cfg.extraDisks != null) [
-            "/luks-secondary-unlock.key"
-          ];
+          # FIXME: this is a 26.11 bug? suddenly doesn't like / as the parent folder?
+          # files = lib.optionals (cfg.extraDisks != null) [
+          #   "/luks-secondary-unlock.key"
+          # ];
         };
       };
 
