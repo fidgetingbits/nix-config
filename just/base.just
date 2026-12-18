@@ -76,6 +76,7 @@ rebuild-full HOST=`hostname`: && rebuild-post
 rebuild-host HOST=`hostname` NO_SWITCH="0": (guard-private-host HOST)
     #!/usr/bin/env bash
     just rebuild-pre {{ HOST }}
+    REPO_DIR=$(pwd)
     BUILD_FOLDER=$(mktemp -d)
     echo "Prepping build folder: $BUILD_FOLDER"
     cp -R . "$BUILD_FOLDER"
@@ -87,5 +88,19 @@ rebuild-host HOST=`hostname` NO_SWITCH="0": (guard-private-host HOST)
     else
         rebuild-host --no-switch {{ HOST }}
     fi
+    rc=$?
     just copy-lock-out {{ HOST }}
-    cd - >/dev/null
+    # Everything above ran in a throwaway copy that the trap deletes, so carry
+    # the results we want to keep back to the real repo.
+    if [ "$rc" -eq 0 ]; then
+        # Keep any lock changes nix made during the build (e.g. a new input)
+        if ! cmp -s "locks/{{ HOST }}.lock" "$REPO_DIR/locks/{{ HOST }}.lock"; then
+            cp "locks/{{ HOST }}.lock" "$REPO_DIR/locks/{{ HOST }}.lock"
+            echo "Updated locks/{{ HOST }}.lock with changes from the build"
+        fi
+        # rebuild-host tags buildable commits in the copy's .git; keep the tags
+        git -C "$REPO_DIR" fetch --quiet "$BUILD_FOLDER" \
+            'refs/tags/{{ HOST }}-buildable-*:refs/tags/{{ HOST }}-buildable-*' || true
+    fi
+    cd "$REPO_DIR"
+    exit "$rc"
