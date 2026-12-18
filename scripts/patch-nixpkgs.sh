@@ -28,4 +28,28 @@ else
         --timeout 5 \
         --output-lock-file locks/"$HOST".lock \
         nixpkgs-unstable
+
+    # `patched` is force-reset on every run, so commits that older host locks
+    # point at stop being on any branch and GitHub may eventually drop them.
+    # Pin each patched commit with an immutable tag so every lock stays fetchable.
+    patched_rev=$(
+        nix flake metadata \
+            --reference-lock-file locks/"$HOST".lock \
+            --json |
+            jq -er '.locks.nodes."nixpkgs-unstable".locked.rev'
+    )
+    tag="patched-${nixpkgs_rev:0:12}-${patched_rev:0:12}"
+    status=$(
+        curl -sS -o /dev/null -w '%{http_code}' \
+            -X POST \
+            -H "Authorization: Bearer $(cat ~/.config/sops-nix/secrets/tokens/ghcherry)" \
+            -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/fidgetingbits/nixpkgs/git/refs \
+            -d "{\"ref\":\"refs/tags/$tag\",\"sha\":\"$patched_rev\"}"
+    )
+    case "$status" in
+    201) echo "Tagged fidgetingbits/nixpkgs@$patched_rev as $tag" ;;
+    422) echo "Tag $tag already exists" ;;
+    *) echo "WARN: failed to tag fidgetingbits/nixpkgs@$patched_rev (HTTP $status)" >&2 ;;
+    esac
 fi
