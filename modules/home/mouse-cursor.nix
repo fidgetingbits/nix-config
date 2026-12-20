@@ -1,13 +1,11 @@
 {
-  inputs,
   pkgs,
   lib,
   osConfig,
   ...
 }:
 {
-  # This shuts up nix flake check
-  imports = lib.optional (!(osConfig ? stylix)) inputs.stylix.homeManagerModules.stylix;
+  # The stylix HM module is always present (see modules/hosts/auto-styling.nix)
   config = lib.mkIf osConfig.hostSpec.isAutoStyled {
     stylix = {
       # cursor = (

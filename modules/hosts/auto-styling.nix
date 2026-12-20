@@ -2,6 +2,7 @@
   pkgs,
   inputs,
   config,
+  options,
   lib,
   ...
 }:
@@ -10,30 +11,40 @@
     inputs.stylix.nixosModules.stylix
   ];
 
-  # Also see ../home/auto-styling.nix
-  config = lib.mkIf config.hostSpec.isAutoStyled {
-    stylix = {
-      enable = true;
+  config = lib.mkMerge [
+    # Every Home Manager user always gets the stylix HM module, so any HM module
+    # (ours or introdus's) can set `stylix.*` behind an `mkIf` without caring
+    # whether this host is styled.
+    (lib.optionalAttrs (options ? home-manager) {
+      home-manager.sharedModules = lib.mkIf (!config.stylix.enable) [
+        inputs.stylix.homeModules.stylix
+      ];
+    })
 
-      # Don't complain about version mismatch, since stylix updates slower than nixpkgs
-      enableReleaseChecks = false;
-      autoEnable = true;
-      opacity.terminal = 1.0;
-      base16Scheme = "${pkgs.base16-schemes}/share/themes/${config.hostSpec.theme}.yaml";
-      # FIXME: This needs to be synchronized with fonts.nix
-      fonts = rec {
-        monospace = {
-          name = "FiraMono Nerd Font";
-          package = pkgs.nerd-fonts.fira-mono;
+    (lib.mkIf config.hostSpec.isAutoStyled {
+      stylix = {
+        enable = true;
+
+        # Don't complain about version mismatch, since stylix updates slower than nixpkgs
+        enableReleaseChecks = false;
+        autoEnable = true;
+        opacity.terminal = 1.0;
+        base16Scheme = "${pkgs.base16-schemes}/share/themes/${config.hostSpec.theme}.yaml";
+        # FIXME: This needs to be synchronized with fonts.nix
+        fonts = rec {
+          monospace = {
+            name = "FiraMono Nerd Font";
+            package = pkgs.nerd-fonts.fira-mono;
+          };
+          sansSerif = monospace;
+          serif = monospace;
+          emoji = {
+            package = pkgs.noto-fonts-color-emoji;
+            name = "Noto Color Emoji";
+          };
         };
-        sansSerif = monospace;
-        serif = monospace;
-        emoji = {
-          package = pkgs.noto-fonts-color-emoji;
-          name = "Noto Color Emoji";
-        };
+        image = config.hostSpec.wallpaper;
       };
-      image = config.hostSpec.wallpaper;
-    };
-  };
+    })
+  ];
 }
