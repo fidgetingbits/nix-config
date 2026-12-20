@@ -6,19 +6,12 @@
   ...
 }:
 {
-  imports = map lib.custom.relativeToRoot (
-    [
-      "home/common/core"
-    ]
-    ++
-      # Optional common modules
-      (map (f: "home/common/optional/${f}") [
-        "helper-scripts"
-        "sops.nix"
-        "gpg.nix"
-        "atuin.nix"
-      ])
-  );
+  imports = map (f: lib.custom.relativeToRoot "home/common/optional/${f}") [
+    "helper-scripts"
+    "sops.nix"
+    "gpg.nix"
+    "atuin.nix"
+  ];
 
   home.packages =
     (lib.attrValues {

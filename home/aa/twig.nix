@@ -10,48 +10,40 @@ let
   # inherit (lib.custom.microvm) mapHostMicrovms;
 in
 {
-  imports = map lib.custom.relativeToRoot (
-    # FIXME: remove after fixing user/home values in HM
-    [
-      "home/common/core"
-    ]
-    ++
-      # Optional common modules
-      (map (f: "home/common/optional/${f}") [
-        # Development
-        # "llm/agents.nix"
-        # "llm/utils.nix"
-        "development"
-        # "aws.nix"
+  imports = map (f: lib.custom.relativeToRoot "home/common/optional/${f}") [
+    # Development
+    # "llm/agents.nix"
+    # "llm/utils.nix"
+    "development"
+    # "aws.nix"
 
-        "audio-tools.nix"
-        #"vscode"
-        "helper-scripts"
-        "sops.nix"
-        "gpg.nix"
-        #common/optional/kitty.nix
-        "ghostty.nix"
-        #common/optional/wezterm.nix
-        # "gnome-terminal.nix"
-        "media.nix"
-        "graphics.nix"
-        # "ebooks.nix"
-        "networking/protonvpn.nix"
-        # "atuin.nix"
-        # "remmina.nix"
-        "yazi.nix"
+    "audio-tools.nix"
+    #"vscode"
+    "helper-scripts"
+    "sops.nix"
+    "gpg.nix"
+    #common/optional/kitty.nix
+    "ghostty.nix"
+    #common/optional/wezterm.nix
+    # "gnome-terminal.nix"
+    "media.nix"
+    "graphics.nix"
+    # "ebooks.nix"
+    "networking/protonvpn.nix"
+    # "atuin.nix"
+    # "remmina.nix"
+    "yazi.nix"
 
-        # === Window Managers ===
-        "desktop"
+    # === Window Managers ===
+    "desktop"
 
-        # Maybe more role-specific stuff
-        "document.nix" # document editing
-        "gui-utilities.nix" # core for any desktop
-        # "chat.nix"
-        "reversing"
-        "wine.nix"
-      ])
-  );
+    # Maybe more role-specific stuff
+    "document.nix" # document editing
+    "gui-utilities.nix" # core for any desktop
+    # "chat.nix"
+    "reversing"
+    "wine.nix"
+  ];
 
   home.packages =
     lib.attrValues {

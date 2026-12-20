@@ -105,11 +105,6 @@ in
           secrets
           ;
       };
-      # FIXME: Common for all users (will include root too!)
-      # sharedModules = map (module: (import module)) (
-      #   map lib.custom.relativeToRoot [ "home/common/core" ]
-      # );
-
       # Add all non-root users to home-manager
       users =
         (lib.mergeAttrsList (
@@ -117,6 +112,8 @@ in
             "${user}".imports = lib.flatten [
               (lib.optional (!hostSpec.isMinimal) (
                 map fullPathIfExists [
+                  # Core HM config for every regular user
+                  "home/common/core"
                   "home/${user}/${hostSpec.hostName}.nix"
                   "home/${user}/common/"
                 ]
@@ -139,7 +136,6 @@ in
                   username = "${user}";
                 };
               })
-              # sharedModules
             ];
           }) config.hostSpec.users
         ))

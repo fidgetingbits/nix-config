@@ -4,15 +4,9 @@
   ...
 }:
 {
-  imports = map lib.custom.relativeToRoot (
-    # FIXME: remove after fixing user/home values in HM
-    [
-      "home/common/core"
-    ]
-    ++ (map (f: "home/common/optional/${f}") [
-      "sops.nix"
-    ])
-  );
+  imports = map (f: lib.custom.relativeToRoot "home/common/optional/${f}") [
+    "sops.nix"
+  ];
 
   home.packages = lib.attrValues {
 
