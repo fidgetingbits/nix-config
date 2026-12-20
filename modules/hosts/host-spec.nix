@@ -82,7 +82,8 @@
         persistFolder = lib.mkOption {
           type = lib.types.nullOr lib.types.str;
           description = "The folder to persist data if impermanence is enabled";
-          default = null;
+          default = if config.hostSpec.isImpermanent then "/persist" else null;
+          defaultText = lib.literalExpression ''if config.hostSpec.isImpermanent then "/persist" else null'';
         };
         # Configuration Settings
         users = lib.mkOption {

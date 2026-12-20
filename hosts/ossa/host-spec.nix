@@ -18,7 +18,6 @@
     rocmTarget = "gfx1150";
 
     isImpermanent = true;
-    persistFolder = "/persist";
 
     # Functionality
     useNeovimTerminal = true;

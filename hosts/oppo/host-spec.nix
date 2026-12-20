@@ -18,7 +18,6 @@
     isImpermanent = true;
 
     defaultDesktop = "niri-uwsm";
-    persistFolder = "/persist";
     useWayland = true;
     users = [
       "aa"

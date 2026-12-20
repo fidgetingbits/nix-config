@@ -30,7 +30,6 @@
     scaling = "2";
     isAutoStyled = true;
     wallpaper = "${inputs.nix-assets}/images/wallpapers/botanical_garden.webp";
-    persistFolder = "/persist";
     timeZone = "America/Edmonton";
   };
 

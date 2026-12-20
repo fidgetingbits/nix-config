@@ -11,7 +11,6 @@ in
     useYubikey = true;
     wifi = true;
     useNeovimTerminal = true;
-    persistFolder = "/persist";
     isImpermanent = true;
     isProduction = true;
     isAutoStyled = true;

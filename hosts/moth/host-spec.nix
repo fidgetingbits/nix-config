@@ -28,7 +28,6 @@
     wifi = lib.mkForce false;
 
     # System settings
-    persistFolder = lib.mkForce "/persist";
     timeZone = lib.mkForce "America/Edmonton";
   };
 
