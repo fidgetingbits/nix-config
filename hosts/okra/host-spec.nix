@@ -2,7 +2,7 @@
 {
   hostSpec = {
     hostName = "okra";
-    primaryUsername = (lib.mkOverride 100) "aa";
+    primaryUsername = "aa";
 
     isProduction = lib.mkForce false;
     persistFolder = lib.mkForce "/persist";

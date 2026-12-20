@@ -1,37 +1,37 @@
-{ inputs, lib, ... }:
+{ inputs, ... }:
 {
   hostSpec = {
     hostName = "moon";
-    users = (lib.mkOverride 100) [
+    users = [
       "admin"
       "ca"
     ];
-    primaryUsername = (lib.mkOverride 100) "admin";
-    primaryDesktopUsername = (lib.mkOverride 100) "ca";
+    primaryUsername = "admin";
+    primaryDesktopUsername = "ca";
     # FIXME: deprecate this
-    username = (lib.mkOverride 100) "admin";
+    username = "admin";
 
     # System type flags
-    isWork = (lib.mkOverride 100) false;
-    isProduction = (lib.mkOverride 100) true;
-    isRemote = (lib.mkOverride 100) true;
-    isImpermanent = (lib.mkOverride 100) true;
+    isWork = false;
+    isProduction = true;
+    isRemote = true;
+    isImpermanent = true;
 
     # Functionality
     # FIXME: Separate this out to allow yubikey for incoming auth but not physical yubikey plugged in
-    useYubikey = (lib.mkOverride 100) false;
-    useNeovimTerminal = (lib.mkOverride 100) true;
-    useAtticCache = (lib.mkOverride 100) false;
+    useYubikey = false;
+    useNeovimTerminal = true;
+    useAtticCache = false;
 
     # Graphical
     defaultDesktop = "gnome";
-    useWayland = (lib.mkOverride 100) true;
-    hdr = (lib.mkOverride 100) true;
-    scaling = (lib.mkOverride 100) "2";
-    isAutoStyled = (lib.mkOverride 100) true;
+    useWayland = true;
+    hdr = true;
+    scaling = "2";
+    isAutoStyled = true;
     wallpaper = "${inputs.nix-assets}/images/wallpapers/botanical_garden.webp";
-    persistFolder = (lib.mkOverride 100) "/persist";
-    timeZone = (lib.mkOverride 100) "America/Edmonton";
+    persistFolder = "/persist";
+    timeZone = "America/Edmonton";
   };
 
 }

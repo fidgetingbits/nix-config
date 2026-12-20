@@ -1,33 +1,33 @@
-{ inputs, lib, ... }:
+{ inputs, ... }:
 {
   hostSpec = {
     hostName = "twig";
-    primaryUsername = (lib.mkOverride 100) "aa";
+    primaryUsername = "aa";
 
     # System type flags
-    isWork = (lib.mkOverride 100) true;
-    isDevelopment = (lib.mkOverride 100) true;
-    isRoaming = (lib.mkOverride 100) true;
-    isAdmin = (lib.mkOverride 100) true;
-    isAutoStyled = (lib.mkOverride 100) true;
-    isProduction = (lib.mkOverride 100) true;
+    isWork = true;
+    isDevelopment = true;
+    isRoaming = true;
+    isAdmin = true;
+    isAutoStyled = true;
+    isProduction = true;
 
     isAMDGpu = true;
-    useRocm = (lib.mkOverride 100) true;
+    useRocm = true;
     rocmTarget = "gfx1152";
 
-    isImpermanent = (lib.mkOverride 100) true;
-    persistFolder = (lib.mkOverride 100) "/persist";
+    isImpermanent = true;
+    persistFolder = "/persist";
 
     # Functionality
-    useNeovimTerminal = (lib.mkOverride 100) true;
-    useAtticCache = (lib.mkOverride 100) false;
-    useYubikey = (lib.mkOverride 100) true;
+    useNeovimTerminal = true;
+    useAtticCache = false;
+    useYubikey = true;
 
     # Desktop
-    useWayland = (lib.mkOverride 100) true;
-    useWindowManager = (lib.mkOverride 100) true;
-    scaling = (lib.mkOverride 100) "2";
+    useWayland = true;
+    useWindowManager = true;
+    scaling = "2";
     wallpaper = "${inputs.nix-assets}/images/wallpapers/astronaut.webp";
     defaultDesktop = "niri-uwsm";
   };

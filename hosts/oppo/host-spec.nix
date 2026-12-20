@@ -1,32 +1,32 @@
-{ inputs, lib, ... }:
+{ inputs, ... }:
 {
   # Host Specification
   hostSpec = {
     # Read current directory to get the host name
     hostName = "oppo";
-    primaryUsername = (lib.mkOverride 100) "aa";
-    isWork = (lib.mkOverride 100) false;
-    useYubikey = (lib.mkOverride 100) true;
-    isAutoStyled = (lib.mkOverride 100) true;
-    wifi = (lib.mkOverride 100) false;
-    useNeovimTerminal = (lib.mkOverride 100) true;
-    hdr = (lib.mkOverride 100) true;
-    scaling = (lib.mkOverride 100) "2";
-    isProduction = (lib.mkOverride 100) true;
-    isDevelopment = (lib.mkOverride 100) false;
-    isIntrodusDev = (lib.mkOverride 100) false;
-    isImpermanent = (lib.mkOverride 100) true;
+    primaryUsername = "aa";
+    isWork = false;
+    useYubikey = true;
+    isAutoStyled = true;
+    wifi = false;
+    useNeovimTerminal = true;
+    hdr = true;
+    scaling = "2";
+    isProduction = true;
+    isDevelopment = false;
+    isIntrodusDev = false;
+    isImpermanent = true;
 
     defaultDesktop = "niri-uwsm";
-    persistFolder = (lib.mkOverride 100) "/persist";
-    useWayland = (lib.mkOverride 100) true;
-    users = (lib.mkOverride 100) [
+    persistFolder = "/persist";
+    useWayland = true;
+    users = [
       "aa"
       "media"
     ];
     wallpaper = "${inputs.nix-assets}/images/wallpapers/spirited_away_reflection.webp";
     isAMDGpu = true;
-    useRocm = (lib.mkOverride 100) true;
+    useRocm = true;
     rocmTarget = "gfx1201";
   };
 
