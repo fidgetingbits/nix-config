@@ -1,4 +1,9 @@
-{ config, lib, namespace, ... }:
+{
+  config,
+  lib,
+  namespace,
+  ...
+}:
 let
   cfg = config.${namespace}.settings.work;
   homeDirectory = config.home.homeDirectory;

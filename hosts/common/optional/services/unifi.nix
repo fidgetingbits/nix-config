@@ -35,7 +35,6 @@ in
       }
     ];
 
-
     environment = lib.optionalAttrs config.introdus.impermanence.enable {
       persistence = {
         "${config.hostSpec.persistFolder}".directories = [
