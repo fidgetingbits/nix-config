@@ -59,11 +59,10 @@ lib.mkIf (lib.length (lib.attrNames osConfig.microvm.vms) != 0) {
       mv-binds = "_mv-binds";
       mvlb = "mv-binds";
       mv-unbind = "mv-unbind";
-      mv-unbind-all = "";
+      mv-unbind-all = "_mv-unbind-all";
       mv-bind = "_mv-bind";
       mvb = "mv-bind";
-      # FIXME: finish
-      mv-umount-all = "";
+      mv-umount-all = "_mv-unbind-all $(get_microvms)";
     }
     // (
       mapHostMicrovms osConfig.microvm.vms (vm: {
@@ -116,6 +115,30 @@ lib.mkIf (lib.length (lib.attrNames osConfig.microvm.vms) != 0) {
             done
             journalctl "''${args[@]}" -e;
           };
+
+          # Unmount every bind under the shared folder of one or more microvms,
+          # deepest first
+          function _mv-unbind-all() {
+            if [ "$#" -lt 1 ]; then
+              echo "Usage: mv-unbind-all <microvm-name> [<microvm-name>...]" >&2
+              echo "Use mv-umount-all to unbind everything for all microvms" >&2
+              return 1
+            fi
+            MICROVM_SHARED_PATH=''${MICROVM_SHARED_PATH:-${sharedDir}}
+            local vm target
+            local -a targets
+            for vm in "$@"; do
+              targets=( ''${(f)"$(findmnt -rn -o TARGET | awk -v p="$MICROVM_SHARED_PATH/$vm/" 'index($0, p) == 1' | sort -r)"} )
+              if [ ''${#targets} -eq 0 ]; then
+                echo "No binds found for $vm"
+                continue
+              fi
+              for target in "''${targets[@]}"; do
+                echo "Unmounting $target"
+                umount -l "$target" || echo "Failed to unmount $target" >&2
+              done
+            done
+          }
 
           function _mv-binds() {
             MICROVM_SHARED_PATH=''${MICROVM_SHARED_PATH:-${sharedDir}}
