@@ -10,7 +10,6 @@ node_modules
 /.pre-commit-config.yaml
 
 # none public binary blobs
-ida-pro_90_x64linux.run
 binaryninja_linux_stable_commercial.zip
 
 # Backup files for temporary changes
