@@ -105,7 +105,7 @@ lib.mkIf (cfg.enable && cfg.role == "client") {
           exit 0
         fi
 
-        HANDSHAKE=$(${pkgs.wireguard-tools}/bin/wg show wg0 latest-handshakes 2>/dev/null \
+        HANDSHAKE=$(${pkgs.wireguard-tools}/bin/wg show ${cfg.interface} latest-handshakes 2>/dev/null \
           | ${pkgs.gawk}/bin/awk '{print $2}' | sort -n | tail -1)
 
         if [ -z "$HANDSHAKE" ] || [ "$HANDSHAKE" = "0" ]; then

@@ -108,7 +108,7 @@ in
 {
   options = {
     wifi = {
-      enable = lib.mkEnableOption (lib.mdDoc "Wireless LAN Management");
+      enable = lib.mkEnableOption "Wireless LAN Management";
       roaming = lib.mkOption {
         type = lib.types.bool;
         default = false;
@@ -157,10 +157,16 @@ in
       in
       {
         deps = [ "setupSecrets" ]; # sops dependency
-        text = "${find} -L . -name . -o -type d -prune -o -type l -exec ${rm} {} +";
+        # With -L, -type l only matches symlinks whose target is gone
+        text = ''
+          dir=/etc/NetworkManager/system-connections
+          if [ -d "$dir" ]; then
+            ${find} -L "$dir" -mindepth 1 -maxdepth 1 -type l -exec ${rm} {} +
+          fi
+        '';
       };
 
-    networking.networkmanager.dispatcherScripts = lib.optional cfg.disableWhenWired [
+    networking.networkmanager.dispatcherScripts = lib.optionals cfg.disableWhenWired [
       {
         type = "basic";
         source =

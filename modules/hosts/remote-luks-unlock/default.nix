@@ -171,7 +171,7 @@ in
           extraBin =
             lib.optionalAttrs (!cfg.unlockOnly) {
               ip = lib.getExe' pkgs.iproute2 "ip";
-              ping = lib.getExe' pkgs.iptuils "ping";
+              ping = lib.getExe' pkgs.iputils "ping";
             }
             // lib.optionalAttrs cfg.notify.enable {
               msmtp = lib.getExe' pkgs.msmtp "msmtp";

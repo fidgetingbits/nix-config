@@ -102,6 +102,7 @@ in
 
     rosenpassExempt = lib.mkOption {
       type = lib.types.listOf lib.types.str;
+      default = [ ];
       example = [ "hostA" ];
       description = "List of systems that won't use Rosenpass. e.g. An Android device.";
     };
@@ -207,7 +208,7 @@ in
           map (p: {
             name = p.publicKey;
             value = if (lib.stringLength p.name) <= (lib.stringLength p.publicKey) then p.name else "unknown";
-          }) config.networking.wireguard.interfaces.wg0.peers
+          }) config.networking.wireguard.interfaces.${cfg.interface}.peers
         )
       );
 

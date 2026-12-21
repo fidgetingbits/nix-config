@@ -19,6 +19,7 @@ let
       inherit (pkgs)
         util-linux # logger
         coreutils
+        gnugrep
         curlMinimal
         openssh
         gawk
@@ -31,9 +32,7 @@ let
         OVERRIDES_CONF=""
         function check_substituters() {
             # Disable any substituters that aren't accessible to prevent build spam/errors
-            extra_subs=$(grep "extra-substituters" /etc/nix/nix.conf | cut -d= -f2)
-            # shellcheck disable=SC2181
-            if [ "$?" -eq 0 ]; then
+            if extra_subs=$(grep "extra-substituters" /etc/nix/nix.conf | cut -d= -f2); then
               read -ra all_subs <<<"$extra_subs"
               declare -a accessible_subs=()
               for url in "''${all_subs[@]}"; do

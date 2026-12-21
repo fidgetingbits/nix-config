@@ -110,6 +110,9 @@ in
             gnugrep
             coreutils
             gnused
+            gawk
+            iproute2
+            util-linux # logger, flock, mount, umount
             libnotify
             ;
         };
@@ -141,7 +144,7 @@ in
                 # yes:00\:11\:22\:33\:44\:55 -> 00:11:22:33:44:55
                 MAC=$(nmcli -t -f active,bssid dev wifi | grep -E '^yes' | cut -d: -f2- | sed -e 's/\\:/:/g')
                 ${trustedNetworkCheck "ssid" "mac"}
-              elif [ "$CONN_TYPE" = "802-3-ethernet" ]; then
+              elif [ "$CONNECTION_TYPE" = "802-3-ethernet" ]; then
                 # default via 192.168.1.1 dev wlo1 proto dhcp src 192.168.1.2 metric 600 -> 192.168.1.1
                 GATEWAY=$(ip route | grep -m 1 default | awk '{print $3} ')
                 # 192.168.1.1 dev wlo1 lladdr 00:11:22:33:44:55 REACHABLE  -> 00:11:22:33:44:55
