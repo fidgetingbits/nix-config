@@ -37,10 +37,6 @@
         # "signon.rememberSignons" = lib.mkForce "false";
         "layout.css.devPixelsPerPx" = 2.4; # Hi DPI is already 2.0, but extension icons are small on TV
       };
-      # Tweaks for Firefox ui/layout
-      userChrome = ''
-        }
-      '';
       bookmarks = {
         force = true;
         settings = [

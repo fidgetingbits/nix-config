@@ -32,7 +32,7 @@ let
       # FIXME: note why I overlayed this
       zsh-edit = prev.zsh-edit.overrideAttrs (oldAttrs: {
         src = prev.fetchFromGitHub {
-          owner = "marlonrichert/";
+          owner = "marlonrichert";
           repo = "zsh-edit";
           rev = "113a0d53919c4866a1492574592eccafacdabe0b";
           sha256 = "sha256-l6qGSxj/lZ+jUaAFC2LYMwARwQpXmKdvii4jbVR1Kqo=";
