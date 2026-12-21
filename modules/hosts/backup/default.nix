@@ -13,7 +13,6 @@
 }:
 let
   cfg = config.${namespace}.services.backup;
-  hasPerNetworkServices = lib.hasAttr "per-network-services" config.services;
   hasImpermanence = config.introdus.impermanence.enable;
 
   hostName = config.networking.hostName;
@@ -782,10 +781,6 @@ in
               [ "d ${homeDirectory}/mount/backup/ 0750 ${user} ${group} -" ];
           }
           // serviceEntries;
-
-        services = lib.optionalAttrs hasPerNetworkServices {
-          per-network-services.trustedNetworkServices = [ "borg-backup" ];
-        };
       }
     ]
   );
