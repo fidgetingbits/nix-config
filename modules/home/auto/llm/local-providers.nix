@@ -162,4 +162,17 @@ in
         description = "Internal list of LLM models aggregated from local providers";
       };
     };
+
+  config.warnings =
+    let
+      used =
+        lib.attrByPath [ "llm" "fabric" "enable" ] false config.${namespace}
+        || lib.attrByPath [ "programs" "llm" "enable" ] false config.${namespace};
+    in
+    lib.optional (used && cfg.defaultModel == "unconfigured") ''
+      ${namespace}.llm: no LLM provider is configured for ${config.home.username}. The default
+      provider "${cfg.defaultProvider}" doesn't run llama-swap, so llm.defaultModel is the
+      "unconfigured" placeholder and tools like fabric/llm won't work. Enable
+      services.llama-swap on ${cfg.defaultProvider}, or set llm.defaultProvider/llm.defaultModel.
+    '';
 }
