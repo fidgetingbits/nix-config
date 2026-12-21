@@ -65,9 +65,14 @@ in
         luks.forceLuksSupportInInitrd = true;
       };
 
-      # Allow ssh unlock for minimal installs
+      # Allow ssh unlock for minimal installs, only on hosts that have an initrd ssh key
+      # setup
       services.remoteLuksUnlock = {
-        enable = config.system.disks.luks.enable;
+        enable =
+          config.system.disks.luks.enable
+          && lib.pathExists (
+            lib.custom.relativeToRoot "hosts/${config.hostSpec.hostName}/initrd_ed25519_key"
+          );
         ssh = {
           users = [ "root" ];
           port = 10022;

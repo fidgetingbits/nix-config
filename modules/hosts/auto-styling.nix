@@ -16,9 +16,12 @@
     # (ours or introdus's) can set `stylix.*` behind an `mkIf` without caring
     # whether this host is styled.
     (lib.optionalAttrs (options ? home-manager) {
-      home-manager.sharedModules = lib.mkIf (!config.stylix.enable) [
-        inputs.stylix.homeModules.stylix
-      ];
+      home-manager.sharedModules = lib.mkIf (!config.stylix.enable) (
+        [ inputs.stylix.homeModules.stylix ]
+        # stylix's overlays default to on even while stylix is disabled, and HM
+        # complains about nixpkgs.overlays with useGlobalPkgs. so have to disable
+        ++ lib.optional config.home-manager.useGlobalPkgs { stylix.overlays.enable = false; }
+      );
     })
 
     (lib.mkIf config.hostSpec.isAutoStyled {

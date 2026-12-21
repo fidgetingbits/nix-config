@@ -36,8 +36,6 @@ in
               #checks = ({ value, ... }: lib.all (n: config.users.users ? n) value);
               description = "List of users whose authorized keys will be allowed to LUKs unlock this host";
             };
-            # FIXME: If this key doesn't exist, it actually bails on pathExists and not throwing the assert message
-            # but using lib.types.str didn't seem to fix it. Don't feel like digging atm... as long as it errors
             key = lib.mkOption rec {
               type = lib.types.nullOr lib.types.path;
               default =
@@ -238,9 +236,10 @@ in
       };
     assertions = [
       {
-        assertion =
-          config.services.remoteLuksUnlock.enable
-          && lib.pathExists "${config.services.remoteLuksUnlock.ssh.key}";
+        # Check the path value itself: interpolating it into a string would copy it
+        # to the store first, which fails with "path does not exist" before this
+        # assertion's message can be shown.
+        assertion = cfg.ssh.key != null && builtins.pathExists cfg.ssh.key;
         message = ''
           You must generate an ssh key:
             ssh-keygen -t ed25519 -f ${config.services.remoteLuksUnlock.ssh.key}
