@@ -541,18 +541,28 @@ in
           # bash
           ''
             TOOL_DESCRIPTION="Delete a borg backup"
-            USAGE="<backup_name>"
+            USAGE="[--force] <backup_name>"
+            EXTRA_HELP="  --force         Really delete (default is a dry run)"
             ${shellScriptOptionHandling}
             ${shellScriptHelpers}
 
+            DRY_RUN="--dry-run"
+            if [ "''${1-}" = "--force" ]; then
+              DRY_RUN=""
+              shift
+            fi
             parse_args "1" "$@"
             backup_name="''${POSITIONAL_ARGS[0]}"
 
             #shellcheck disable=SC2086,SC2068
-            borg delete --dry-run --remote-path $BORG_REMOTE_PATH -v --list \
+            borg delete $DRY_RUN --remote-path $BORG_REMOTE_PATH -v --list \
               "$BORG_REMOTE"::"$backup_name" \
               ''${POSITIONAL_ARGS[@]:1:''${#POSITIONAL_ARGS[@]}-1}
-            echo "Deleted backup $backup_name"
+            if [ -n "$DRY_RUN" ]; then
+              echo "Dry run, nothing deleted. Rerun with --force to delete $backup_name"
+            else
+              echo "Deleted backup $backup_name"
+            fi
           '';
       };
 
@@ -663,7 +673,7 @@ in
 
           MAINTENANCE
           - borg-backup-rename:          Renames an existing archive.
-          - borg-backup-delete:          Deletes a specific archive (uses --dry-run by default).
+          - borg-backup-delete:          Deletes a specific archive (dry run unless --force).
           - borg-backup-break-lock:      Clears a stale lock on the remote repository.
           - borg-backup-test-email:      Sends a test email via msmtp.
 
