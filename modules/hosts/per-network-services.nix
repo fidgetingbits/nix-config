@@ -48,8 +48,8 @@ in
           options = {
             type = lib.mkOption {
               type = lib.types.enum [
-                "802-11-wireless"
-                "802-3-ethernet"
+                "wireless"
+                "wired"
               ];
               description = "NetworkManager connection type";
             };
