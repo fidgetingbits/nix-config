@@ -185,7 +185,7 @@ in
     let
       mkInterval =
         {
-          default ? "cfg.cycleDuration cycles",
+          default ? "1 cycles", # every poll cycle
           description ? "monit cycle ([number] cycles) or cron (* * * * *) interval",
         }:
         lib.mkOption {
