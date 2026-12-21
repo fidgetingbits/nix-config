@@ -1,6 +1,7 @@
 # Generate local llm provider lists
 {
   config,
+  osConfig,
   lib,
   namespace,
   outputs,
@@ -106,7 +107,19 @@ in
             };
           }
         );
-        default = [ ];
+        # The llama-swap hosts on o-lan
+        default =
+          map
+            (host: {
+              name = host;
+              host = osConfig.hostSpec.networking.subnets.o-lan.hosts.${host}.ip;
+              url = "llm.${host}.${osConfig.hostSpec.domain}";
+              port = osConfig.hostSpec.networking.ports.tcp.llama-swap;
+            })
+            [
+              "oedo"
+              "ossa"
+            ];
         description = "List of local llama-swap providers to track";
       };
 

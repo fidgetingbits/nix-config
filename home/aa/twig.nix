@@ -133,7 +133,10 @@ in
 
   ${namespace} = {
     system.ssh-motd.enable = true;
-    llm.cli-tools.enable = true;
+    llm = {
+      cli-tools.enable = true;
+      # FIXME: Setup a local provider
+    };
     dictation.enable = true;
     atuin = {
       enable = true;

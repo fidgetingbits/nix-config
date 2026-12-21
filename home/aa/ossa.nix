@@ -155,20 +155,6 @@ in
 
   ${namespace} = {
     system.ssh-motd.enable = true;
-    llm.providers =
-      let
-        port = osConfig.hostSpec.networking.ports.tcp.llama-swap;
-        hosts = [
-          "oedo"
-          "ossa"
-        ];
-      in
-      map (host: {
-        name = host;
-        host = osConfig.hostSpec.networking.subnets.o-lan.hosts.${host}.ip;
-        url = "llm.${host}.${osConfig.hostSpec.domain}";
-        inherit port;
-      }) hosts;
 
     llm.cli-tools.enable = true;
     language-learning.enable = true;

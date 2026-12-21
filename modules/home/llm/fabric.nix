@@ -28,10 +28,15 @@ in
     enable = lib.mkEnableOption "Enable AI client cli tooling";
   };
   config = lib.mkIf cfg.enable {
+    assertions = [
+      {
+        assertion = defaultProvider != null && defaultProvider.url != null;
+        message = "${namespace}.llm.fabric: llm.defaultProvider (${llmCfg.defaultProvider}) must be in llm.providers, with a url";
+      }
+    ];
     home = {
       file = {
         ".config/fabric/.env".text = ''
-          DEFAULT_MODEL="${llmCfg.defaultModel}"
           DEFAULT_MODEL="${defaultModels.${defaultProvider.name}.heavy}"
           DEFAULT_VENDOR="OpenAI"
           OPENAI_API_BASE_URL="https://${defaultProvider.url}/v1"
