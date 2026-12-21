@@ -12,23 +12,14 @@ stdenvNoCC.mkDerivation (finalAttrs: rec {
   dontConfigure = true;
   dontBuild = true;
 
-  # FIXME: I don't set to null because the null check triggers on
-  # nix flake check, even though all configurations set it...
+  # Set these via overrideAttrs. They're checked at runtime, not at eval
+  # time, so nix flake check can still evaluate the bare package.
   recipients = [ "" ];
   deliverer = "";
   sshPort = "";
 
   installPhase =
     let
-      _check =
-        assert lib.assertMsg (
-          finalAttrs.deliverer != null
-        ) "long-rsync: deliverer must be set via overrideAttrs";
-        assert lib.assertMsg (
-          lib.isList finalAttrs.recipients && finalAttrs.recipients != [ ]
-        ) "long-rsync: recipients must be a non-empty list";
-        true;
-
       script = pkgs.writeShellApplication {
         name = "long-rsync";
         runtimeInputs = lib.attrValues {
@@ -41,14 +32,17 @@ stdenvNoCC.mkDerivation (finalAttrs: rec {
             ;
         };
         text =
-          lib.seq _check
-            # bash
-            ''
-              export RECIPIENTS=''${RECIPIENTS:-${lib.concatStringsSep ", " finalAttrs.recipients}}
-              export DELIVERER=''${DELIVERER:-${finalAttrs.deliverer}}
-              export SSH_PORT=''${SSH_PORT:-${toString finalAttrs.sshPort}}
-              ${lib.readFile ./long-rsync.sh}
-            '';
+          # bash
+          ''
+            export RECIPIENTS=''${RECIPIENTS:-${lib.concatStringsSep ", " finalAttrs.recipients}}
+            export DELIVERER=''${DELIVERER:-${finalAttrs.deliverer}}
+            export SSH_PORT=''${SSH_PORT:-${toString finalAttrs.sshPort}}
+            if [ -z "$DELIVERER" ] || [ -z "''${RECIPIENTS//[ ,]/}" ]; then
+              echo "long-rsync: set recipients/deliverer via overrideAttrs or RECIPIENTS/DELIVERER" >&2
+              exit 1
+            fi
+            ${lib.readFile ./long-rsync.sh}
+          '';
       };
     in
     ''
