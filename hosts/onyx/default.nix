@@ -1,6 +1,5 @@
 # Asus Zenbook Flip S13 UX371E
 {
-  inputs,
   lib,
   pkgs,
   config,
@@ -10,46 +9,37 @@
 rec {
   imports = lib.flatten [
     #inputs.nixos-hardware.nixosModules.asus-zenbook-ux371
-    inputs.nixos-facter-modules.nixosModules.facter
-    { config.facter.reportPath = ./facter.json; }
     (lib.custom.scanPaths ./.) # Load all extra host-specific *.nix files
 
-    (map lib.custom.relativeToRoot (
-      [
-        "hosts/common/core"
-      ]
-      ++
-        # Optional common modules
-        (map (f: "hosts/common/optional/${f}") [
-          # Host-specific stuff
-          "keyd.nix"
-          "locale.nix"
-          "sound.nix"
+    (map (f: lib.custom.relativeToRoot "hosts/common/optional/${f}") [
+      # Host-specific stuff
+      "keyd.nix"
+      "locale.nix"
+      "sound.nix"
 
-          # Desktop environment and login manager
-          "gnome.nix"
+      # Desktop environment and login manager
+      "gnome.nix"
 
-          "icons.nix"
+      "icons.nix"
 
-          # Miscellaneous
-          "podman.nix"
-          "wireshark.nix"
-          "yubikey.nix"
+      # Miscellaneous
+      "podman.nix"
+      "wireshark.nix"
+      "yubikey.nix"
 
-          # Network management
-          "systemd-resolved.nix"
+      # Network management
+      "systemd-resolved.nix"
 
-          # Remote network mounts and syncing
-          # "services/syncthing.nix"
+      # Remote network mounts and syncing
+      # "services/syncthing.nix"
 
-          "startpage.nix"
+      "startpage.nix"
 
-          "distributed-builds.nix"
-          "fonts.nix"
+      "distributed-builds.nix"
+      "fonts.nix"
 
-          "logind.nix"
-        ])
-    ))
+      "logind.nix"
+    ])
   ];
 
   wifi = {

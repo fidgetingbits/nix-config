@@ -9,34 +9,25 @@
 {
   imports = lib.flatten [
     inputs.adblock-hosts.nixosModule
-    inputs.nixos-facter-modules.nixosModules.facter
-    { config.facter.reportPath = ./facter.json; }
     (lib.custom.scanPaths ./.) # Load all extra host-specific *.nix files
 
-    (map lib.custom.relativeToRoot (
-      [
-        "hosts/common/core"
-      ]
-      ++
-        # Optional common modules
-        (map (f: "hosts/common/optional/${f}") [
-          # Desktop environment and login manager
-          "gnome.nix"
+    (map (f: lib.custom.relativeToRoot "hosts/common/optional/${f}") [
+      # Desktop environment and login manager
+      "gnome.nix"
 
-          # Services
-          "services/blocky.nix" # Ad Blocking DNS
-          "services/unifi.nix" # Unifi Controller
-          "services/xrdp.nix" # Remote Desktop
+      # Services
+      "services/blocky.nix" # Ad Blocking DNS
+      "services/unifi.nix" # Unifi Controller
+      "services/xrdp.nix" # Remote Desktop
 
-          # Network management
-          "systemd-resolved.nix"
+      # Network management
+      "systemd-resolved.nix"
 
-          # Misc
-          "sound.nix"
-          "fonts.nix"
-          "logind.nix"
-        ])
-    ))
+      # Misc
+      "sound.nix"
+      "fonts.nix"
+      "logind.nix"
+    ])
   ];
 
   # Turn off nginx reverse proxy

@@ -1,5 +1,4 @@
 {
-  inputs,
   lib,
   config,
   pkgs,
@@ -23,39 +22,27 @@ in
 {
   imports =
     lib.flatten [
-      inputs.nixos-facter-modules.nixosModules.facter
-      { config.facter.reportPath = ./facter.json; }
       (lib.custom.scanPaths ./.) # Auto-load all extra host-specific *.nix files
     ]
-    ++ (map lib.custom.relativeToRoot (
-      [
-        ##
-        # Core
-        ##
-        "hosts/common/core"
-      ]
-      ++
-        # Optional common modules
-        (map (f: "hosts/common/optional/${f}") [
-          "keyd.nix"
-          "services/anki-sync-server.nix"
-          "services/atticd.nix" # Nix cache
-          "services/atuin.nix"
-          "services/calibre-web.nix" # ebook management
-          "services/commafeed.nix" # rss reader
-          "services/hister.nix" # local document search
-          "services/librechat.nix" # llm webui
-          "services/mattermost" # chat notifications
-          # "services/nitter.nix" # ad-less twitter front-end
-          "services/paperless.nix" # document management
-          "services/postfix-proton-relay.nix"
-          "services/searx.nix" # Meta-search
-          "services/unifi.nix" # Unifi Controller
-          "services/webdav.nix" # for grapheneos seedvault backups
+    ++ (map (f: lib.custom.relativeToRoot "hosts/common/optional/${f}") [
+      "keyd.nix"
+      "services/anki-sync-server.nix"
+      "services/atticd.nix" # Nix cache
+      "services/atuin.nix"
+      "services/calibre-web.nix" # ebook management
+      "services/commafeed.nix" # rss reader
+      "services/hister.nix" # local document search
+      "services/librechat.nix" # llm webui
+      "services/mattermost" # chat notifications
+      # "services/nitter.nix" # ad-less twitter front-end
+      "services/paperless.nix" # document management
+      "services/postfix-proton-relay.nix"
+      "services/searx.nix" # Meta-search
+      "services/unifi.nix" # Unifi Controller
+      "services/webdav.nix" # for grapheneos seedvault backups
 
-          "remote-builder.nix"
-        ])
-    ));
+      "remote-builder.nix"
+    ]);
 
   nixpkgs.config.nvidia.acceptLicense = true;
 

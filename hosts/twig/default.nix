@@ -9,29 +9,20 @@
 {
   imports = lib.flatten [
     inputs.nixos-hardware.nixosModules.framework-amd-ai-300-series
-    inputs.nixos-facter-modules.nixosModules.facter
-    { config.facter.reportPath = ./facter.json; }
     (lib.custom.scanPaths ./.) # Load all extra host-specific *.nix files
 
-    (map lib.custom.relativeToRoot (
-      [
-        "hosts/common/core"
-      ]
-      ++
-        # Optional common modules
-        (map (f: "hosts/common/optional/${f}") [
-          # Host-specific stuff
-          "keyd.nix"
-          "sound.nix"
-          "icons.nix"
+    (map (f: lib.custom.relativeToRoot "hosts/common/optional/${f}") [
+      # Host-specific stuff
+      "keyd.nix"
+      "sound.nix"
+      "icons.nix"
 
-          "yubikey.nix"
-          "systemd-resolved.nix"
-          "opensnitch.nix"
-          "fonts.nix"
-          "logind.nix"
-        ])
-    ))
+      "yubikey.nix"
+      "systemd-resolved.nix"
+      "opensnitch.nix"
+      "fonts.nix"
+      "logind.nix"
+    ])
   ];
 
   introdus = {

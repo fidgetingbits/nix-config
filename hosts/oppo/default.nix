@@ -22,45 +22,38 @@ in
 {
   imports = lib.flatten [
     # Common
-    inputs.nixos-facter-modules.nixosModules.facter
-    { config.facter.reportPath = ./facter.json; }
     (lib.custom.scanPaths ./.) # Load all extra host-specific *.nix files
 
     inputs.noctalia-greeter.nixosModules.default
 
-    (map lib.custom.relativeToRoot (
-      [
-        "hosts/common/core"
-      ]
-      ++ (map (f: "hosts/common/optional/${f}") [
+    (map (f: lib.custom.relativeToRoot "hosts/common/optional/${f}") [
 
-        # Host-specific stuff
-        "keyd.nix"
-        "locale.nix"
-        "sound.nix"
+      # Host-specific stuff
+      "keyd.nix"
+      "locale.nix"
+      "sound.nix"
 
-        # Desktop environment and login manager
+      # Desktop environment and login manager
 
-        # "gnome.nix"
+      # "gnome.nix"
 
-        # "libvirt.nix"
-        "yubikey.nix"
+      # "libvirt.nix"
+      "yubikey.nix"
 
-        # Network management
-        "systemd-resolved.nix"
+      # Network management
+      "systemd-resolved.nix"
 
-        # Gaming
-        "gaming.nix"
+      # Gaming
+      "gaming.nix"
 
-        "remote-builder.nix"
+      "remote-builder.nix"
 
-        "fonts.nix"
+      "fonts.nix"
 
-        "nzxt.nix"
+      "nzxt.nix"
 
-        "iphone-backup.nix"
-      ])
-    ))
+      "iphone-backup.nix"
+    ])
   ];
 
   # FIXME: Move this

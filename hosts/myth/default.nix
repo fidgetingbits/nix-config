@@ -1,7 +1,6 @@
 # Beelink EQR5
 # NOTE: All .nix files in ./ are auto-loaded, so look there for extra logic
 {
-  inputs,
   lib,
   config,
   namespace,
@@ -9,24 +8,15 @@
 }:
 {
   imports = lib.flatten [
-    inputs.nixos-facter-modules.nixosModules.facter
-    { config.facter.reportPath = ./facter.json; }
     (lib.custom.scanPaths ./.) # Load all extra host-specific *.nix files
 
-    (map lib.custom.relativeToRoot (
-      [
-        "hosts/common/core"
-      ]
-      ++
-        # Optional common modules
-        (map (f: "hosts/common/optional/${f}") [
-          # Network management
-          "systemd-resolved.nix"
+    (map (f: lib.custom.relativeToRoot "hosts/common/optional/${f}") [
+      # Network management
+      "systemd-resolved.nix"
 
-          # Misc
-          "logind.nix"
-        ])
-    ))
+      # Misc
+      "logind.nix"
+    ])
   ];
 
   # wlo1 boot delay

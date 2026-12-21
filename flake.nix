@@ -49,6 +49,14 @@
           modules = [
             ./hosts/${host}
           ]
+          # Every host but the iso builds on hosts/common/core
+          ++ lib.optional (host != "iso") ./hosts/common/core
+          # Hardware detection from a facter report, if the host has one. A host can
+          # opt out with `facter.reportPath = lib.mkForce null;` (see okra).
+          ++ lib.optionals (lib.pathExists ./hosts/${host}/facter.json) [
+            inputs.nixos-facter-modules.nixosModules.facter
+            { facter.reportPath = ./hosts/${host}/facter.json; }
+          ]
           ++ extraModules;
         };
       };

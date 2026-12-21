@@ -10,59 +10,50 @@
 {
   imports = lib.flatten [
     inputs.nixos-hardware.nixosModules.framework-16-amd-ai-300-series
-    inputs.nixos-facter-modules.nixosModules.facter
-    { config.facter.reportPath = ./facter.json; }
     (lib.custom.scanPaths ./.) # Load all extra host-specific *.nix files
 
-    (map lib.custom.relativeToRoot (
-      [
-        "hosts/common/core"
-      ]
-      ++
-        # Optional common modules
-        (map (f: "hosts/common/optional/${f}") [
-          # Host-specific stuff
-          "keyd.nix"
-          "printing.nix"
-          "locale.nix"
-          "sound.nix"
+    (map (f: lib.custom.relativeToRoot "hosts/common/optional/${f}") [
+      # Host-specific stuff
+      "keyd.nix"
+      "printing.nix"
+      "locale.nix"
+      "sound.nix"
 
-          "icons.nix"
+      "icons.nix"
 
-          # Miscellaneous
-          "podman.nix"
-          # "libvirt.nix"
-          "wireshark.nix"
-          "yubikey.nix"
+      # Miscellaneous
+      "podman.nix"
+      # "libvirt.nix"
+      "wireshark.nix"
+      "yubikey.nix"
 
-          #"iphone-backup.nix"
+      #"iphone-backup.nix"
 
-          # Binary analysis tools
-          # "binaryninja.nix"
-          # FIXME: Temporary to work around build error on update
-          #"cynthion.nix"
-          "saleae.nix"
+      # Binary analysis tools
+      # "binaryninja.nix"
+      # FIXME: Temporary to work around build error on update
+      #"cynthion.nix"
+      "saleae.nix"
 
-          # Network management
-          "systemd-resolved.nix"
-          "opensnitch.nix"
+      # Network management
+      "systemd-resolved.nix"
+      "opensnitch.nix"
 
-          # Remote network mounts and syncing
-          # "services/syncthing.nix"
+      # Remote network mounts and syncing
+      # "services/syncthing.nix"
 
-          "startpage.nix"
+      "startpage.nix"
 
-          # Gaming
-          "gaming.nix"
+      # Gaming
+      "gaming.nix"
 
-          "distributed-builds.nix"
-          "fonts.nix"
+      "distributed-builds.nix"
+      "fonts.nix"
 
-          "logind.nix"
+      "logind.nix"
 
-          "iphone-backup.nix"
-        ])
-    ))
+      "iphone-backup.nix"
+    ])
   ];
 
   introdus = {

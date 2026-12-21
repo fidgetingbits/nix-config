@@ -4,7 +4,6 @@
 #
 # See BIOS setting: Advanced -> AMD CBS -> NBIO Common Options -> GFX Configuration
 {
-  inputs,
   lib,
   config,
   pkgs,
@@ -13,54 +12,44 @@
 }:
 {
   imports = lib.flatten [
-    inputs.nixos-facter-modules.nixosModules.facter
-    { config.facter.reportPath = ./facter.json; }
     (lib.custom.scanPaths ./.) # Load all extra host-specific *.nix files
 
-    (map lib.custom.relativeToRoot (
-      [
-        ##
-        # Core
-        ##
-        "hosts/common/core"
-      ]
-      ++ (map (f: "hosts/common/optional/${f}") [
-        ##
-        # Optional
-        ##
-        "keyd.nix"
+    (map (f: lib.custom.relativeToRoot "hosts/common/optional/${f}") [
+      ##
+      # Optional
+      ##
+      "keyd.nix"
 
-        # Host-specific stuff
-        "printing.nix"
-        "locale.nix"
-        "sound.nix"
-        "podman.nix"
-        "yubikey.nix"
-        # "libvirt.nix"
+      # Host-specific stuff
+      "printing.nix"
+      "locale.nix"
+      "sound.nix"
+      "podman.nix"
+      "yubikey.nix"
+      # "libvirt.nix"
 
-        "wireshark.nix"
+      "wireshark.nix"
 
-        "systemd-resolved.nix"
-        # "vpn.nix"
+      "systemd-resolved.nix"
+      # "vpn.nix"
 
-        # Window Manager
-        #"gnome.nix"
-        "icons.nix"
+      # Window Manager
+      #"gnome.nix"
+      "icons.nix"
 
-        # "binaryninja.nix"
-        # "cynthion.nix"
-        "saleae.nix"
+      # "binaryninja.nix"
+      # "cynthion.nix"
+      "saleae.nix"
 
-        # Mounts
-        # "mounts/s3fs.nix"
+      # Mounts
+      # "mounts/s3fs.nix"
 
-        # Services
-        "services/syncthing.nix"
-        "services/gns3.nix"
+      # Services
+      "services/syncthing.nix"
+      "services/gns3.nix"
 
-        "remote-builder.nix"
-      ])
-    ))
+      "remote-builder.nix"
+    ])
 
   ];
 
