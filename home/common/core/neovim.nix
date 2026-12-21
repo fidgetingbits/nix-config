@@ -9,6 +9,8 @@
 let
   # When debugging neovim issues it's handy to automate some stuff so you can
   # quickly get going.
+  # Unused while the home.packages line below is commented out (luajit error)
+  # deadnix: skip
   nvim-debug-gdb = pkgs.writeTextFile {
     name = "nvim-debug.gdb";
     text = ''
@@ -25,6 +27,7 @@ let
       continue
     '';
   };
+  # deadnix: skip
   nvim-debug = pkgs.writeShellApplication {
     name = "nvim-debug";
     runtimeInputs = lib.attrValues {
