@@ -21,16 +21,22 @@ in
     enable = lib.mkEnableOption "copyq";
     package = lib.mkPackageOption pkgs "copyq" { };
 
-    settings = {
-      Options = {
-        close_on_unfocus = false;
+    settings = lib.mkOption {
+      type = (pkgs.formats.ini { }).type;
+      default = {
+        Options = {
+          close_on_unfocus = false;
+        };
       };
+      description = "Settings written to copyq.conf";
     };
   };
   config = lib.mkIf cfg.enable {
     home.packages = [ cfg.package ];
     home.file = {
-      "${configDir}/copyq.conf" = lib.mkIf (cfg.settings != { }) lib.generators.toINI { } cfg.settings;
+      "${configDir}/copyq.conf" = lib.mkIf (cfg.settings != { }) {
+        text = lib.generators.toINI { } cfg.settings;
+      };
     };
   };
 }

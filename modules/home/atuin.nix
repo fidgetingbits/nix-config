@@ -54,10 +54,10 @@ in
           "^mp4concat"
         ];
       }
-      // (lib.mkIf cfg.sync.enable {
+      // lib.optionalAttrs cfg.sync.enable {
         sync_address = cfg.sync.server;
         sync_frequency = "30m";
-      });
+      };
 
       # We use down to trigger, and use up to quickly edit the last entry only
       flags = [ "--disable-up-arrow" ];

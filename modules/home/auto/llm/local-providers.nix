@@ -100,7 +100,7 @@ in
               port = lib.mkOption { type = lib.types.port; };
               url = lib.mkOption {
                 # Used for fabric
-                type = lib.types.str;
+                type = lib.types.nullOr lib.types.str;
                 default = null;
               };
             };

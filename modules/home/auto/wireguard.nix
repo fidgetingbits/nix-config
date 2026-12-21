@@ -15,8 +15,7 @@ let
       #bash
       ''
         if [[ "$#" -gt 0 && "$1" != "show" ]]; then
-          command wg "$@"
-          return
+          exec wg "$@"
         fi
 
         MAP_FILE="/etc/wireguard/peer-names.json"
