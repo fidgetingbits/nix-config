@@ -626,7 +626,7 @@ in
           BORG_LOG_PATH        ${cfg.borgBackupLogPath}
           BORG_MOUNT_PATH      ${cfg.borgMountDir}
           BORG_BACKUP_NAME     ${config.networking.hostName}-\$(date +%Y-%m-%d_%H-%M)
-          BORG_BACKUP_PATHS    ${lib.concatStringsSep " " cfg.borgBackupPaths}}
+          BORG_BACKUP_PATHS    ${lib.concatStringsSep " " cfg.borgBackupPaths}
 
           BORG_BTRFS_VOLUME    ${cfg.borgBtrfsVolume}
           BORG_BTRFS_SUBVOLUME ${cfg.borgBtrfsSubvolume}

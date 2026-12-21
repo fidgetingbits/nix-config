@@ -31,8 +31,10 @@ let
     text =
       # bash
       ''
-        SMARTCTL_OUTPUT=$(smartctl --json=c --nocheck=standby -A "/dev/disk/by-id/$1")
-        if [[ "$?" = "2" ]]; then
+        # errexit would abort on a non-zero smartctl before the standby check
+        rc=0
+        SMARTCTL_OUTPUT=$(smartctl --json=c --nocheck=standby -A "/dev/disk/by-id/$1") || rc=$?
+        if [[ "$rc" = "2" ]]; then
             echo "STANDBY"
             exit 0
         fi
@@ -50,8 +52,10 @@ let
     text =
       # bash
       ''
-        SMARTCTL_OUTPUT=$(smartctl --json=c --nocheck=standby -H "/dev/disk/by-id/$1")
-        if [[ "$?" = "2" ]]; then
+        # errexit would abort on a non-zero smartctl before the standby check
+        rc=0
+        SMARTCTL_OUTPUT=$(smartctl --json=c --nocheck=standby -H "/dev/disk/by-id/$1") || rc=$?
+        if [[ "$rc" = "2" ]]; then
             echo "STANDBY"
             exit 0
         fi
@@ -73,7 +77,12 @@ let
     pkgs.writeShellApplication {
       name = "emmc-${disk}-health-status";
       runtimeInputs = lib.attrValues {
-        inherit (pkgs) mmc-utils gawk coreutils;
+        inherit (pkgs)
+          mmc-utils
+          gawk
+          gnugrep
+          coreutils
+          ;
       };
       text =
         let
@@ -93,10 +102,10 @@ let
             value=$2
             if ((value < 70)) then
               echo "eMMC Health: ${disk} Type $type lifetime surpassed configured limit, but still at safe limit"
-            elif ((value >= 70 && 90 < value)) then
-              echo "eMMC Health: WARNING: ${disk} Type $type lifetime in at $LIFE_A%. Will need replacement."
+            elif ((value >= 70 && value < 90)) then
+              echo "eMMC Health: WARNING: ${disk} Type $type lifetime in at $value%. Will need replacement."
             elif ((value >= 90)) then
-              echo "eMMC Health: CRITICAL: ${disk} Type $type lifetime in at $LIFE_A%. Imminent death."
+              echo "eMMC Health: CRITICAL: ${disk} Type $type lifetime in at $value%. Imminent death."
             fi
           }
 
@@ -113,7 +122,7 @@ let
                     echo "eMMC Health: URGENT: 90% reserved blocks used"
                     ;;
                 *)
-                    echo "eMMC Health: Unknown or Invalid ($STATUS)"
+                    echo "eMMC Health: Unknown or Invalid ($EOL)"
                     ;;
             esac
           fi
@@ -121,7 +130,7 @@ let
             ALERT=1
             warn_lifetime "A" "$LIFE_A"
           fi
-          if [[ "$LIFE_B" -gt ${toString limits.lifeTimeTypeALimit} ]]; then
+          if [[ "$LIFE_B" -gt ${toString limits.lifeTimeTypeBLimit} ]]; then
             ALERT=1
             warn_lifetime "B" "$LIFE_B"
           fi
@@ -205,13 +214,13 @@ in
                 type = lib.types.listOf lib.types.str;
                 default = [ config.hostSpec.email.admin ];
                 example = [ "admin@example.com" ];
-                description = "List of emails to send UPS notifications to";
+                description = "List of emails to send monit notifications to";
               };
               from = lib.mkOption {
                 type = lib.types.str;
                 default = config.hostSpec.email.notifier;
                 example = "notifications@example.com";
-                description = "Email address to send UPS notifications from";
+                description = "Email address to send monit notifications from";
               };
             };
           };

@@ -133,7 +133,7 @@ in
                 name = "${host}-backup-list";
                 runtimeInputs = lib.attrValues {
                   inherit (pkgs)
-                    borg-backup-paths
+                    borg-backup-list
                     ;
                 };
                 text = # bash
