@@ -39,5 +39,5 @@
   systemd.services."getty@tty1".enable = false;
   systemd.services."autovt@tty1".enable = false;
 
-  systemd.oomd.enable = false; # Try to prrevent Gnome BSOD
+  systemd.oomd.enable = false; # Try to prevent Gnome BSOD
 }

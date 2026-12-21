@@ -51,7 +51,7 @@
       openssh
       eza # ls replacement
       zoxide # cd replacement
-      fd # tree-style ls
+      fd # find replacement
       procs # ps replacement
       duf # df replacement
       ripgrep # grep replacement

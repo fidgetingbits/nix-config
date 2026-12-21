@@ -275,7 +275,7 @@
   };
 
   config = {
-    # FIXME: Add an assertion that the wifi category has a corresponding wifi.<cat>.yaml file in nix-secerts/sops/
+    # FIXME: Add an assertion that the wifi category has a corresponding wifi.<cat>.yaml file in nix-secrets/sops/
     assertions =
       let
         isImpermanent = config.introdus.impermanence.enable;

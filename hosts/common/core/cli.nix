@@ -25,7 +25,7 @@
       jq # json query tool
       jtbl # json table output
       mailutils
-      direnv # develoment environment utility
+      direnv # development environment utility
       mlocate # locate
       wakeonlan # utility for WoL
 

@@ -8,7 +8,7 @@
 }:
 let
   cfg = config.${namespace}.services.heartbeat-check;
-  hearbeatScript = pkgs.writeScript "heartbeat.sh" ''
+  heartbeatScript = pkgs.writeScript "heartbeat.sh" ''
     #!/usr/bin/env bash
     set -euo pipefail
     STATE_DIR=/run/heartbeat
@@ -72,7 +72,7 @@ in
         after = [ "network-online.target" ];
         wants = [ "network-online.target" ];
         serviceConfig = {
-          ExecStart = "${pkgs.bash}/bin/bash ${hearbeatScript}";
+          ExecStart = "${pkgs.bash}/bin/bash ${heartbeatScript}";
           RemainAfterExit = false;
         };
       };

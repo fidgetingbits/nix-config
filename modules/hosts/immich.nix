@@ -61,7 +61,7 @@ in
       ${namespace} = {
         services.nginxProxy.services = [
           {
-            subDomain = "immich"; # Creates git.host.domain
+            subDomain = "immich"; # Creates immich.host.domain
             extraDomains = [ "photos.${config.hostSpec.domain}" ];
             port = ports.tcp.immich;
             ssl = false;

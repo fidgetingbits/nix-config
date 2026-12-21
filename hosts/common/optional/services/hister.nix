@@ -49,7 +49,7 @@ in
 
   ${namespace}.services.nginxProxy.services = [
     {
-      subDomain = "hister"; # Creates git.host.domain
+      subDomain = "hister"; # Creates hister.host.domain
       # extraDomains = [ "search.${config.hostSpec.domain}" ];
       port = ports.tcp.hister;
       ssl = false;

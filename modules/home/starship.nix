@@ -191,7 +191,7 @@ in
       in
       {
         enableZshIntegration = true;
-        enableTransience = true; # NOTE: transcience for zsh isn't support out-of-box but we enable at the end of this file
+        enableTransience = true; # NOTE: transience for zsh isn't supported out-of-box but we enable at the end of this file
         settings =
           "${pkgs.starship}/share/starship/presets/nerd-font-symbols.toml"
           |> lib.readFile

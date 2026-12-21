@@ -107,7 +107,7 @@
 
         # FIXME: Temporary so I can update the rest of the system
         enable = false;
-        isRemoteMachineLearningServer = true; # Host ML parsing server onlyallowed
+        isRemoteMachineLearningServer = true; # Host ML parsing server only allowed
         immichServers = [ hosts.ooze ]; # List of systems allowed to access ML service
       };
   };
