@@ -53,10 +53,7 @@
   };
 
   # FIXME: need to add key
-  services.remoteLuksUnlock = {
-    enable = false;
-    #   notify.to = config.hostSpec.email.olanAdmins;
-  };
+  services.remoteLuksUnlock.enable = false;
 
   # Bluetooth
   services.blueman.enable = true;

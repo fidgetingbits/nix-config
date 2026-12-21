@@ -63,7 +63,7 @@ in
             };
             to = lib.mkOption {
               type = lib.types.listOf lib.types.str;
-              default = [ config.hostSpec.email.admin ];
+              default = config.hostSpec.email.olanAdmins;
               example = [ "admin@example.com" ];
               description = "List of emails to send unlock notifications to";
             };

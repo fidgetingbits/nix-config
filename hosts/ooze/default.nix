@@ -115,11 +115,7 @@ in
 
   boot.initrd.availableKernelModules = [ "r8169" ];
 
-  services.remoteLuksUnlock = {
-    enable = true;
-    unlockOnly = true;
-    notify.to = config.hostSpec.email.olanAdmins;
-  };
+  services.remoteLuksUnlock.enable = true;
 
   services.dyndns = {
     enable = true;

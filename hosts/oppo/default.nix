@@ -151,10 +151,7 @@ in
     modules.hardware.radeon.enable = true;
   };
 
-  services.remoteLuksUnlock = {
-    enable = true;
-    notify.to = config.hostSpec.email.olanAdmins;
-  };
+  services.remoteLuksUnlock.enable = true;
 
   services.udev.extraRules = ''
     # ethernet device connected to TV for remote power on/off

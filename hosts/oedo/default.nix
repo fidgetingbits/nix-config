@@ -104,10 +104,7 @@
   # Bootloader.
   boot.supportedFilesystems = [ "ntfs" ];
 
-  services.remoteLuksUnlock = {
-    enable = true;
-    notify.to = config.hostSpec.email.olanAdmins;
-  };
+  services.remoteLuksUnlock.enable = true;
 
   introdus = {
     system.initrd-wifi = {

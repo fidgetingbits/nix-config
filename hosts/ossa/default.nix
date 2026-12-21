@@ -111,10 +111,7 @@
       ;
   };
 
-  services.remoteLuksUnlock = {
-    enable = true;
-    notify.to = config.hostSpec.email.olanAdmins;
-  };
+  services.remoteLuksUnlock.enable = true;
 
   #  virtualisation.appvm = {
   #    enable = true;
