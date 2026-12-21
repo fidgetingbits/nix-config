@@ -17,21 +17,24 @@
         ;
     })
     ++ [
-      (pkgs.texlive.combine {
-        inherit (pkgs.texlive)
-          scheme-small
-          latexmk
-          collection-luatex
-          collection-xetex
-          collection-langcjk
-          cjk
-          fontspec
-          unicode-math
-          xecjk
-          ctex
-          luatexja
-          ;
-      })
+      # texliveSmall is scheme-small
+      (pkgs.texliveSmall.withPackages (
+        ps:
+        lib.attrValues {
+          inherit (ps)
+            latexmk
+            collection-luatex
+            collection-xetex
+            collection-langcjk
+            cjk
+            fontspec
+            unicode-math
+            xecjk
+            ctex
+            luatexja
+            ;
+        }
+      ))
     ];
 
   programs.zsh.shellAliases = {
