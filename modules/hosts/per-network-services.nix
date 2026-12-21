@@ -137,6 +137,17 @@ in
               logger -t per-network-services "$@"
             }
 
+            # The dispatcher runs as root, so send to the user's session bus.
+            # Never let a failed notification abort the script.
+            function notify_user() {
+              local user="${config.hostSpec.primaryUsername}"
+              local uid
+              uid=$(id -u "$user" 2>/dev/null) || return 0
+              ${lib.getExe' pkgs.util-linux "runuser"} -u "$user" -- env \
+                DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \
+                notify-send "$@" || logmsg "notify-send failed: $*"
+            }
+
             function is_trusted_connection() {
               if [ "$CONNECTION_TYPE" = "802-11-wireless" ]; then
                 # yes:foo -> foo
@@ -241,7 +252,7 @@ in
                       fi
                       echo $((count + 1)) > "$STATE_FILE"
                     else
-                      notify-send "Connected to untrusted network"
+                      notify_user "Connected to untrusted network"
                       start_untrusted_network_services
                       stop_trusted_network_services
                       unmount_trusted_network_mounts

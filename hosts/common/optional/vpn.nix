@@ -48,7 +48,10 @@ in
         ${pkgs.systemd}/bin/journalctl -u NetworkManager -f | \
         ${pkgs.gnugrep}/bin/grep --line-buffered "VPN connection .* disconnected" | \
         while read line; do
-          ${pkgs.libnotify}/bin/notify-send "VPN Disconnected" "$line"
+          # Runs as root, so send to the user's session bus
+          ${lib.getExe' pkgs.util-linux "runuser"} -u ${config.hostSpec.primaryUsername} -- env \
+            DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$(id -u ${config.hostSpec.primaryUsername})/bus" \
+            ${pkgs.libnotify}/bin/notify-send "VPN Disconnected" "$line" || true
         done
       ''}";
       Restart = "always";
