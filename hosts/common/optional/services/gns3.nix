@@ -20,8 +20,8 @@
   security.wrappers.ubridge = {
     source = "${pkgs.ubridge}/bin/ubridge";
     capabilities = "cap_net_admin,cap_net_raw=ep";
-    owner = config.hostSpec.username;
-    group = config.users.users.${config.hostSpec.username}.group;
+    owner = config.hostSpec.primaryUsername;
+    group = config.users.users.${config.hostSpec.primaryUsername}.group;
     permissions = "u+rx,g+x";
   };
 

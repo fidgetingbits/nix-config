@@ -9,7 +9,7 @@
 }:
 let
   sopsFolder = (lib.toString inputs.nix-secrets) + "/sops";
-  homeDirectory = "/home/${config.hostSpec.username}";
+  homeDirectory = "/home/${config.hostSpec.primaryUsername}";
   icon = pkgs.fetchurl {
     urls = [ "https://rust.binary.ninja/logo.png" ];
     sha256 = "sha256-TzGAAefTknnOBj70IHe64D6VwRKqIDpL4+o9kTw0Mn4=";
@@ -87,8 +87,8 @@ in
   sops.secrets = {
     "licenses/binaryninja" = {
       sopsFile = "${sopsFolder}/development.yaml";
-      owner = config.users.users.${config.hostSpec.username}.name;
-      inherit (config.users.users.${config.hostSpec.username}) group;
+      owner = config.users.users.${config.hostSpec.primaryUsername}.name;
+      inherit (config.users.users.${config.hostSpec.primaryUsername}) group;
       path = "${homeDirectory}/.binaryninja/license.dat";
     };
   };

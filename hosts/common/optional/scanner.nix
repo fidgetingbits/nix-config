@@ -4,7 +4,7 @@
   services.udev.packages = [ pkgs.sane-airscan ];
   services.ipp-usb.enable = true;
   hardware.sane.extraBackends = [ pkgs.sane-airscan ];
-  users.users.${config.hostSpec.username}.extraGroups = [
+  users.users.${config.hostSpec.primaryUsername}.extraGroups = [
     "scanner"
     "lp"
   ];

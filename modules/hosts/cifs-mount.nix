@@ -6,7 +6,7 @@
 }:
 let
   cfg = config.${namespace}.cifs-mounts;
-  homeDirectory = "/home/${config.hostSpec.username}";
+  homeDirectory = "/home/${config.hostSpec.primaryUsername}";
   cfgPerNetworkServices = config.${namespace}.services.per-network-services;
   optionsPrefix = lib.optionalString cfgPerNetworkServices.enable "noauto,";
   osConfig = config;

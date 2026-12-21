@@ -10,8 +10,6 @@
       "borg"
     ];
     primaryUsername = lib.mkForce "admin";
-    # FIXME: deprecate this
-    username = lib.mkForce "admin";
 
     # System type flags
     isWork = lib.mkForce false;

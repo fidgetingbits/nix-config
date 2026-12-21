@@ -8,8 +8,6 @@
     ];
     primaryUsername = "admin";
     primaryDesktopUsername = "ca";
-    # FIXME: deprecate this
-    username = "admin";
 
     # System type flags
     isWork = false;

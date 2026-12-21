@@ -6,7 +6,6 @@
 {
   hostSpec = {
     primaryUsername = "aa";
-    username = "aa";
     hostName = "iso";
     isProduction = lib.mkForce false;
     isMinimal = lib.mkForce true;

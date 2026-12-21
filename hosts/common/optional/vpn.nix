@@ -14,13 +14,13 @@ in
 {
   sops.secrets = {
     "vpn/client.crt" = {
-      owner = config.users.users.${config.hostSpec.username}.name;
-      inherit (config.users.users.${config.hostSpec.username}) group;
+      owner = config.users.users.${config.hostSpec.primaryUsername}.name;
+      inherit (config.users.users.${config.hostSpec.primaryUsername}) group;
       sopsFile = "${workSecrets}";
     };
     "vpn/client.key" = {
-      owner = config.users.users.${config.hostSpec.username}.name;
-      inherit (config.users.users.${config.hostSpec.username}) group;
+      owner = config.users.users.${config.hostSpec.primaryUsername}.name;
+      inherit (config.users.users.${config.hostSpec.primaryUsername}) group;
       sopsFile = "${workSecrets}";
     };
   }

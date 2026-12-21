@@ -87,7 +87,6 @@
   # that would have to live outside of host-spec
   hostSpec = {
     primaryUsername = lib.mkDefault "aa";
-    username = lib.mkDefault "aa"; # FIXME: deprecate
     # users = [ "aa" ];
     handle = "fidgetingbits";
     inherit (secrets)

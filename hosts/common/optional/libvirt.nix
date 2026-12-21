@@ -146,7 +146,7 @@ in
     };
   };
 
-  users.users.${config.hostSpec.username} = {
+  users.users.${config.hostSpec.primaryUsername} = {
     extraGroups = [ "libvirtd" ];
   };
 }

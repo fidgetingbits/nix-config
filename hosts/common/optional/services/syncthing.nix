@@ -64,8 +64,8 @@ lib.mkMerge [
     services = {
       syncthing = {
         enable = true;
-        user = config.hostSpec.username;
-        # inherit (config.users.users.${config.hostSpec.username}) group;
+        user = config.hostSpec.primaryUsername;
+        # inherit (config.users.users.${config.hostSpec.primaryUsername}) group;
         overrideDevices = true;
         overrideFolders = true;
         dataDir = "${homeDirectory}/sync/"; # synced folders

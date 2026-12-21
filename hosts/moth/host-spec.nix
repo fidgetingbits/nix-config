@@ -8,7 +8,6 @@
       "borg"
     ];
     primaryUsername = lib.mkForce "aa";
-    username = lib.mkForce "aa";
 
     # System type flags
     isWork = lib.mkForce false;

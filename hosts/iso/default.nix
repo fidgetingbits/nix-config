@@ -99,12 +99,12 @@
     # To avoid zsh:1: no matches found: local?root=/mnt
     # Overrides the default zsh set in users/default.nix
     shell = lib.mkForce pkgs.bashInteractive;
-    # inherit (config.users.users.${config.hostSpec.username}) hashedPassword;
+    # inherit (config.users.users.${config.hostSpec.primaryUsername}) hashedPassword;
   };
   users.extraUsers.root = {
-    hashedPassword = lib.mkForce config.users.users.${config.hostSpec.username}.hashedPassword;
+    hashedPassword = lib.mkForce config.users.users.${config.hostSpec.primaryUsername}.hashedPassword;
     openssh.authorizedKeys.keys =
       lib.mkForce
-        config.users.users.${config.hostSpec.username}.openssh.authorizedKeys.keys;
+        config.users.users.${config.hostSpec.primaryUsername}.openssh.authorizedKeys.keys;
   };
 }
