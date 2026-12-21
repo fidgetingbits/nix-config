@@ -1,4 +1,4 @@
-{ pkgs, namespace, ... }:
+{ pkgs, ... }:
 {
   programs.yazi = {
     enable = true;

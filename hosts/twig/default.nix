@@ -71,10 +71,10 @@
   services.fwupd.enable = true;
 
   # FIXME: need to add key
-  # services.remoteLuksUnlock = {
-  #   enable = true;
-  #   notify.to = config.hostSpec.email.olanAdmins;
-  # };
+  services.remoteLuksUnlock = {
+    enable = false;
+    #   notify.to = config.hostSpec.email.olanAdmins;
+  };
 
   # Bluetooth
   services.blueman.enable = true;
