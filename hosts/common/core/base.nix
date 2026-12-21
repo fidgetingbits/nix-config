@@ -16,19 +16,9 @@
   time.timeZone = lib.mkDefault config.hostSpec.timeZone;
 
   # Core packages
-  environment.systemPackages = lib.attrValues (
-    {
-      inherit (pkgs)
-        cntr # derivation debugging
-        ;
-    }
-    # X11 packages
-    // lib.optionalAttrs (config.hostSpec.useWindowManager && config.hostSpec.useX11) {
-      inherit (pkgs)
-        xclip # required for clipboard with vim on x11
-        ;
-    }
-  );
+  environment.systemPackages = [
+    pkgs.cntr # derivation debugging
+  ];
 
   # Used by noctalia, but just enabling globally for now
   services.upower.enable = true;

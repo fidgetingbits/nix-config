@@ -85,11 +85,6 @@
         obsidian # note taking
         ;
     }
-    // lib.optionalAttrs (osConfig.hostSpec.isProduction && osConfig.hostSpec.useX11) {
-      inherit (pkgs)
-        xsel # X clipboard manager
-        ;
-    }
   );
 
   # The borg-backup tldr page (documented in the backup module) is installed

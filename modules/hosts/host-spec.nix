@@ -213,12 +213,7 @@
         useWayland = lib.mkOption {
           type = lib.types.bool;
           default = false;
-          description = "Indicate a host that uses Wayland. Both useWayland and useX11 can be true";
-        };
-        useX11 = lib.mkOption {
-          type = lib.types.bool;
-          default = config.hostSpec.useWindowManager && (!config.hostSpec.useWayland);
-          description = "Indicate a host that uses X11. Both useWayland and useX11 can be true";
+          description = "Indicate a host that uses Wayland";
         };
         defaultBrowser = lib.mkOption {
           type = lib.types.str;
@@ -306,10 +301,6 @@
               && (config.hostSpec.persistFolder == null || "${config.hostSpec.persistFolder}" == "")
             );
           message = "config.introdus.impermanence.enable is ${toString config.introdus.impermanence.enable} but a persistFolder path is provided: ${config.hostSpec.persistFolder}";
-        }
-        {
-          assertion = !(config.hostSpec.voiceCoding && config.hostSpec.useWayland);
-          message = "Talon, which is used for voice coding, does not support Wayland. See https://github.com/splondike/wayland-accessibility-notes";
         }
         {
           assertion = lib.elem config.hostSpec.primaryUsername config.hostSpec.users;

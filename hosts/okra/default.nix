@@ -20,7 +20,6 @@
           # Host-specific stuff
           "locale.nix"
           "sound.nix"
-          "gnome.nix"
           "yubikey.nix"
         ])
     ))
@@ -51,20 +50,10 @@
   # This is used by VSCode, so we want it to be enabled
   services.gnome.gnome-keyring.enable = true;
   # Automatically try to unlock gnome-keyring on login
-  security.pam.services.gdm.enableGnomeKeyring = true;
   security.pam.services.sddm.enableGnomeKeyring = true;
-
-  # Enable touchpad support (enabled default in most desktopManager).
-  # services.xserver.libinput.enable = true;
 
   environment.systemPackages = lib.attrValues {
     inherit (pkgs)
-      # editing
-      xclip # required for clipboard with vim
-
-      # input
-      xf86-input-evdev # for gilrs used by talon. need evdev
-
       # window management
       snixembed # Old school system tray (talon icon, etc)
 
@@ -77,6 +66,6 @@
 
   introdus = {
     plymouth.enable = true;
-    services.x11.enable = true;
+    niri.enable = true;
   };
 }

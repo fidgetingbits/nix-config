@@ -6,6 +6,7 @@
 
     isProduction = lib.mkForce false;
     isImpermanent = lib.mkForce true;
-    defaultDesktop = "gnome";
+    useWayland = true;
+    defaultDesktop = "niri-uwsm";
   };
 }
