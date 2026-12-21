@@ -1,6 +1,5 @@
 {
   config,
-  osConfig,
   lib,
   pkgs,
   namespace,
@@ -10,8 +9,13 @@ let
   llmCfg = config.${namespace}.llm;
   cfg = config.${namespace}.llm.fabric;
   defaultProvider = lib.findFirst (p: p.name == llmCfg.defaultProvider) null llmCfg.providers;
+  # https through the provider's reverse proxy when it has one, plain http otherwise
+  baseUrl =
+    if defaultProvider.url != null then
+      "https://${defaultProvider.url}"
+    else
+      "http://${defaultProvider.host}:${toString defaultProvider.port}";
   # FIXME: This needs to be generic and not llama-swap specific
-  defaultModels = osConfig.${namespace}.services.llama-swap.defaultModels;
 
   # Populate fabric patterns from: official source, local repo, private repo
   mergedPatterns = pkgs.symlinkJoin {
@@ -30,16 +34,16 @@ in
   config = lib.mkIf cfg.enable {
     assertions = [
       {
-        assertion = defaultProvider != null && defaultProvider.url != null;
-        message = "${namespace}.llm.fabric: llm.defaultProvider (${llmCfg.defaultProvider}) must be in llm.providers, with a url";
+        assertion = defaultProvider != null;
+        message = "${namespace}.llm.fabric: llm.defaultProvider (${llmCfg.defaultProvider}) must be in llm.providers";
       }
     ];
     home = {
       file = {
         ".config/fabric/.env".text = ''
-          DEFAULT_MODEL="${defaultModels.${defaultProvider.name}.heavy}"
+          DEFAULT_MODEL="${llmCfg.defaultModel}"
           DEFAULT_VENDOR="OpenAI"
-          OPENAI_API_BASE_URL="https://${defaultProvider.url}/v1"
+          OPENAI_API_BASE_URL="${baseUrl}/v1"
           CUSTOM_PATTERNS_DIRECTORY="${config.home.homeDirectory}/.config/fabric/patterns"
           PATTERNS_LOADER_GIT_REPO_URL="https://github.com/danielmiessler/fabric.git"
           PATTERNS_LOADER_GIT_REPO_PATTERNS_FOLDER="patterns"

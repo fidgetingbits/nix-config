@@ -135,7 +135,9 @@ in
     system.ssh-motd.enable = true;
     llm = {
       cli-tools.enable = true;
-      # FIXME: Setup a local provider
+      # FIXME: Setup the actual llama-swap
+      providerHosts = [ "twig" ];
+      defaultProvider = "twig";
     };
     dictation.enable = true;
     atuin = {

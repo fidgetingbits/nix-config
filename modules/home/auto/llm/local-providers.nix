@@ -40,6 +40,25 @@ let
     };
   };
 
+  net = osConfig.hostSpec.networking;
+  port = net.ports.tcp.llama-swap;
+  olanHosts = net.subnets.o-lan.hosts;
+  mkProvider =
+    host:
+    if host == osConfig.networking.hostName then
+      {
+        name = host;
+        host = "127.0.0.1";
+        inherit port;
+      }
+    else
+      {
+        name = host;
+        host = olanHosts.${host}.ip;
+        url = "llm.${host}.${osConfig.hostSpec.domain}";
+        inherit port;
+      };
+
   # Read llama-swap config from inputs and return a list with 1 provider submodule attrset
   genLocalModels =
     {
@@ -54,7 +73,7 @@ let
         # We may use local models that don't come from our own llama-swap instance, so
         # handle that
         if outputs.nixosConfigurations ? ${name} then
-          outputs.nixosConfigurations.${name}.config.services.llama-swap.settings.models
+          outputs.nixosConfigurations.${name}.config.services.llama-swap.settings.models or { }
         else
           { };
     in
@@ -75,8 +94,14 @@ in
       inherit (config.${namespace}.llm) defaultProvider;
       # The default model is the "heavy" matrix entry of the default
       # provider host's llama-swap.
+      providerConfig = outputs.nixosConfigurations.${defaultProvider}.config;
+      # Placeholder when the provider host doesn't run llama-swap yet
+      # so everything still evaluates.
       defaultModels =
-        outputs.nixosConfigurations.${defaultProvider}.config.services.llama-swap.settings.matrix.vars;
+        if providerConfig.services.llama-swap.enable then
+          providerConfig.services.llama-swap.settings.matrix.vars
+        else
+          { heavy = "unconfigured"; };
     in
     {
       defaultModel = lib.mkOption {
@@ -91,6 +116,19 @@ in
         default = "oedo";
         example = "foo";
         description = "The default host running llama-swap to use the model on";
+      };
+      providerHosts = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        # The llama-swap hosts on o-lan
+        default = [
+          "oedo"
+          "ossa"
+        ];
+        example = [ "twig" ];
+        description = ''
+          Host names of llama-swap providers. This host itself is reached on
+          127.0.0.1; every other one must be in hostSpec.networking.subnets.o-lan.hosts.
+        '';
       };
       providers = lib.mkOption {
         type = lib.types.listOf (
@@ -107,19 +145,11 @@ in
             };
           }
         );
-        # The llama-swap hosts on o-lan
-        default =
-          map
-            (host: {
-              name = host;
-              host = osConfig.hostSpec.networking.subnets.o-lan.hosts.${host}.ip;
-              url = "llm.${host}.${osConfig.hostSpec.domain}";
-              port = osConfig.hostSpec.networking.ports.tcp.llama-swap;
-            })
-            [
-              "oedo"
-              "ossa"
-            ];
+        # One entry per host in providerHosts. Use providerHosts to pick hosts;
+        # set this directly only for providers that aren't nixosConfigurations
+        # (e.g. the microvms' wireguard addresses).
+        default = map mkProvider cfg.providerHosts;
+        defaultText = lib.literalExpression "map mkProvider config.${namespace}.llm.providerHosts";
         description = "List of local llama-swap providers to track";
       };
 
