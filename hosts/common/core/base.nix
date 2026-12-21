@@ -168,11 +168,11 @@
     # It supports a richer feature set than the standard linux console VT,
     # including full unicode support, and when the video card supports drm should be much faster.
     enable = true;
-    # config = {
-    # extraOptions = "--term xterm-256color";
-    # };
-    # Whether to use 3D hardware acceleration to render the console.
-    hwRender = true;
+    config = {
+      # extraOptions = "--term xterm-256color";
+      # Whether to use 3D hardware acceleration to render the console
+      hwaccel = true;
+    };
   };
 
   # Enable automatic login for the user.
