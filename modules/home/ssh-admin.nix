@@ -27,7 +27,7 @@ lib.mkIf cfg.isAdmin {
       "oath_gitlab"
       cfg.networking.subnets.o-lan.wildcard
     ]
-    ++ lib.optional cfg.isWork secrets.work.git.servers;
+    ++ lib.optionals cfg.isWork (lib.toList secrets.work.git.servers);
     # Extra git servers that take yubikey auth and user git
     extraGitServers = [
       "git.${cfg.domain}"
