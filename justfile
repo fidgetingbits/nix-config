@@ -221,7 +221,7 @@ facter HOST:
     scp {{ HOST }}:/home/$USER/facter.json hosts/{{ HOST }}/ && \
     chown $USER:$(id -g) hosts/{{ HOST }}/facter.json; then
         if ! grep facter .gitattributes | grep -q crypt; then
-            echo "WARNING: You are potenttially exposing your facter.json file publicly. Add a git-crypt entry to .gitattributes"
+            echo "WARNING: You are potentially exposing your facter.json file publicly. Add a git-crypt entry to .gitattributes"
             exit 0
         else
             echo "Added and generated hosts/{{ HOST }}/facter.json"
@@ -310,8 +310,8 @@ noctalia-save:
 noctalia-save-host:
     #!/usr/bin/env bash
     SETTINGS=hosts/$(hostname)/noctalia/settings.nix
-    mkdir -p "$PATH" ||  true
-    echo "{ $(just noctalia-json | json2nix)}" > "$SETTINGS")
+    mkdir -p "$(dirname "$SETTINGS")"
+    echo "{ $(just noctalia-json | json2nix)}" > "$SETTINGS"
 
 # Backup the current noctalia json settings to backup folder
 [group("noctalia")]

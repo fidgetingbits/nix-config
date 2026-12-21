@@ -22,13 +22,7 @@
       core.pager = "delta";
       delta = {
         enable = true;
-        features = [
-          "side-by-side"
-          "line-numbers"
-          "hyperlinks"
-          "line-numbers"
-          "commit-decoration"
-        ];
+        features = "side-by-side line-numbers hyperlinks commit-decoration";
       };
       alias.edit = "!$EDITOR $(git status --porcelain | awk '{print $2}')";
     };
@@ -53,7 +47,7 @@
           # the clipboard
           git-last-commit() {
             if ! git rev-parse --is-inside-work-tree >/dev/null; then
-              exit 1
+              return 1
             fi
             commit=$(git log --oneline "$@" | head -1 | awk "{print \$1}")
             git rev-parse "$commit" | wl-copy
@@ -66,7 +60,7 @@
           # this way we can map it to something like c-g c-c and select multiple commits to cherry pick, etc
           git-fuzzy-find-commit() {
             if ! git rev-parse --is-inside-work-tree >/dev/null; then
-              exit 1
+              return 1
             fi
             commit=$(glo "$@" | \
               fzf --ansi --preview "git show --color=always {1}" | \

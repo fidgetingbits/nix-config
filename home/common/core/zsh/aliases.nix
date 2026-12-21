@@ -168,7 +168,7 @@ in
 
   # systemctl services
   # FIXME: This needs to be smarter, like showing the first script or the second if it's bash, so a function
-  sc-cat-script = "f() { cat $(sc-cat $@ | grep ExecStart | cut -f2 -d= }; f";
+  sc-cat-script = "f() { cat $(sc-cat $@ | grep ExecStart | cut -f2 -d=) }; f";
 
   # journalctl
   # SYSTEMD_LESS=FRX prevents line truncation
@@ -237,7 +237,7 @@ in
   tssh = "tailscale ssh";
   tss = "tailscale status";
   tsh = "tailscale help";
-  tsv = "tailscale help";
+  tsv = "tailscale version";
 
   pause = "read -p 'Press [Enter] key to continue...'";
 }
