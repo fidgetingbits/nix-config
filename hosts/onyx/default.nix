@@ -103,7 +103,6 @@ rec {
     # This is to stop kswapd0 which noticably stuttered after kcompactd0 lag went away
     "vm.swappiness" = 1;
     "vm.page_lock_unfairness" = 1;
-    "mm.transparent_hugepage.enabled" = "always";
     # See https://wiki.archlinux.org/title/Intel_graphics
     "dev.i915.perf_stream_paranoid" = 0; # Allow non-root users to access i915 perf streams
   };
