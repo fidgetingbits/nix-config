@@ -42,7 +42,34 @@ in
     };
     trustedNetworks = lib.mkOption {
       default = [ ];
-      type = lib.types.listOf (lib.types.attrsOf lib.types.anything);
+      type = lib.types.listOf (
+        lib.types.submodule {
+          freeformType = lib.types.attrsOf lib.types.anything;
+          options = {
+            type = lib.mkOption {
+              type = lib.types.enum [
+                "802-11-wireless"
+                "802-3-ethernet"
+              ];
+              description = "NetworkManager connection type";
+            };
+            mac = lib.mkOption {
+              type = lib.types.str;
+              description = "Wi-Fi BSSID, or the gateway's MAC for wired";
+            };
+            ssid = lib.mkOption {
+              type = lib.types.str;
+              default = "";
+              description = "Wi-Fi SSID (wireless only)";
+            };
+            gateway = lib.mkOption {
+              type = lib.types.str;
+              default = "";
+              description = "Gateway IP (wired only)";
+            };
+          };
+        }
+      );
       description = ''
         List of trusted networks defining expected domain, mac address, interface, etc
       '';
@@ -76,7 +103,7 @@ in
           index: set: ''
             declare -A trusted_network_${toString index}
             trusted_network_${toString index}[type]="${set.type}"
-            trusted_network_${toString index}[ssid]="${lib.optionalString (set ? ssid) set.ssid}"
+            trusted_network_${toString index}[ssid]="${set.ssid}"
             trusted_network_${toString index}[mac]="${set.mac}"
             trusted_network_${toString index}[gateway]="${set.gateway}"
           ''
