@@ -117,8 +117,8 @@ in
       targets = {
         talon = {
           Unit = {
-            description = "Talon is running";
-            wants = [ "talon.service" ];
+            Description = "Talon is running";
+            Wants = [ "talon.service" ];
           };
         };
       };

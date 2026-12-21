@@ -72,7 +72,7 @@
   config =
     let
       cfg = config.${namespace}.services.nginxProxy;
-      isAcmeDomain = domain: lib.match ".*\.${config.hostSpec.domain}" domain != null;
+      isAcmeDomain = domain: lib.hasSuffix ".${config.hostSpec.domain}" domain;
     in
     {
       services.nginx.virtualHosts = lib.mkMerge (

@@ -40,7 +40,7 @@ let
 
   # Gufo setup for Strix Halo (oedo)
   gufoFlake = lib.optionalAttrs isHalo inputs.gufo;
-  gufo = lib.optionalAttrs isHalo gufoFlake.packages.${pkgs.system}.default;
+  gufo = lib.optionalAttrs isHalo gufoFlake.packages.${pkgs.stdenv.hostPlatform.system}.default;
 
   # Standard llama-cpp build for non-halo hosts
   llama-cpp =
@@ -178,7 +178,7 @@ let
     }:
     {
       aliases = lib.optional ((lib.stringLength alias) != 0) alias;
-      cmd = gufoFlake.lib.${pkgs.system}.mkGufoServe (
+      cmd = gufoFlake.lib.${pkgs.stdenv.hostPlatform.system}.mkGufoServe (
         {
           inherit gufo;
           host = "127.0.0.1";
@@ -295,8 +295,8 @@ let
           kv = "f16";
           sampling = [
             "--temp 0.7"
-            "--top_p 0.95"
-            "--top_k 20 "
+            "--top-p 0.95"
+            "--top-k 20"
           ];
           thinking = false;
           alias = "qwen3.6:coder-30b-a3b-q6";
@@ -435,7 +435,7 @@ let
           ctx = 32768;
           sampling = [
             "--temp 0.6"
-            "--top_p 0.9"
+            "--top-p 0.9"
           ];
           thinking = false;
           alias = "llama-3.3:70b-q4";
@@ -481,7 +481,7 @@ in
       models = lib.mkOption {
         type = lib.types.listOf lib.types.str;
         default = [ "all" ];
-        description = "Set of models you want to enable from the following (or \"all\" for everything): ${lib.attrNames models}";
+        description = "Set of models you want to enable from the following (or \"all\" for everything): ${lib.concatStringsSep ", " (lib.attrNames models)}";
       };
       defaultModels = lib.mkOption {
         type = lib.types.attrsOf (lib.types.attrsOf lib.types.str);

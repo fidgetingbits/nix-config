@@ -178,7 +178,7 @@ in
       lib.mkIf config.programs.voxtype.settings.meeting.enabled
         {
           Unit = {
-            description = "voxtype Meeting Summary API Service";
+            Description = "voxtype Meeting Summary API Service";
             After = [
               "graphical-session.target"
               "graphical-session-pre.target"
