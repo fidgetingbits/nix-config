@@ -56,7 +56,7 @@ in
   nr = "nix run .";
   nri = "nix run . --impure";
   nfu = "nix flake update";
-  nfui = "nix flake lock --update-input";
+  nfui = "nix flake update";
   nfm = "nix flake metadata";
   nbp = "nix-build -E 'with import <nixpkgs> {}; pkgs.callPackage ./package.nix {}'"; # nbp: nix build package
   nrp = "nix run -E 'with import <nixpkgs> {}; pkgs.callPackage ./package.nix {}'"; # nrp: nix run package
