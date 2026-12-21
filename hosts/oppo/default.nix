@@ -118,7 +118,6 @@ in
   console.earlySetup = lib.mkDefault true;
 
   networking.networkmanager.enable = true;
-  networking.useDHCP = lib.mkDefault true;
 
   networking.networkmanager.ensureProfiles.profiles = {
     usb-eth = {
@@ -237,13 +236,6 @@ in
         Type = "oneshot";
         RemainAfterExit = true;
       };
-    };
-
-    # Don't break a rebuild if wifi was disabled in the gui
-    # seems like rf-kill will timeout
-    dhcpcd = {
-      stopIfChanged = false;
-      restartIfChanged = false;
     };
   };
 

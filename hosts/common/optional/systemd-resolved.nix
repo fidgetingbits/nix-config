@@ -1,7 +1,5 @@
-{ lib, ... }:
+{ ... }:
 {
-  networking.useDHCP = lib.mkForce true;
-
   services.resolved = {
     enable = true;
     settings.Resolve = {

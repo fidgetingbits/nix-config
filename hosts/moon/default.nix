@@ -54,8 +54,6 @@
 
   networking.networkmanager.enable = true;
   networking.networkmanager.wifi.powersave = false;
-  networking.useDHCP = lib.mkDefault true;
-  networking.dhcpcd.wait = "background";
   services.gnome.gnome-keyring.enable = true;
 
   # Keyring, required for auth even without gnome

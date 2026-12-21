@@ -134,11 +134,8 @@ in
         extraConfig = lib.readFile (lib.custom.relativeToRoot "secrets/wpa_supplicant-olan.conf");
       };
 
-      systemd.network.enable = true;
-      systemd.network.networks."10-wlan-dhcp" = {
-        matchConfig.Type = "wlan";
-        networkConfig.DHCP = "yes";
-      };
+      # FIXME: Need to verify this on next install
+      networking.useNetworkd = true;
     })
   ];
 }

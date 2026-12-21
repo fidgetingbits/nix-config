@@ -77,6 +77,10 @@
     }
     // lib.optionalAttrs config.hostSpec.isWork network.work.hosts;
 
+  # NetworkManager runs its own DHCP client. It already sets useDHCP = false, but
+  # per-interface useDHCP (eg: from facter) would still start dhcpcd next to it,
+  # so turn dhcpcd off outright on NetworkManager hosts.
+  networking.dhcpcd.enable = lib.mkDefault (!config.networking.networkmanager.enable);
   # don't wait for dhcpd on boot
   networking.dhcpcd.wait = "background";
   # Stop blocking on network interfaces not needed for boot
