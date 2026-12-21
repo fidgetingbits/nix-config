@@ -2,7 +2,6 @@
   pkgs,
   lib,
   osConfig,
-  namespace,
   ...
 }:
 {
@@ -28,5 +27,4 @@
       }))
     ];
 
-  ${namespace}.system.ssh-motd.enable = true;
 }

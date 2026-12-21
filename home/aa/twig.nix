@@ -132,7 +132,6 @@ in
   };
 
   ${namespace} = {
-    system.ssh-motd.enable = true;
     llm = {
       cli-tools.enable = true;
       # FIXME: Setup the actual llama-swap

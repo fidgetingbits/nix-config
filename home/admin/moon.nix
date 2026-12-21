@@ -1,14 +1,11 @@
 {
   lib,
-  namespace,
   ...
 }:
 {
   imports = map (f: lib.custom.relativeToRoot "home/common/optional/${f}") [
     "sops.nix"
   ];
-
-  ${namespace}.system.ssh-motd.enable = true;
 
   # FIXME: stylix
   # > In /nix/store/0vm3mzhmj0qpzsn34xwy4xmy1xw572p3-stylix-kde-apply-plasma-theme/bin/stylix-kde-apply-plasma-theme line 7:

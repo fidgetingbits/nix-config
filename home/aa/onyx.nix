@@ -4,7 +4,6 @@
   pkgs,
   lib,
   osConfig,
-  namespace,
   ...
 }:
 let
@@ -70,8 +69,6 @@ in
     # See https://docs.mesa3d.org/envvars.html for details
     MESA_LOG_FILE = "/dev/null";
   };
-
-  ${namespace}.system.ssh-motd.enable = true;
 
   stylix = {
     cursor = lib.mkForce {

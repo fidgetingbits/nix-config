@@ -65,7 +65,6 @@
 
   services.snixembed.enable = osConfig.hostSpec.voiceCoding;
   ${namespace} = {
-    system.ssh-motd.enable = true;
     settings.work.enable = osConfig.hostSpec.isWork;
   };
 

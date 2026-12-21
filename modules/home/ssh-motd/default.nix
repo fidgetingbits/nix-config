@@ -35,7 +35,9 @@ let
 in
 {
   options.${namespace}.system.ssh-motd = {
-    enable = lib.mkEnableOption "ssh motd";
+    enable = lib.mkEnableOption "ssh motd" // {
+      default = true;
+    };
     # FIXME: Make this a folder where you can cycle random entries
     banner = lib.mkOption {
       type = lib.types.path;

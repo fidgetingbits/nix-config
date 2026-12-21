@@ -1,6 +1,5 @@
 {
   lib,
-  namespace,
   ...
 }:
 {
@@ -8,5 +7,4 @@
     "sops.nix"
   ];
 
-  ${namespace}.system.ssh-motd.enable = true;
 }

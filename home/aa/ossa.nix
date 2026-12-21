@@ -154,7 +154,6 @@ in
   services.copyq.enable = true;
 
   ${namespace} = {
-    system.ssh-motd.enable = true;
 
     llm.cli-tools.enable = true;
     language-learning.enable = true;
