@@ -220,5 +220,8 @@
     volume = {
       show_label = false;
     };
+    yubikey-sound = {
+      present_color = "#a6e3a1"; # Catppuccin green - FIXME: Make this use stylix?
+    };
   };
 }
