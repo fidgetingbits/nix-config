@@ -56,11 +56,6 @@
     ])
   ];
 
-  introdus = {
-    niri.enable = true;
-    plymouth.enable = true;
-  };
-
   # FIXME: Does this need to be name spaced?
   wifi = {
     enable = true;
@@ -74,9 +69,6 @@
   # Enable swap on luks
   boot.supportedFilesystems = [ "ntfs" ];
 
-  # Keyring, required for auth even without gnome
-  # FIXME: double check this
-  security.pam.services.sddm.enableGnomeKeyring = true;
   ${namespace} = {
     modules.hardware.radeon.enable = true;
     services.backup = {
@@ -118,7 +110,6 @@
       android-tools
       ;
   };
-  services.fwupd.enable = true;
 
   services.remoteLuksUnlock = {
     enable = true;

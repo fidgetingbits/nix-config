@@ -25,11 +25,6 @@
     ])
   ];
 
-  introdus = {
-    niri.enable = true;
-    plymouth.enable = true;
-  };
-
   # FIXME: Does this need to be name spaced?
   wifi = {
     enable = true;
@@ -40,9 +35,6 @@
   #console.font = lib.mkDefault "${pkgs.terminus_font}/share/consolefonts/ter-v32n.psf.gz";
   console.earlySetup = lib.mkDefault true;
 
-  # Keyring, required for auth even without gnome
-  # FIXME: double check this
-  security.pam.services.sddm.enableGnomeKeyring = true;
   ${namespace} = {
     modules.hardware.radeon.enable = true;
     services.backup.enable = false;
@@ -59,7 +51,6 @@
       fw-ectool # FW16 fan speed, charge limit
       ;
   };
-  services.fwupd.enable = true;
 
   # FIXME: need to add key
   services.remoteLuksUnlock = {

@@ -43,8 +43,6 @@
   # Keyring, required for auth even without gnome
   # This is used by VSCode, so we want it to be enabled
   services.gnome.gnome-keyring.enable = true;
-  # Automatically try to unlock gnome-keyring on login
-  security.pam.services.sddm.enableGnomeKeyring = true;
 
   environment.systemPackages = lib.attrValues {
     inherit (pkgs)
@@ -58,8 +56,4 @@
       ;
   };
 
-  introdus = {
-    plymouth.enable = true;
-    niri.enable = true;
-  };
 }

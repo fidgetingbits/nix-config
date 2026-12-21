@@ -110,8 +110,6 @@
   };
 
   introdus = {
-    niri.enable = true;
-    plymouth.enable = true;
     system.initrd-wifi = {
       enable = true;
       interface = "wlp193s0";
@@ -135,7 +133,6 @@
     enable = true;
     subDomains = [ "ogre" ];
   };
-  services.fwupd.enable = true;
   environment.systemPackages = [
     pkgs.unstable.lshw
     pkgs.introdus.nixos-extract-initrd

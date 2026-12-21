@@ -39,16 +39,9 @@
     wlans = [ "moon" ];
   };
 
-  introdus = {
-    plymouth.enable = true;
-  };
-
   networking.networkmanager.enable = true;
   networking.networkmanager.wifi.powersave = false;
   services.gnome.gnome-keyring.enable = true;
-
-  # Keyring, required for auth even without gnome
-  security.pam.services.sddm.enableGnomeKeyring = true;
 
   # Auto-login as regular user
   services.displayManager.autoLogin = {

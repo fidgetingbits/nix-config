@@ -130,9 +130,6 @@ in
     };
   };
 
-  # Keyring, required for auth even without gnome
-  security.pam.services.sddm.enableGnomeKeyring = true;
-
   environment.systemPackages = lib.attrValues {
     inherit (pkgs)
       liquidctl # control nxzt kraken rgb, not in home-manager because of udev rules
@@ -142,7 +139,6 @@ in
     #   ;
   };
 
-  services.fwupd.enable = true;
   ${namespace} = {
     services.backup = {
       enable = true;
@@ -240,8 +236,6 @@ in
   # nixpkgs.config.rocmSupport = config.hostSpec.useRocm;
 
   introdus = {
-    niri.enable = true;
-    plymouth.enable = true;
     # services.silent-sddm.enable = lib.mkForce false;
   };
 

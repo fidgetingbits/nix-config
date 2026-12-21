@@ -47,11 +47,6 @@ rec {
     roaming = config.hostSpec.isRoaming;
   };
 
-  introdus = {
-    niri.enable = true;
-    plymouth.enable = true;
-  };
-
   # Just set the console font, don't mess with the font settings
   #console.font = lib.mkDefault "${pkgs.terminus_font}/share/consolefonts/ter-v32n.psf.gz";
   console.earlySetup = lib.mkDefault true;
@@ -64,10 +59,6 @@ rec {
   # Enable swap on luks
   boot.supportedFilesystems = [ "ntfs" ];
 
-  # Keyring, required for auth even without gnome
-  # FIXME: double check this
-  security.pam.services.sddm.enableGnomeKeyring = true;
-
   environment.systemPackages = lib.attrValues {
     inherit (pkgs)
       # gnupg - see yubikey.nix
@@ -76,7 +67,6 @@ rec {
       pinentry-gnome3 # for gpg-agent
       ;
   };
-  services.fwupd.enable = true;
   ${namespace}.services.backup = {
     enable = true;
     borgBackupStartTime = "*-*-* 09:00:00";
