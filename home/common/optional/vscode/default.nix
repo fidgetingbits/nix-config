@@ -14,7 +14,7 @@
     profiles.default = {
       enableUpdateCheck = false;
       enableExtensionUpdateCheck = false;
-      extensions = import ./extensions.nix { inherit inputs pkgs; };
+      extensions = import ./extensions.nix { inherit inputs lib pkgs; };
       userSettings = import ./settings.nix { inherit config lib pkgs; };
       keybindings = import ./keybindings.nix;
     };

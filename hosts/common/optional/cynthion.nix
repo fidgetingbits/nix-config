@@ -14,7 +14,7 @@
 # Seems these are generated at build time:
 # https://github.com/greatscottgadgets/cynthion/pull/166
 
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
 let
   prebuiltCynthion =
     (pkgs.unstable.cynthion.override {
