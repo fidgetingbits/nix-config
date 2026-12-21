@@ -58,7 +58,7 @@ in
               fetch = true;
             };
             titleConvo = true;
-            titleModule = "meta-llama/llama-3-70b-instruct";
+            titleModel = "meta-llama/llama-3-70b-instruct";
             dropParams = [ "stop" ];
             modelDisplayLabel = "OpenRouter";
           }

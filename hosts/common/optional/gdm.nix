@@ -16,7 +16,7 @@
     auth      optional      ${pkgs.gnome-keyring}/lib/security/pam_gnome_keyring.so
   '';
 
-  services.xserver.displayManager.gdm.enable = true;
-  services.xserver.displayManager.gdm.wayland = config.hostSpec.useWayland;
+  services.displayManager.gdm.enable = true;
+  services.displayManager.gdm.wayland = config.hostSpec.useWayland;
 
 }

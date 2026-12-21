@@ -27,5 +27,5 @@ _: {
   };
 
   # Sometimes shits itself, so make it restart
-  systemd.services.key.serviceConfig.Restart = "always";
+  systemd.services.keyd.serviceConfig.Restart = "always";
 }

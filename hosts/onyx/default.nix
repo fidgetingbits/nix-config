@@ -81,9 +81,9 @@ rec {
   environment.systemPackages = lib.attrValues {
     inherit (pkgs)
       # gnupg - see yubikey.nix
-      paperkey # printed gpg key backup utilitie
+      paperkey # printed gpg key backup utility
       pinentry-curses # for gpg-agent
-      pinentry-gnome # for gpg-agent
+      pinentry-gnome3 # for gpg-agent
       ;
   };
   services.fwupd.enable = true;
