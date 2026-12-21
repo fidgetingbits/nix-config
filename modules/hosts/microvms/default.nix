@@ -48,6 +48,7 @@ in
 
     extraInputRules = lib.mkOption {
       type = lib.types.listOf lib.types.str;
+      default = [ ];
       description = "Extra firewall rules to be added for the microvm network";
     };
 
@@ -102,13 +103,13 @@ in
       "d ${cfg.sharedDir}               0750 ${config.hostSpec.primaryUsername} users -"
       "d ${cfg.sharedDir}/shared        0750 ${config.hostSpec.primaryUsername} users -"
       "d ${cfg.sharedDir}/${cfg.interVmSharedDir} 0750 1000 1000 -"
+      "d /run/microvm-secrets/        0750 root  kvm   -"
     ]
     ++ (
       config.microvm.vms
       |> lib.attrNames
       |> map (name: [
         "d ${cfg.sharedDir}/shared/${name}      0750 ${config.hostSpec.primaryUsername} users -"
-        "d /run/microvm-secrets/        0750 root  kvm   -"
         "d /run/microvm-secrets/${name} 0750 root  kvm   -"
       ])
       |> lib.flatten

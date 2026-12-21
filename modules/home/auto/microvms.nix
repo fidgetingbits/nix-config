@@ -104,17 +104,17 @@ lib.mkIf (lib.length (lib.attrNames osConfig.microvm.vms) != 0) {
           function _mv-log() {
             if [ $# -lt 1 ]; then
               echo "Usage: mv-log <vm-name>"
-              exit 1
+              return 1
             fi
-            journalctl -u microvm@$1.service
+            journalctl -u "microvm@$1.service"
           }
 
           function _mv-log-all() {
             local args=()
             for vm in $(get_microvms "$@"); do
-              args+=("-u" "$vm")
+              args+=("-u" "*@$vm.service")
             done
-            journalctl ''${args[@]} -e;
+            journalctl "''${args[@]}" -e;
           };
 
           function _mv-binds() {
@@ -203,8 +203,9 @@ lib.mkIf (lib.length (lib.attrNames osConfig.microvm.vms) != 0) {
               echo "Example: mv-unbind nano project" >&2
               echo
               echo "This would unmount ${sharedDir}/nano/project"
+              return 1
             fi
-            umount -l ''${MICROVM_SHARED_PATH:-${sharedDir}/$1/$2}
+            umount -l "''${MICROVM_SHARED_PATH:-${sharedDir}}/$1/$2"
           };
 
           function _mv-summary() {
