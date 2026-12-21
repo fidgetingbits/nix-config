@@ -82,8 +82,10 @@
         persistFolder = lib.mkOption {
           type = lib.types.nullOr lib.types.str;
           description = "The folder to persist data if impermanence is enabled";
-          default = if config.hostSpec.isImpermanent then "/persist" else null;
-          defaultText = lib.literalExpression ''if config.hostSpec.isImpermanent then "/persist" else null'';
+          # "" (not null) when not impermanent: many modules interpolate it into
+          # paths, e.g. "${persistFolder}/etc/ssh/..." in hosts/common/core/sops.nix
+          default = if config.hostSpec.isImpermanent then "/persist" else "";
+          defaultText = lib.literalExpression ''if config.hostSpec.isImpermanent then "/persist" else ""'';
         };
         # Configuration Settings
         users = lib.mkOption {
