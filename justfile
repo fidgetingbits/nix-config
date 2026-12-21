@@ -14,7 +14,7 @@ rebuild-pre HOST=`hostname`:
     just update {{ HOST }} nix-assets && \
     just update {{ HOST }} fidgetingvim && \
     just update {{ HOST }} nix-index-database && \
-    just update {{ HOST }} introdus
+    just update {{ HOST }} introdus && \
     just update {{ HOST }} introdus-git
     git add --intent-to-add .
 
@@ -92,17 +92,6 @@ iso HOST=`hostname`:
 iso-install DRIVE HOST=`hostname`:
     just iso {{ HOST }}
     sudo dd if=$(eza --sort changed result/iso/*.iso | tail -n1) of={{ DRIVE }} bs=4M status=progress oflag=sync
-
-# Configure a drive password using disko
-[group("misc")]
-disko DRIVE PASSWORD:
-    echo "{{ PASSWORD }}" > /tmp/disko-password
-    sudo nix --experimental-features "nix-command flakes" run github:nix-community/disko -- \
-    	--mode disko \
-    	hosts/common/disks/btrfs-luks-impermanence-disko.nix \
-    	--arg disk '"{{ DRIVE }}"' \
-    	--arg password '"{{ PASSWORD }}"'
-    rm /tmp/disko-password
 
 #
 # ========== Nix-Secrets manipulation recipes ==========
@@ -200,11 +189,6 @@ pin HOST=`hostname`:
 [group("admin")]
 sync USER HOST PATH:
     rsync -av --filter=':- .gitignore' -e "ssh -l {{ USER }} -oport=10022" . {{ USER }}@{{ HOST }}:{{ PATH }}/nix-config
-
-# Updates the firefox extension list
-[group("admin")]
-firefox-addons:
-    mozilla-addons-to-nix overlays/firefox/addons.json overlays/firefox/generated.nix
 
 # Turn off mdadm raid5 resync that inhibits restart from nixos-anywhere during boot
 [group("admin")]
