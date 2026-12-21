@@ -56,13 +56,13 @@ in
             type = lib.types.listOf lib.types.str;
             default = [ config.hostSpec.email.admin ];
             example = [ "admin@example.com" ];
-            description = "List of emails to send notifications from";
+            description = "List of emails to send notifications to";
           };
           from = lib.mkOption {
             type = lib.types.str;
             default = config.hostSpec.email.notifier;
             example = "notifications@example.com";
-            description = "Email address to send UPS notifications to";
+            description = "Email address to send notifications from";
           };
         };
       };
@@ -98,8 +98,9 @@ in
               To: ${recipients}
               From: ${cfg.notify.from}
               Subject: [${config.networking.hostName}: attic] Attic Token Expiry Notice
+
               The attic token for ${cfg.cache-name} is expiring soon.
-                $2
+              Days left: ''${1:-unknown}
               EOF
             '';
         };
@@ -120,8 +121,13 @@ in
 
               ATTIC_TOKEN=$(cat ${cfg.tokenPath})
 
-              # Decode JWT payload
-              PAYLOAD=$(echo "$ATTIC_TOKEN" | cut -d. -f2 | base64 -d)
+              # Decode JWT payload (base64url without padding)
+              PAYLOAD_B64=$(echo "$ATTIC_TOKEN" | cut -d. -f2 | tr '_-' '/+')
+              case $(( ''${#PAYLOAD_B64} % 4 )) in
+                2) PAYLOAD_B64+="==" ;;
+                3) PAYLOAD_B64+="=" ;;
+              esac
+              PAYLOAD=$(echo "$PAYLOAD_B64" | base64 -d)
               EXP=$(echo "$PAYLOAD" | jq -r '.exp')
 
               # Calculate days until expiry
@@ -130,7 +136,7 @@ in
 
               if [ "$DAYS_LEFT" -lt 30 ]; then
                 echo "WARNING: Attic token expires in $DAYS_LEFT days"
-                ${lib.getExe' token-expiry-notify "token-expiry-notify"}
+                ${lib.getExe' token-expiry-notify "token-expiry-notify"} "$DAYS_LEFT"
               else
                 echo "Attic token valid for $DAYS_LEFT more days"
               fi

@@ -24,7 +24,7 @@ in
 
           NOTE: Yubico's 'Security Key' products do not use unique serial number therefore, the scripts in this module are unable to distinguish between multiple 'Security Key' devices and instead will detect a Security Key serial number as the string "[FIDO]". This means you can only use a single Security Key but can still mix it with YubiKey 4 and 5 devices.
         '';
-        example = lib.literalExample ''
+        example = lib.literalExpression ''
           {
             foo = 12345678;
             bar = 87654321;
