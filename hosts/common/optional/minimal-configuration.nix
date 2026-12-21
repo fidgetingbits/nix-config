@@ -17,7 +17,6 @@ in
       # to keep the minimal install small.
       "modules/hosts/auto-styling.nix"
       "modules/hosts/host-spec.nix"
-      "modules/hosts/hyprland.nix"
       "modules/hosts/monitors.nix"
       "modules/hosts/nginx-proxy.nix"
       "modules/hosts/nix.nix"

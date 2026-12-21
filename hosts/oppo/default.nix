@@ -41,7 +41,6 @@ in
 
         # Desktop environment and login manager
 
-        #"hyprland.nix"
         # "gnome.nix"
 
         # "libvirt.nix"
