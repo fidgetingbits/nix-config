@@ -28,7 +28,14 @@ let
       };
       # FIXME: Make this a subtype for IP, name, mac, etc
       hosts = lib.mkOption {
-        type = types.listOf types.anything;
+        # Entries are host attrsets from hostSpec.networking (anything with an
+        # `ip`).
+        type = types.listOf (
+          types.addCheck (types.attrsOf types.anything) (h: h ? ip)
+          // {
+            description = "attribute set with an ip attribute";
+          }
+        );
         default = [ ];
         description = "List of IP addresses or subnets allowed to access this port";
       };
