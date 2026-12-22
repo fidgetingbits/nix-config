@@ -15,6 +15,21 @@ let
   storage = "/mnt/storage";
   name = user: config.users.users.${user}.name;
   group = user: config.users.users.${user}.group;
+
+  # Keys a user's own machines back up with, kept out of keys/ so they aren't
+  # added as normal logins. They can only reach the user's backup folder.
+  backupKeyClients =
+    user:
+    let
+      dir = lib.custom.relativeToRoot "hosts/common/users/${user}/backup-keys";
+    in
+    lib.optionals (lib.pathExists dir) (
+      map (file: {
+        name = "${user}-${lib.removeSuffix ".pub" (baseNameOf file)}";
+        inherit user;
+        key = lib.readFile file;
+      }) (lib.filesystem.listFilesRecursive dir)
+    );
 in
 {
   options.${namespace}.services.backup-server = {
@@ -88,6 +103,10 @@ in
     });
 
     ${namespace}.services = {
+      backup-target = {
+        enable = true;
+        clients = lib.concatMap backupKeyClients cfg.users;
+      };
       mirror-backups = {
         enable = true;
         inherit (cfg.mirror) time;
