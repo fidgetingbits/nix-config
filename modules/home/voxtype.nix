@@ -64,8 +64,8 @@ in
         service.enable = true;
 
         # Only using this on AMD systems atm (NOTE: rocm crashes)
-        # package = inputs.voxtype.packages.${pkgs.stdenv.hostPlatform.system}.vulkan;
-        package = inputs.voxtype.packages.${pkgs.stdenv.hostPlatform.system}.onnx-migraphx;
+        package = inputs.voxtype.packages.${pkgs.stdenv.hostPlatform.system}.vulkan;
+        # package = inputs.voxtype.packages.${pkgs.stdenv.hostPlatform.system}.onnx-migraphx;
 
         # FIXME: there is an alibaba model that does chinese/english, which we may want to situationally have?
         settings = {
@@ -73,7 +73,6 @@ in
           # NOTE: 1) You will have to run voxtype setup to download the model
           # NOTE: 2) The first run will compile a kernel, so will still seem slow
           engine = "parakeet";
-          # engine = "whisper"; Enable if using vulkan and not onnx-migraphx
           whisper = {
             model = "base.en";
             language = "en";
@@ -83,7 +82,7 @@ in
             # English only: parakeet-unified-en-0.6b
             # Multi-language: parakeet-tdt-0.6b-v3
             # model = "parakeet-unified-en-0.6b";
-            model = "parakeet-tdt-0.6b-v3";
+            model = lib.mkDefault "parakeet-tdt-0.6b-v3";
             model_type = "tdt";
           };
 

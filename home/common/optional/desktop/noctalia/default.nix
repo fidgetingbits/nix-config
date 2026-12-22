@@ -24,20 +24,20 @@ let
   # };
 in
 {
-  imports = [ inputs.luciole.homeModules.default ];
 
-  programs.luciole = {
-    enable = true;
-    settings = {
-      browser = {
-        view_mode = "grid";
-        show_hidden = false;
-      };
-    };
-  };
+  # programs.luciole = {
+  #   enable = true;
+  #   settings = {
+  #     browser = {
+  #       view_mode = "grid";
+  #       show_hidden = false;
+  #     };
+  #   };
+  # };
 
   home.packages = [
     pkgs.adwaita-icon-theme
+    pkgs.unstable.luciole
   ];
 
   # Testing why styling doesn't work
