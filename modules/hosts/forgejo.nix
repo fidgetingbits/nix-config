@@ -58,11 +58,6 @@ in
       forgejoPort = config.hostSpec.networking.ports.tcp.forgejo;
       sshPort = config.hostSpec.networking.ports.tcp.ssh;
 
-      firewallCfg = config.${namespace}.networking.granularFirewall;
-      regularFirewallRules = lib.mkIf (firewallCfg.enable == false) {
-        networking.firewall.allowedTCPPorts = [ forgejoPort ];
-      };
-
       theme = pkgs.fetchzip {
         url = "https://github.com/catppuccin/gitea/releases/download/v1.0.2/catppuccin-gitea.tar.gz";
         sha256 = "sha256-rZHLORwLUfIFcB6K9yhrzr+UwdPNQVSadsw6rg8Q7gs=";
@@ -228,7 +223,6 @@ in
               "L+ '${cfg.customDir}/public/assets/img/favicon.png' - - - - ${img}/favicon.png"
             ];
         }
-        regularFirewallRules
       ]
     );
 }

@@ -40,7 +40,8 @@ in
           enable = true;
           package = pkgs.unstable.immich;
           port = ports.tcp.immich;
-          openFirewall = !config.${namespace}.networking.granularFirewall.enable;
+          # Listens on localhost and is reached through the nginx proxy below
+          openFirewall = false;
           machine-learning = {
             enable = true;
             environment = {
