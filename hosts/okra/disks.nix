@@ -1,5 +1,5 @@
 _: {
-  system.disks = {
+  introdus.disks = {
     primary = "/dev/vda";
     swapSize = "2G";
   };

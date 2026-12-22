@@ -1,6 +1,6 @@
 { lib, ... }:
 {
-  system.disks = {
+  introdus.disks = {
     primary = "/dev/disk/by-id/mmc-SCA64G_0x56567305";
     swapSize = "2G";
     bootSize = "1G";

@@ -179,7 +179,7 @@
   #   health = {
   #     disks = {
   #       enable = true;
-  #       smart.disks = map (d: lib.baseNameOf d) [ config.system.disks.primary ];
+  #       smart.disks = map (d: lib.baseNameOf d) [ config.introdus.disks.primary ];
   #     };
   #     btrfs = {
   #       enable = true;

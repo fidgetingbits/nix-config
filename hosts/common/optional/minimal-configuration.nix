@@ -68,7 +68,7 @@ in
       # setup
       services.remoteLuksUnlock = {
         enable =
-          config.system.disks.luks.enable
+          config.introdus.disks.luks.enable
           && lib.pathExists (
             lib.custom.relativeToRoot "hosts/${config.hostSpec.hostName}/initrd_ed25519_key"
           );

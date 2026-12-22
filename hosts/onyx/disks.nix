@@ -13,8 +13,8 @@
   };
   # END OF OLD STUFF
 
-  system.disks = {
-    enable = lib.mkForce false; # We don't use disko yet
+  introdus.disks = {
+    enable = false; # FIXME: Not using disko yet. Remove this and the old fileSystems above when onyx is rebuilt
     primary = "/dev/nvme0n1";
     primaryDiskoLabel = "vda"; # FIXME: change this if you ever rebuild, a symptom of old files
     swapSize = "16G";

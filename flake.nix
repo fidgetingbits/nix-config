@@ -85,7 +85,6 @@
               (map customLib.custom.relativeToRoot [
                 # Minimal modules for quick setup
                 "modules/hosts/host-spec.nix"
-                "modules/hosts/disks.nix"
                 # FIXME: verify this gets auto-loaded
                 # "modules/hosts/impermanence"
 

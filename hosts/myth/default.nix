@@ -79,7 +79,7 @@
     health = {
       disks = {
         enable = true;
-        smart.disks = map (d: lib.baseNameOf d) config.system.disks.raidDisks;
+        smart.disks = map (d: lib.baseNameOf d) config.introdus.disks.raidDisks;
         emmc = {
           enable = true;
           disks = {
