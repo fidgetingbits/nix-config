@@ -140,6 +140,7 @@ in
   };
 
   ${namespace} = {
+    networking.granularFirewall.enable = true;
     services.backup = {
       enable = true;
       borgBackupStartTime = "*-*-* 11:00:00";
