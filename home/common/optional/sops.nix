@@ -19,12 +19,7 @@ let
 
   # Exists in $XDG_RUNTIME_DIR/id_dade
   yubikeySecrets = lib.optionalAttrs osConfig.hostSpec.useYubikey (
-    {
-      "keys/u2f" = {
-        path = "${homeDirectory}/.config/Yubico/u2f_keys";
-      };
-    }
-    // lib.attrsets.mergeAttrsList (
+    lib.attrsets.mergeAttrsList (
       lib.lists.map (name: {
         "keys/ssh/${name}" = {
           sopsFile = "${sopsFolder}/shared.yaml";

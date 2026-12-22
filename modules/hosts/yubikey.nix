@@ -139,6 +139,10 @@ in
         pcscd.enable = true; # smartcard service
       };
 
+      sops.secrets."keys/u2f" = {
+        mode = "0444";
+      };
+
       # yubikey login / sudo
       security.pam = {
         u2f = {
@@ -146,7 +150,8 @@ in
           settings = {
             # debug = true; # Useful with pamtester or similar to see why something is failing
             cue = false; # Tells user they need to press the button
-            authFile = "${homeDirectory}/.config/Yubico/u2f_keys";
+            # Central mapping file, see sops.secrets."keys/u2f" above
+            authFile = config.sops.secrets."keys/u2f".path;
           };
         };
         services = {
