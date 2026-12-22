@@ -70,6 +70,7 @@
   boot.supportedFilesystems = [ "ntfs" ];
 
   ${namespace} = {
+    hardening.memoryDebugChecks = true;
     modules.hardware.radeon.enable = true;
     services.backup = {
       enable = true;

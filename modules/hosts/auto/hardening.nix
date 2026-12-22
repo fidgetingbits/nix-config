@@ -6,35 +6,57 @@
 {
   config,
   lib,
+  namespace,
   ...
 }:
+let
+  cfg = config.${namespace}.hardening;
+in
 {
-  config = lib.mkIf (config.hostSpec.isDesktop && config.hostSpec.hostName == "ossa") {
+  options.${namespace}.hardening = {
+    enable = lib.mkOption {
+      type = lib.types.bool;
+      default = !config.hostSpec.isMinimal;
+      description = "Cheap kernel hardening: boot params, module blocklist and sysctls";
+    };
+    memoryDebugChecks = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = ''
+        Also enable slub_debug=FZP and page_poison=1. They catch more heap bugs
+        but slow allocation-heavy work, so they are opt-in per host.
+      '';
+    };
+  };
+
+  config = lib.mkIf cfg.enable {
 
     # Makes userland exploitation of memory-corruption bugs more difficult
     # FIXME: Disable until firefox/chromium/etc is wrapped
     # environment.memoryAllocator.provider = "graphene-hardened";
 
     # Makes slab and buddy allocator exploitation more difficult.
-    boot.kernelParams = [
-      # Slab/slub sanity checks, redzoning, and poisoning
-      "slub_debug=FZP"
+    boot.kernelParams =
+      lib.optionals cfg.memoryDebugChecks [
+        # Slab/slub sanity checks, redzoning, and poisoning
+        "slub_debug=FZP"
 
-      # Disable slab merging to make certain heap overflow attacks harder
-      "slab_nomerge"
+        # Overwrite free'd memory
+        "page_poison=1"
+      ]
+      ++ [
+        # Disable slab merging to make certain heap overflow attacks harder
+        "slab_nomerge"
 
-      # Overwrite free'd memory
-      "page_poison=1"
+        # Disable legacy virtual syscalls
+        "vsyscall=none"
 
-      # Disable legacy virtual syscalls
-      "vsyscall=none"
+        # Enable page allocator randomization
+        "page_alloc.shuffle=1"
 
-      # Enable page allocator randomization
-      "page_alloc.shuffle=1"
-
-      # Don't leak kernel addresses in logs
-      "hash_pointers=always"
-    ];
+        # Don't leak kernel addresses in logs
+        "hash_pointers=always"
+      ];
 
     # Preventing the loading of modules helps prevents exposure to privilege
     # escalation via kernel bugs, as well as (in theory) reducing the
