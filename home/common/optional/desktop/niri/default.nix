@@ -1,10 +1,37 @@
 {
+  config,
   lib,
   pkgs,
   osConfig,
+  namespace,
   ...
 }:
 let
+  niriCfg = config.${namespace}.niri;
+  monitors = osConfig.${namespace}.monitors or { };
+  kdlString = s: ''"${lib.escape [ "\\" ''"'' ] s}"'';
+  resolveOutput = output: if monitors ? ${output} then monitors.${output}.criteria else output;
+  renderPlacementRule =
+    rule:
+    let
+      matchParts =
+        lib.optional (rule.appId != null) "app-id=${kdlString rule.appId}"
+        ++ lib.optional (rule.title != null) "title=${kdlString rule.title}";
+      matchLine = lib.optionalString (
+        matchParts != [ ]
+      ) "    match ${lib.concatStringsSep " " matchParts}\n";
+      outputLine = "    open-on-output ${kdlString (resolveOutput rule.output)}\n";
+      workspaceLine = lib.optionalString (
+        rule.workspace != null
+      ) "    open-on-workspace ${kdlString rule.workspace}\n";
+    in
+    "window-rule {\n${matchLine}${outputLine}${workspaceLine}}";
+  # Emit in reverse order so the first rule in windowPlacementRules wins in Niri.
+  generatedPlacementKdl =
+    niriCfg.windowPlacementRules
+    |> lib.reverseList
+    |> map renderPlacementRule
+    |> lib.concatStringsSep "\n";
   spawn-noctalia-settings = pkgs.writeShellApplication {
     name = "spawn-noctalia-settings";
     runtimeInputs = lib.attrValues {
@@ -128,11 +155,12 @@ in
         spawn-noctalia-settings
         spawn-nvim-scratchpad
         niri-fullscreen-window
+        niriCfg.applyWindowRulesPackage
       ];
     file =
       let
         hostPath = lib.custom.relativeToRoot "hosts/${osConfig.hostSpec.hostName}/niri";
-        finalConfig =
+        baseConfig =
           lib.flatten [
             ./inputs.kdl
             (lib.custom.scanPathForFileExtensions hostPath "kdl")
@@ -142,6 +170,13 @@ in
             # (if osConfig.hostSpec.isMultiMonitor then ./multi-monitor-binds.kdl else ./single-monitor-binds.kdl)
           ]
           |> lib.concatMapStringsSep "\n" lib.readFile;
+        finalConfig =
+          (
+            [ baseConfig ]
+            ++ lib.optional (generatedPlacementKdl != "") generatedPlacementKdl
+            ++ lib.optional (niriCfg.extraConfig != "") niriCfg.extraConfig
+          )
+          |> lib.concatStringsSep "\n";
         # Validates the Niri configuration
         configFile = pkgs.writeText "niri-config.kdl" finalConfig;
         checkNiriConfig = pkgs.runCommandLocal "niri-config" { buildInputs = [ pkgs.unstable.niri ]; } ''
