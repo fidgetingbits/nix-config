@@ -13,7 +13,7 @@
     hdr = true;
     scaling = "2";
     isProduction = true;
-    isDevelopment = true;
+    isDevelopment = false;
     isIntrodusDev = false;
     isImpermanent = true;
 
