@@ -1,4 +1,5 @@
 {
+  inputs,
   config,
   lib,
   pkgs,
@@ -36,17 +37,25 @@ in
               #checks = ({ value, ... }: lib.all (n: config.users.users ? n) value);
               description = "List of users whose authorized keys will be allowed to LUKs unlock this host";
             };
-            key = lib.mkOption rec {
-              type = lib.types.nullOr lib.types.path;
+            key = lib.mkOption {
+              type = lib.types.nullOr (lib.types.either lib.types.path lib.types.str);
               default =
-                if config.services.remoteLuksUnlock.enable then
+                if !cfg.enable then
+                  null
+                else if config.hostSpec.isMinimal then
                   lib.custom.relativeToRoot "hosts/${config.hostSpec.hostName}/initrd_ed25519_key"
                 else
-                  null;
-              example = default;
+                  config.sops.secrets.${cfg.ssh.sopsKey}.path;
+              defaultText = lib.literalExpression "the sops secret ssh.sopsKey, or hosts/<host>/initrd_ed25519_key on minimal installs";
               description = ''
-                sshd private key as generated with `ssh-keygen -t ed25519 -f initrd_ed25519_key` or similar.\n
-                NOTE: This file should be encrypted with git-crypt or similar. See .gitattributes for example'';
+                sshd host key for the initrd, as generated with `ssh-keygen -t ed25519 -f initrd_ed25519_key`.
+                Defaults to the sops secret ssh.sopsKey; minimal installs use the key in the repo.
+              '';
+            };
+            sopsKey = lib.mkOption {
+              type = lib.types.str;
+              default = "keys/ssh/initrd";
+              description = "Entry in the host's sops file that holds the initrd host key";
             };
           };
         };
@@ -91,14 +100,10 @@ in
               example = "notifications@example.com";
               description = "SMTP username for authentication";
             };
-            password = lib.mkOption {
+            passwordSopsKey = lib.mkOption {
               type = lib.types.str;
-              default = lib.readFile ./secret;
-              example = "foo";
-              description = ''
-                SMTP password for authentication.\n
-                NOTE: the default './secret' file read should be encrypted using git-crypt or similar. See .gitattributes for example
-              '';
+              default = "passwords/luks-notify";
+              description = "Entry in shared.yaml that holds the SMTP password";
             };
           };
         };
@@ -123,25 +128,9 @@ in
       in
       {
         luks.forceLuksSupportInInitrd = true;
-        # Setup the host key as a secret in initrd, so it's not exposed in the /nix/store
-        # this is all too earlier for sops
-        secrets = lib.optionalAttrs cfg.notify.enable {
-          "/etc/msmtprc" = pkgs.writeText "msmtprc" ''
-            defaults
-            syslog on
-
-            account default
-            auth on
-            from ${cfg.notify.from}
-            host ${cfg.notify.server}
-            password ${cfg.notify.password}
-            port ${toString cfg.notify.port}
-            syslog LOG_MAIL
-            tls on
-            tls_starttls on
-            tls_certcheck off
-            user ${cfg.notify.user}
-          '';
+        # Runtime files from sops, appended to the initrd at bootloader install
+        secrets = lib.optionalAttrs (cfg.notify.enable && !config.hostSpec.isMinimal) {
+          "/etc/msmtprc" = config.sops.templates."initrd-msmtprc".path;
         };
         network = {
           enable = true;
@@ -161,9 +150,15 @@ in
 
         systemd = {
           emergencyAccess = cfg.unlockOnly;
-          contents."/etc/motd".text = ''
-            Use systemd-tty-ask-password-agent
-          '';
+          contents = {
+            "/etc/motd".text = ''
+              Use systemd-tty-ask-password-agent
+            '';
+          }
+          // lib.optionalAttrs cfg.notify.enable {
+            # msmtp verifies the SMTP server's certificate against this bundle
+            "/etc/ssl/certs/ca-certificates.crt".source = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
+          };
           users.root.shell = if cfg.unlockOnly then "/bin/systemd-tty-ask-password-agent" else "/bin/bash";
 
           extraBin =
@@ -234,12 +229,41 @@ in
           };
         };
       };
+    sops = lib.mkIf (!config.hostSpec.isMinimal) {
+      secrets = {
+        ${cfg.ssh.sopsKey} = { };
+      }
+      // lib.optionalAttrs cfg.notify.enable {
+        ${cfg.notify.passwordSopsKey}.sopsFile = "${lib.toString inputs.nix-secrets}/sops/shared.yaml";
+      };
+      templates."initrd-msmtprc" = lib.mkIf cfg.notify.enable {
+        content = ''
+          defaults
+          syslog on
+
+          account default
+          auth on
+          from ${cfg.notify.from}
+          host ${cfg.notify.server}
+          password ${config.sops.placeholder.${cfg.notify.passwordSopsKey}}
+          port ${toString cfg.notify.port}
+          syslog LOG_MAIL
+          tls on
+          tls_starttls on
+          tls_trust_file /etc/ssl/certs/ca-certificates.crt
+          user ${cfg.notify.user}
+        '';
+      };
+    };
+
     assertions = [
       {
         # Check the path value itself: interpolating it into a string would copy it
         # to the store first, which fails with "path does not exist" before this
         # assertion's message can be shown.
-        assertion = cfg.ssh.key != null && builtins.pathExists cfg.ssh.key;
+        # A string key (the sops default) only exists at runtime, so only check path values.
+        assertion =
+          cfg.ssh.key != null && (!builtins.isPath cfg.ssh.key || builtins.pathExists cfg.ssh.key);
         message = ''
           You must generate an ssh key:
             ssh-keygen -t ed25519 -f ${config.services.remoteLuksUnlock.ssh.key}

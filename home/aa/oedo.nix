@@ -1,4 +1,5 @@
 {
+  inputs,
   config,
   lib,
   pkgs,
@@ -83,7 +84,7 @@
   };
 
   home.file = {
-    ".ssh/id_ed25519.pub".source = lib.custom.relativeToRoot "hosts/oedo/keys/id_ed25519.pub";
+    ".ssh/id_ed25519.pub".source = "${lib.toString inputs.nix-secrets}/keys/oedo/id_ed25519.pub";
   };
 
 }

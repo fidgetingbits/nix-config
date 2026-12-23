@@ -1,4 +1,5 @@
 {
+  inputs,
   outputs,
   config,
   osConfig,
@@ -158,17 +159,50 @@ in
         })
         |> lib.attrsets.mergeAttrsList;
 
+      # Public initrd host keys, read from nix-secrets keys/<host>/initrd*.pub. A
+      # host can have more than one (e.g. the minimal-install key and the
+      # full-install key).
+      initrdHostKeys =
+        host:
+        let
+          dir = "${lib.toString inputs.nix-secrets}/keys/${host}";
+        in
+        if lib.pathExists dir then
+          lib.readDir dir
+          |> lib.attrNames
+          |> lib.filter (f: lib.hasPrefix "initrd" f && lib.hasSuffix ".pub" f)
+          |> map (f: lib.trim (lib.readFile (dir + "/${f}")))
+        else
+          [ ];
+      knownUnlockHostsFile = ".ssh/known_hosts_unlock";
+
       # Generate an remote unlock entry for every host we have that uses ssh in initrd
       unlockableHostsConfig =
         nixosHostsUnlockable
         |> lib.lists.map (host: {
-          "${host}-unlock" = lib.hm.dag.entryAfter [ "yubikey-hosts" ] {
-            HostName = "${host}.${osConfig.hostSpec.domain}";
-            User = "root";
-            Port = osConfig.hostSpec.networking.ports.tcp.ssh;
-            UserKnownHostsFile = "/dev/null";
-            StrictHostKeyChecking = "no";
-          };
+          "${host}-unlock" = lib.hm.dag.entryAfter [ "yubikey-hosts" ] (
+            {
+              HostName = "${host}.${osConfig.hostSpec.domain}";
+              User = "root";
+              Port = osConfig.hostSpec.networking.ports.tcp.ssh;
+            }
+            // (
+              if initrdHostKeys host != [ ] then
+                {
+                  # The initrd answers on the same name and port as the running
+                  # system with a different host key, so check it under its own
+                  # name against the pinned keys only.
+                  HostKeyAlias = "${host}-unlock";
+                  UserKnownHostsFile = "${config.home.homeDirectory}/${knownUnlockHostsFile}";
+                  StrictHostKeyChecking = "yes";
+                }
+              else
+                {
+                  UserKnownHostsFile = "/dev/null";
+                  StrictHostKeyChecking = "no";
+                }
+            )
+          );
         })
         |> lib.attrsets.mergeAttrsList;
 
@@ -228,7 +262,14 @@ in
           ".ssh/yubikeys/${key}.pub".source = lib.custom.relativeToRoot "${yubikeyPath}/${key}.pub";
         })
         |> lib.attrsets.mergeAttrsList
-        |> lib.optionalAttrs cfg.useYubikey;
+        |> lib.optionalAttrs cfg.useYubikey
+        |> lib.mergeAttrs {
+          # Pinned initrd host keys, see unlockableHostsConfig
+          ${knownUnlockHostsFile}.text =
+            nixosHostsUnlockable
+            |> lib.concatMap (host: map (key: "${host}-unlock ${key}") (initrdHostKeys host))
+            |> lib.concatLines;
+        };
 
     };
 }

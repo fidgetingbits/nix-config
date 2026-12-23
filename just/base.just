@@ -65,6 +65,13 @@ rebuild HOST=`hostname` NO_SWITCH="0": && rebuild-post
 boot HOST=`hostname`:
     @just rebuild-host {{ HOST }} 1
 
+# NOTE: Needed the first time a host gets new sops secrets that end up in the
+# initrd, because switch installs the bootloader before activating
+# Rebuild specified host, running nixos-rebuild test before switch
+[group("building")]
+test-first HOST=`hostname`: && rebuild-post
+    @just rebuild-host {{ HOST }} 0 1
+
 # Rebuild specified host and then run a flake check
 [group("building")]
 rebuild-full HOST=`hostname`: && rebuild-post
@@ -73,7 +80,7 @@ rebuild-full HOST=`hostname`: && rebuild-post
 
 # Run nixos-rebuild on the remote host
 [group("building")]
-rebuild-host HOST=`hostname` NO_SWITCH="0": (guard-private-host HOST)
+rebuild-host HOST=`hostname` NO_SWITCH="0" TEST_FIRST="0": (guard-private-host HOST)
     #!/usr/bin/env bash
     just rebuild-pre {{ HOST }}
     REPO_DIR=$(pwd)
@@ -83,11 +90,14 @@ rebuild-host HOST=`hostname` NO_SWITCH="0": (guard-private-host HOST)
     trap 'rm -rf "$BUILD_FOLDER"' EXIT
     cd "$BUILD_FOLDER"
     just copy-lock-in {{ HOST }}
-    if [ "{{ NO_SWITCH }}" != "1" ]; then
-        rebuild-host {{ HOST }}
-    else
-        rebuild-host --no-switch {{ HOST }}
+    args=()
+    if [ "{{ NO_SWITCH }}" = "1" ]; then
+        args+=(--no-switch)
     fi
+    if [ "{{ TEST_FIRST }}" = "1" ]; then
+        args+=(--test-first)
+    fi
+    rebuild-host "${args[@]}" {{ HOST }}
     rc=$?
     just copy-lock-out {{ HOST }}
     # Everything above ran in a throwaway copy that the trap deletes, so carry
