@@ -10,7 +10,7 @@
 let
   net = config.hostSpec.networking;
   subnet = net.subnets.o-lan;
-  wg-subnet = net.subnets.wg-olan;
+  inherit (subnet) wg-subnet;
   inherit (config.hostSpec)
     domain
     ;
@@ -24,14 +24,10 @@ in
   ${namespace}.wireguard = {
     enable = true;
     role = "client";
-    peers = [ subnet.hosts.ooze ];
     allowedIPs = [
       wg-subnet.cidr
     ];
 
-    endpoint = "vpn.${domain}";
-    wireguardPort = net.ports.udp.wireguard;
-    rosenpassPort = net.ports.udp.rosenpass;
     subnet = wg-subnet;
     dns = {
       enable = true;

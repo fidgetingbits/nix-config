@@ -75,6 +75,9 @@ in
         wg-subnet.hosts.onyx
         wg-subnet.hosts.moon
         wg-subnet.hosts.twig
+        # Remote-site storage servers, see hosts/common/optional/wireguard-remote-server.nix
+        wg-subnet.hosts.moth
+        wg-subnet.hosts.myth
       ];
       wireguardPort = net.ports.udp.wireguard;
       rosenpassPort = net.ports.udp.rosenpass;
@@ -173,6 +176,7 @@ in
         ruleset =
           let
             moonIP = wg-subnet.hosts.moon.ip;
+            remoteServerIPs = "{ ${wg-subnet.hosts.moth.ip}, ${wg-subnet.hosts.myth.ip} }";
           in
           ''
             table inet moon_lan_routing {
@@ -187,6 +191,19 @@ in
                 type filter hook forward priority -10; policy accept;
                 iifname "wg0" ip saddr ${moonIP} ip daddr ${oozeIP} accept
                 iifname "${iif}" ip saddr ${moonIP} log prefix "WG MOON DROP" drop;
+              }
+            }
+
+            table inet remote_server_routing {
+              chain input {
+                type filter hook input priority -10; policy accept;
+                iifname "${iif}" ip saddr ${remoteServerIPs} ct state vmap { established : accept, related : accept };
+                iifname "${iif}" ip saddr ${remoteServerIPs} log prefix "WG REMOTE SERVER DROP" drop;
+              }
+              chain forward {
+                type filter hook forward priority -10; policy accept;
+                iifname "${iif}" ip saddr ${remoteServerIPs} ct state vmap { established : accept, related : accept };
+                iifname "${iif}" ip saddr ${remoteServerIPs} log prefix "WG REMOTE SERVER DROP" drop;
               }
             }
           '';

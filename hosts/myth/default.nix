@@ -60,40 +60,47 @@
     powerDownTimeOut = 60 * 30; # 30m. UPS reports ~45min
   };
 
-  ${namespace}.services.monit = {
-    enable = true;
-    usage = {
-      fileSystem = {
-        enable = true;
-        # FIXME:This should be automated from disko subvolume parsing or something
-        fileSystems = {
-          rootfs = {
-            path = "/";
-          };
-          storage = {
-            path = "/mnt/storage";
-          };
-        };
-      };
+  # Admin access over the VPN only; backups and mirroring stay on the direct path
+  ${namespace} = {
+    wireguard = {
+      enable = true;
+      role = "client";
     };
-    health = {
-      disks = {
-        enable = true;
-        smart.disks = map (d: lib.baseNameOf d) config.introdus.disks.raidDisks;
-        emmc = {
+    services.monit = {
+      enable = true;
+      usage = {
+        fileSystem = {
           enable = true;
-          disks = {
-            "mmc-DV4064_0x6101b932" = { };
+          # FIXME:This should be automated from disko subvolume parsing or something
+          fileSystems = {
+            rootfs = {
+              path = "/";
+            };
+            storage = {
+              path = "/mnt/storage";
+            };
           };
         };
       };
-      mdadm = {
-        enable = true;
-        disks = [ "md127" ];
-      };
-      btrfs = {
-        enable = true;
-        inherit (config.services.btrfs.autoScrub) fileSystems;
+      health = {
+        disks = {
+          enable = true;
+          smart.disks = map (d: lib.baseNameOf d) config.introdus.disks.raidDisks;
+          emmc = {
+            enable = true;
+            disks = {
+              "mmc-DV4064_0x6101b932" = { };
+            };
+          };
+        };
+        mdadm = {
+          enable = true;
+          disks = [ "md127" ];
+        };
+        btrfs = {
+          enable = true;
+          inherit (config.services.btrfs.autoScrub) fileSystems;
+        };
       };
     };
   };

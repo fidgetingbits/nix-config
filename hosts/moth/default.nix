@@ -66,6 +66,11 @@ in
   };
 
   ${namespace} = {
+    # Admin access over the VPN only; backups and mirroring stay on the direct path
+    wireguard = {
+      enable = true;
+      role = "client";
+    };
     services.monit = {
       enable = true;
       usage = {
