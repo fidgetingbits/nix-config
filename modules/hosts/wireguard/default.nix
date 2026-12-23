@@ -23,7 +23,7 @@ let
   mkRosenpassPeer =
     role: host:
     let
-      public_key = secretsFolder + "/keys/${host.name}_pqpk";
+      public_key = secretsFolder + "/keys/${host.name}/rosenpass.pub";
       keyExists = lib.pathExists public_key;
     in
     if keyExists then
@@ -167,7 +167,7 @@ in
       defaultDevice = cfg.interface;
       settings = {
         verbosity = "Verbose";
-        public_key = secretsFolder + "/keys/${hostName}_pqpk";
+        public_key = secretsFolder + "/keys/${hostName}/rosenpass.pub";
         secret_key = config.sops.secrets."${hostName}_pqsk".path;
         peers = mkRosenpassPeers cfg.role cfg.peers;
       };

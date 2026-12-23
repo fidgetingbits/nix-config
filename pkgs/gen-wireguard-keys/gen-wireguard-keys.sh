@@ -66,14 +66,17 @@ function gen_keys() {
     pqsk="$PWD"/"$host"_pqsk
     pqpk="$PWD"/"$host"_pqpk
     cd "$NIX_SECRETS_DIR" || exit
-    # Encrypt the pqsk as an individual file due to it being binary format
-    # FIXME: This doesn't work as the .sops.yaml needs a rule injected...
-    sops -e "$pqsk" >sops/"$host"_pqsk
+    # Encrypt the pqsk as an individual file due to it being binary format.
+    # --filename-override makes sops pick the .sops.yaml creation rule for the
+    # destination path rather than the temp file's path.
+    sops --config "$sops_config" -e --input-type binary --output-type binary \
+        --filename-override sops/"$host"_pqsk --output sops/"$host"_pqsk "$pqsk"
     chown "$SUDO_UID:$SUDO_GID" sops/"$host"_pqsk
 
-    mkdir -p keys || true
-    # Copy the binary pubkey file non-encrypted
-    cp "$pqpk" keys/
+    # Public keys live unencrypted under keys/<host>/
+    mkdir -p keys/"$host"
+    cp "$pqpk" keys/"$host"/rosenpass.pub
+    chown -R "$SUDO_UID:$SUDO_GID" keys/"$host"
     cd - >/dev/null || exit
 }
 
@@ -81,6 +84,7 @@ parse_args "1" "$@"
 
 if [ -z "$NIX_SECRETS_DIR" ]; then
     echo "$(gum style --bold ERROR:) NIX_SECRETS_DIR must point to the nix-secrets folder"
+    exit 1
 fi
 
 gum style --bold 'Wireguard/Rosenpass Key Generator'
@@ -88,6 +92,7 @@ gum style --bold 'Wireguard/Rosenpass Key Generator'
 key_path="$XDG_RUNTIME_DIR/secrets.d/age-keys.txt"
 if [ ! -f "$key_path" ]; then
     echo "$(gum style --bold ERROR:) Required age key $(gum style --bold "$key_path") doesn't exist. Run this script from a dev box with access to the nix-secrets sops files"
+    exit 1
 fi
 sops_config="${NIX_SECRETS_DIR}/.sops.yaml"
 
