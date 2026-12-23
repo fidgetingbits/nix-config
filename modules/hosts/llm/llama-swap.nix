@@ -635,6 +635,10 @@ in
                 ports = [ ports.tcp.llama-swap ];
                 inherit hosts;
               };
+            }
+            # The same hosts may also use the llm.<domain> proxy below
+            // lib.optionalAttrs config.${namespace}.services.nginx.enable {
+              nginx = { inherit hosts; };
             };
           }
         );
