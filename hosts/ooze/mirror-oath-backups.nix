@@ -2,6 +2,7 @@
   lib,
   config,
   pkgs,
+  namespace,
   ...
 }:
 let
@@ -28,6 +29,7 @@ let
         export RECIPIENTS=${lib.concatStringsSep ", " config.hostSpec.email.olanAdmins};
         export DELIVERER=${config.hostSpec.email.notifier};
         export SSH_PORT=${toString config.hostSpec.networking.ports.tcp.ssh};
+        export KEY_FILE=${config.${namespace}.services.backup.borgSshKey};
         ${lib.readFile ./mirror-oath-backups.sh}
       '';
   };

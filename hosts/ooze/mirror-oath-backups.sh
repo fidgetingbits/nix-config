@@ -2,16 +2,19 @@
 # NOTE: See ./default.nix:19 for packaging
 #
 # Overview:
-#   enter the synology as borg user
-#   temporarily plant an ssh key that can be used to copy to moth
-#   connect to synology and have it directly rsync each sub folder to moth
+#   enter the synology as borg user, forwarding an agent that holds the borg key
+#   have the synology rsync each sub folder directly to moth, authenticating
+#   through the forwarded agent
 #
 # FIXME: Rework to deduplicate as much as possible with long-rsync/mirror-backups
 
 # set -x
 
 STARTED=$(date "+%Y-%m-%d %H:%M:%S")
-KEY_FILE=/root/.ssh/id_borg
+# KEY_FILE and KEY_AGENT come from the nix package. With no KEY_AGENT,
+# KEY_FILE is a private key and is loaded into a short-lived agent.
+KEY_FILE=${KEY_FILE:-/root/.ssh/id_borg}
+KEY_AGENT=${KEY_AGENT:-}
 SOURCE_HOST=oath
 SOURCE_FOLDER="/volume1/backups/"
 SOURCE_USER=borg
@@ -36,16 +39,20 @@ declare -a sshArgs=(
 
 function runSshI {
     # shellcheck disable=SC2029
-    ssh "${sshArgs[@]}" -o IdentitiesOnly=Yes -i "$KEY_FILE" "$@"
+    ssh "${sshArgs[@]}" -o IdentitiesOnly=yes -o IdentityAgent="$KEY_AGENT" -i "$KEY_FILE" "$@"
 }
 
 function runScp {
-    scp -O "${sshArgs[@]}" -i "$KEY_FILE" -o IdentitiesOnly=yes "$@"
+    scp -O "${sshArgs[@]}" -o IdentitiesOnly=yes -o IdentityAgent="$KEY_AGENT" -i "$KEY_FILE" "$@"
 }
 
+started_agent=""
 function cleanup {
-    runSshI "$SOURCE" "rm id_mirror rsync.sh"
+    runSshI "$SOURCE" "rm -f rsync.sh"
     rm -rf "$tmp_dir"
+    if [ -n "$started_agent" ]; then
+        SSH_AGENT_PID="$started_agent" ssh-agent -k >/dev/null
+    fi
 }
 
 TOOL=$(basename "$0")
@@ -63,11 +70,16 @@ if ! flock -n "$LOCKFD"; then
     exit 0
 fi
 
-runScp "$KEY_FILE" "$SOURCE:id_mirror"
 tmp_dir=$(mktemp -d)
 trap cleanup EXIT
-
-runSshI "$SOURCE" "chmod 600 id_mirror"
+if [ -z "$KEY_AGENT" ]; then
+    eval "$(ssh-agent -s -a "$tmp_dir/agent.sock")" >/dev/null
+    started_agent="$SSH_AGENT_PID"
+    ssh-add -q "$KEY_FILE"
+    ssh-keygen -y -f "$KEY_FILE" >"$tmp_dir/key.pub"
+    KEY_AGENT="$tmp_dir/agent.sock"
+    KEY_FILE="$tmp_dir/key.pub"
+fi
 
 # /bin/rsync is what's on the synology, but allow override
 RSYNC_PATH="/run/current-system/sw/bin/rsync"
@@ -92,7 +104,7 @@ for sub in \$(find "$SOURCE_FOLDER" -mindepth 1 -maxdepth 1 -type d -printf "%P\
 
     # Create the folder if it doesn't exist already
     ssh ${sshArgs[*]} \
-        -i id_mirror -o IdentitiesOnly=yes -o BatchMode=yes \
+        -o BatchMode=yes \
         "$DEST_USER@$DEST_HOST" \
         "mkdir -p \$DEST_SUBFOLDER 2>/dev/null || true"
 
@@ -108,7 +120,7 @@ for sub in \$(find "$SOURCE_FOLDER" -mindepth 1 -maxdepth 1 -type d -printf "%P\
         --rsync-path=$RSYNC_PATH \
         --delete \
         --chmod=Dg+srwx,Fg+rw,o-rwx \
-        -e "ssh ${sshArgs[*]} -i id_mirror -o IdentitiesOnly=yes -o BatchMode=yes" \
+        -e "ssh ${sshArgs[*]} -o BatchMode=yes" \
         "$SOURCE_FOLDER/\$sub/" \
         "$DEST_USER@$DEST_HOST:\$DEST_SUBFOLDER"
 done
@@ -117,7 +129,9 @@ EOF
 runScp "$tmp_dir/$FILENAME" "$SOURCE:$FILENAME"
 # Run the rsync command on the source host in a loop until it completes
 # FIXME: This might not always fail in a way we want it to repeat
-until "$SSH_BIN" "${sshArgs[@]}" -i "$KEY_FILE" -o IdentitiesOnly=yes "$SOURCE" \
+# ForwardAgent lets the synology's ssh to moth sign with our key, without the
+# key itself leaving this host
+until "$SSH_BIN" "${sshArgs[@]}" -i "$KEY_FILE" -o IdentitiesOnly=yes -o IdentityAgent="$KEY_AGENT" -o ForwardAgent=yes "$SOURCE" \
     "sh < $FILENAME"; do
     echo "Connection lost, retrying..."
     sleep 10 # Maybe to cool down disks if connection loss was related? Because of moth historical heat issues...
