@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  osConfig,
   pkgs,
   namespace,
   ...
@@ -12,7 +13,7 @@ in
   options.${namespace}.gpg.enable = lib.mkEnableOption "GnuPG setup";
 
   config = lib.mkIf cfg.enable {
-    ${namespace}.yubikey.enable = lib.mkDefault true;
+    ${namespace}.yubikey.enable = lib.mkDefault osConfig.hostSpec.useYubikey;
 
     # From tlater config, but config comes from Dr Duh. tutorial
     programs.gpg = {

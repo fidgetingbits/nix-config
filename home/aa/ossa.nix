@@ -57,7 +57,6 @@ in
       agents.enable = true;
       utils.enable = true;
     };
-    aws.enable = true;
     fcitx5.enable = true;
     ebooks.enable = true;
     remmina.enable = true;

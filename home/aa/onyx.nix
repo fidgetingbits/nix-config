@@ -21,7 +21,6 @@ in
 
   ${namespace} = {
     development.enable = true;
-    aws.enable = true;
     helper-scripts.enable = true;
     gpg.enable = true;
     fcitx5.enable = true;

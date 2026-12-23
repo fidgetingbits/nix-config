@@ -49,6 +49,7 @@ in
       "remote-builder.nix"
 
       "fonts.nix"
+      "icons.nix"
 
       "nzxt.nix"
 

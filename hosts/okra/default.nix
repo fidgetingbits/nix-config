@@ -15,7 +15,6 @@
       # Host-specific stuff
       "locale.nix"
       "sound.nix"
-      "yubikey.nix"
     ])
   ];
 

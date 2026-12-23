@@ -36,13 +36,11 @@
       # Window Manager
       #"gnome.nix"
       "icons.nix"
+      "fonts.nix"
 
       # "binaryninja.nix"
       # "cynthion.nix"
       "saleae.nix"
-
-      # Mounts
-      # "mounts/s3fs.nix"
 
       # Services
       "services/syncthing.nix"

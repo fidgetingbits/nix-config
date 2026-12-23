@@ -14,6 +14,7 @@
     (map (f: lib.custom.relativeToRoot "hosts/common/optional/${f}") [
       # Host-specific stuff
       "keyd.nix"
+      "locale.nix"
       "sound.nix"
       "icons.nix"
 

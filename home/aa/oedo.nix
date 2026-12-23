@@ -11,7 +11,6 @@
   imports = map (f: lib.custom.relativeToRoot "home/common/optional/${f}") [
     # "vscode"
     "sops.nix"
-    "work.nix"
 
     # Tied to an enable probably
     "desktop"
@@ -19,9 +18,6 @@
 
   home.packages =
     (lib.attrValues {
-      inherit (pkgs)
-        burpsuite
-        ;
       inherit (pkgs.introdus)
         easylkb
         slideshare-downloader
@@ -46,7 +42,6 @@
   ${namespace} = {
     helper-scripts.enable = true;
     development.enable = true;
-    aws.enable = true;
     gpg.enable = true;
     audio-tools.enable = true;
     media.enable = true;
@@ -62,7 +57,6 @@
     };
     yazi.enable = true;
     wine.enable = true;
-    settings.work.enable = osConfig.hostSpec.isWork;
   };
 
   # talon = {
