@@ -13,12 +13,6 @@ in
 {
   imports = [
     ./common/workstation.nix
-  ]
-  ++ map (f: lib.custom.relativeToRoot "home/common/optional/${f}") [
-    "llm/agents.nix"
-    "llm/utils.nix"
-    "aws.nix"
-    "fcitx5"
   ];
 
   home.packages = lib.attrValues {
@@ -59,6 +53,12 @@ in
   services.copyq.enable = true;
 
   ${namespace} = {
+    llm = {
+      agents.enable = true;
+      utils.enable = true;
+    };
+    aws.enable = true;
+    fcitx5.enable = true;
     ebooks.enable = true;
     remmina.enable = true;
     chat.enable = true;

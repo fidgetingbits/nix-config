@@ -8,12 +8,7 @@
   imports = map (f: lib.custom.relativeToRoot "home/common/optional/${f}") [
     "sops.nix"
 
-    "development"
-    "helper-scripts"
-    "gpg.nix"
-
     "desktop"
-    "fcitx5"
   ];
 
   home.packages = lib.attrValues {
@@ -35,6 +30,10 @@
     };
   };
   ${namespace} = {
+    development.enable = true;
+    helper-scripts.enable = true;
+    gpg.enable = true;
+    fcitx5.enable = true;
     audio-tools.enable = true;
     ghostty.enable = true;
     media.enable = true;

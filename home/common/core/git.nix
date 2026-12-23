@@ -1,5 +1,5 @@
 # All users get git no matter what, but most additional settings are added by
-# ./../optional/development/git.nix, introdus
+# modules/home/development/git.nix, introdus
 {
   pkgs,
   lib,

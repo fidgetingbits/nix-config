@@ -10,10 +10,6 @@
 {
   imports = map (f: lib.custom.relativeToRoot "home/common/optional/${f}") [
     # "vscode"
-    "helper-scripts"
-    "development"
-    "aws.nix"
-    "gpg.nix"
     "sops.nix"
     "work.nix"
 
@@ -48,6 +44,10 @@
 
   services.snixembed.enable = osConfig.hostSpec.voiceCoding;
   ${namespace} = {
+    helper-scripts.enable = true;
+    development.enable = true;
+    aws.enable = true;
+    gpg.enable = true;
     audio-tools.enable = true;
     media.enable = true;
     graphics.enable = true;

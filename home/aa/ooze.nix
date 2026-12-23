@@ -7,12 +7,12 @@
 }:
 {
   imports = map (f: lib.custom.relativeToRoot "home/common/optional/${f}") [
-    "helper-scripts"
     "sops.nix"
-    "gpg.nix"
   ];
 
   ${namespace} = {
+    helper-scripts.enable = true;
+    gpg.enable = true;
     atuin = {
       enable = true;
       sync.enable = true;

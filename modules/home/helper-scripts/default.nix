@@ -1,5 +1,12 @@
-{ pkgs, lib, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  namespace,
+  ...
+}:
 let
+  cfg = config.${namespace}.helper-scripts;
   # FIXME: I currently get the following warnings:
   # svn: warning: cannot set LC_CTYPE locale
   # svn: warning: environment variable LANG is en_US.UTF-8
@@ -74,18 +81,22 @@ let
   };
 in
 {
-  home.packages = [
-    copy-github-subfolder
-    linktree
-    build-cursorless-pr-bundle
-    build-command-server-pr-bundle
-    update-core-repos
-    dockertags
-    calculate-flac-hours
-    nixvim-plugins-dir
-    populate-cursorless-neovim-node
-    neovim-reload-all
-    generate-private-git-repos
-    git-submodules-ignoreuntracked
-  ];
+  options.${namespace}.helper-scripts.enable = lib.mkEnableOption "personal helper scripts";
+
+  config = lib.mkIf cfg.enable {
+    home.packages = [
+      copy-github-subfolder
+      linktree
+      build-cursorless-pr-bundle
+      build-command-server-pr-bundle
+      update-core-repos
+      dockertags
+      calculate-flac-hours
+      nixvim-plugins-dir
+      populate-cursorless-neovim-node
+      neovim-reload-all
+      generate-private-git-repos
+      git-submodules-ignoreuntracked
+    ];
+  };
 }

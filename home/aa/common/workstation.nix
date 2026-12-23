@@ -10,10 +10,7 @@
 }:
 {
   imports = map (f: lib.custom.relativeToRoot "home/common/optional/${f}") [
-    "development"
-    "helper-scripts"
     "sops.nix"
-    "gpg.nix"
 
     # === Window Managers ===
     "desktop"
@@ -84,6 +81,9 @@
   home.sessionVariables.MESA_LOG_FILE = "/dev/null";
 
   ${namespace} = {
+    development.enable = true;
+    helper-scripts.enable = true;
+    gpg.enable = true;
     audio-tools.enable = true;
     ghostty.enable = true;
     media.enable = true;

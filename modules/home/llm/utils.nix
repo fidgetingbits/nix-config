@@ -1,10 +1,13 @@
 {
+  config,
   lib,
   pkgs,
   osConfig,
+  namespace,
   ...
 }:
 let
+  cfg = config.${namespace}.llm.utils;
   genTokenSpeed =
     host: port:
     pkgs.writeShellApplication {
@@ -26,8 +29,12 @@ let
   token-speed-ossa = genTokenSpeed "ossa" osConfig.hostSpec.networking.ports.tcp.llama-swap;
 in
 {
-  home.packages = [
-    token-speed-oedo
-    token-speed-ossa
-  ];
+  options.${namespace}.llm.utils.enable = lib.mkEnableOption "llama-swap helper scripts";
+
+  config = lib.mkIf cfg.enable {
+    home.packages = [
+      token-speed-oedo
+      token-speed-ossa
+    ];
+  };
 }

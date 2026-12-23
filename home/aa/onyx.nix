@@ -13,19 +13,18 @@ in
 {
   imports = map (f: lib.custom.relativeToRoot "home/common/optional/${f}") [
     #"vscode"
-    "development"
-    "aws.nix"
-    "helper-scripts"
     "sops.nix"
-    "gpg.nix"
 
     # === Window Managers ===
     "desktop/"
-
-    "fcitx5"
   ];
 
   ${namespace} = {
+    development.enable = true;
+    aws.enable = true;
+    helper-scripts.enable = true;
+    gpg.enable = true;
+    fcitx5.enable = true;
     audio-tools.enable = true;
     ghostty.enable = true;
     gnome-terminal.enable = true;

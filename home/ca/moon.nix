@@ -6,12 +6,11 @@
 }:
 {
   imports = map (f: lib.custom.relativeToRoot "home/common/optional/${f}") [
-    "gpg.nix"
-
     "desktop/gnome"
   ];
 
   ${namespace} = {
+    gpg.enable = true;
     ghostty.enable = true;
     media.enable = true;
     protonvpn.enable = true;

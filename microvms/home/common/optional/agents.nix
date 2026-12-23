@@ -11,7 +11,7 @@
 {
   imports = lib.flatten [
     (map lib.custom.relativeToRoot [
-      "home/common/optional/llm/agents.nix"
+      "modules/home/llm/agents.nix"
       "modules/home/auto/llm/local-providers.nix"
       "modules/home/auto/llm/pi-config.nix"
     ])
@@ -52,19 +52,22 @@
       genPrompts;
   };
 
-  # The two providers are on wireguard network together, so we use their ips
-  ${namespace}.llm.providers = [
-    {
-      name = "ossa";
-      host = vmSpecs.vm-lan.hosts.ossa.ip;
-      port = vmSpecs.ports.tcp.llama-swap;
-    }
-    {
-      name = "oedo";
-      host = vmSpecs.vm-lan.hosts.oedo.ip;
-      port = vmSpecs.ports.tcp.llama-swap;
-    }
-  ];
+  ${namespace}.llm = {
+    agents.enable = true;
+    # The two providers are on wireguard network together, so we use their ips
+    providers = [
+      {
+        name = "ossa";
+        host = vmSpecs.vm-lan.hosts.ossa.ip;
+        port = vmSpecs.ports.tcp.llama-swap;
+      }
+      {
+        name = "oedo";
+        host = vmSpecs.vm-lan.hosts.oedo.ip;
+        port = vmSpecs.ports.tcp.llama-swap;
+      }
+    ];
+  };
 
   programs = {
     zsh = {
