@@ -32,6 +32,8 @@
       }
       {
         name = "ooze";
+        # Only mirrors oath's backups here (mirror-oath-backups)
+        borg = "none";
         key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOLLKlQQu/pl8e/Vs3c60crZqjwhB/GV3C58EmTD/L1y ooze";
       }
     ];

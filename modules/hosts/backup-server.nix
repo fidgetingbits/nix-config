@@ -105,6 +105,8 @@ in
     ${namespace}.services = {
       backup-target = {
         enable = true;
+        # Peers back up into <storage>/backup/<owner>/<host>, see backup below
+        repoDir = "${storage}/backup/${cfg.owner}";
         clients = lib.concatMap backupKeyClients cfg.users;
       };
       mirror-backups = {

@@ -1,11 +1,11 @@
 # Receiving side of borg backups and backup mirroring (moth, myth).
 #
-# Client keys run through a forced command that only allows `borg serve`
-# under borgPath, rrsync under mirrorPath, and the `mkdir -p` the mirror
-# scripts run first. Clients that log in as another user (a person's own
-# machines backing up into borgPath/<user>) only get `borg serve` under
-# their own folder. Optionally takes read-only btrfs snapshots of the
-# storage subvolume with btrbk.
+# Client keys run through a forced command that only allows `borg serve` (by
+# default only for the client's own repo, see clients.*.borg), or rrsync under
+# mirrorPath. Clients that log in as another user (a person's own machines
+# backing up into borgPath/<user>) only get `borg serve` under their own
+# folder. Optionally takes read-only btrfs snapshots of the storage subvolume
+# with btrbk.
 {
   config,
   lib,
@@ -32,13 +32,21 @@ let
         echo "backup-target-gate: command not allowed" >&2
         exit 1
       }
+      # args: <key name> <allow mirror 0|1> <borg: none|repo|path> [paths...]
       key="''${1:-unknown}"
-      borg_path="''${2:?}"
-      allow_mirror="''${3:-0}"
-
+      allow_mirror="''${2:-0}"
+      borg_mode="''${3:-none}"
+      shift 3 || true
       case "$cmd" in
         *"borg serve"*)
-          exec borg serve ${lib.optionalString cfg.appendOnly "--append-only "}--restrict-to-path "$borg_path"
+          restrict=()
+          case "$borg_mode" in
+            repo) for p in "$@"; do restrict+=(--restrict-to-repository "$p"); done ;;
+            path) for p in "$@"; do restrict+=(--restrict-to-path "$p"); done ;;
+            *) deny "$key" ;;
+          esac
+          [ "''${#restrict[@]}" -gt 0 ] || deny "$key"
+          exec borg serve ${lib.optionalString cfg.appendOnly "--append-only "}"''${restrict[@]}"
           ;;
         # mirror-backups sends "rsync --server ...", mirror-oath-backups sends
         # "/run/current-system/sw/bin/rsync --server ..."
@@ -75,12 +83,28 @@ let
   mkKey =
     client:
     let
-      borgPath = if isBorgUser client then cfg.borgPath else "${cfg.borgPath}/${client.user}";
-      args = lib.escapeShellArgs [
-        client.name
-        borgPath
-        (if isBorgUser client then "1" else "0")
-      ];
+      borg =
+        if !isBorgUser client then
+          [
+            "path"
+            "${cfg.borgPath}/${client.user}"
+          ]
+        else if client.borg == "all" then
+          [
+            "path"
+            cfg.borgPath
+          ]
+        else if client.borg == "repo" then
+          [ "repo" ] ++ client.repos
+        else
+          [ "none" ];
+      args = lib.escapeShellArgs (
+        [
+          client.name
+          (if isBorgUser client then "1" else "0")
+        ]
+        ++ borg
+      );
     in
     ''restrict,command="${lib.getExe gate} ${args}" ${lib.trim client.key}'';
 in
@@ -95,7 +119,13 @@ in
     borgPath = lib.mkOption {
       type = types.str;
       default = "/mnt/storage/backup";
-      description = "Only path `borg serve` may open repos under";
+      description = "Only `borg serve` may open repos. Keys with borg = \"all\" get all of it.";
+    };
+    repoDir = lib.mkOption {
+      type = types.str;
+      default = cfg.borgPath;
+      defaultText = lib.literalExpression "borgPath";
+      description = "Folder holding one borg repo per client host, named after the host";
     };
     mirrorPath = lib.mkOption {
       type = types.str;
@@ -105,34 +135,58 @@ in
     appendOnly = lib.mkOption {
       type = types.bool;
       default = false;
-      description = ''
-        Run `borg serve --append-only`. Client-side `borg prune` then no longer
-        frees space, so pruning and `borg compact` have to run on this host.
-      '';
+      description = "Run `borg serve --append-only`";
     };
     clients = lib.mkOption {
       type = types.listOf (
-        types.submodule {
-          options = {
-            name = lib.mkOption {
-              type = types.str;
-              description = "Name logged when this key is denied";
+        types.submodule (
+          { config, ... }:
+          {
+            options = {
+              name = lib.mkOption {
+                type = types.str;
+                description = "Name logged when this key is denied";
+              };
+              key = lib.mkOption {
+                type = types.str;
+                description = "SSH public key, without options";
+              };
+              host = lib.mkOption {
+                type = types.str;
+                default = config.name;
+                defaultText = lib.literalExpression "name";
+                description = "Host the key belongs to, used for its default repo";
+              };
+              borg = lib.mkOption {
+                type = types.enum [
+                  "repo"
+                  "all"
+                  "none"
+                ];
+                default = "repo";
+                description = ''
+                  What `borg serve` may open for keys of the backup user: only
+                  `repos`, everything under borgPath, or nothing (mirror-only keys).
+                '';
+              };
+              repos = lib.mkOption {
+                type = types.listOf types.str;
+                default = [ "${cfg.repoDir}/${config.host}" ];
+                defaultText = lib.literalExpression ''[ "''${repoDir}/''${host}" ]'';
+                description = "Borg repos this key may open when borg is \"repo\"";
+              };
+              user = lib.mkOption {
+                type = types.str;
+                default = cfg.user;
+                defaultText = lib.literalExpression "config.${namespace}.services.backup-target.user";
+                description = ''
+                  User the key logs in as. Keys for any user other than the backup
+                  user may only run `borg serve` under borgPath/<user>.
+                '';
+              };
             };
-            key = lib.mkOption {
-              type = types.str;
-              description = "SSH public key, without options";
-            };
-            user = lib.mkOption {
-              type = types.str;
-              default = cfg.user;
-              defaultText = lib.literalExpression "config.${namespace}.services.backup-target.user";
-              description = ''
-                User the key logs in as. Keys for any user other than the backup
-                user may only run `borg serve` under borgPath/<user>.
-              '';
-            };
-          };
-        }
+          }
+        )
       );
       default = [ ];
       description = "Keys allowed to back up or mirror into this host";
