@@ -9,29 +9,16 @@
 }:
 {
   imports = map (f: lib.custom.relativeToRoot "home/common/optional/${f}") [
-    "audio-tools.nix"
     # "vscode"
     "helper-scripts"
     "development"
     "aws.nix"
     "gpg.nix"
     "sops.nix"
-    "media.nix"
-
-    "graphics.nix"
-
-    "remmina.nix"
-
-    "chat.nix"
     "work.nix"
-
-    "reversing"
-
-    "ghostty.nix"
 
     # Tied to an enable probably
     "desktop"
-    "gnome-terminal.nix"
   ];
 
   home.packages =
@@ -61,6 +48,14 @@
 
   services.snixembed.enable = osConfig.hostSpec.voiceCoding;
   ${namespace} = {
+    audio-tools.enable = true;
+    media.enable = true;
+    graphics.enable = true;
+    remmina.enable = true;
+    chat.enable = true;
+    reversing.enable = true;
+    ghostty.enable = true;
+    gnome-terminal.enable = true;
     atuin = {
       enable = true;
       sync.enable = true;

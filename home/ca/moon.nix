@@ -1,18 +1,22 @@
 {
   pkgs,
   lib,
+  namespace,
   ...
 }:
 {
   imports = map (f: lib.custom.relativeToRoot "home/common/optional/${f}") [
     "gpg.nix"
-    "ghostty.nix"
-    "media.nix"
-    "networking/protonvpn.nix"
 
     "desktop/gnome"
-    "gnome-terminal.nix"
   ];
+
+  ${namespace} = {
+    ghostty.enable = true;
+    media.enable = true;
+    protonvpn.enable = true;
+    gnome-terminal.enable = true;
+  };
 
   stylix = {
     enableReleaseChecks = false;

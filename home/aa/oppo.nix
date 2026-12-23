@@ -8,21 +8,12 @@
   imports = map (f: lib.custom.relativeToRoot "home/common/optional/${f}") [
     "sops.nix"
 
-    "audio-tools.nix"
     "development"
     "helper-scripts"
     "gpg.nix"
-    "ghostty.nix"
-    "media.nix"
-    "networking/protonvpn.nix"
 
     "desktop"
-    "gnome-terminal.nix"
     "fcitx5"
-
-    # Maybe more role-specific stuff
-    "document.nix" # document editing
-    "gui-utilities.nix" # core for any desktop
   ];
 
   home.packages = lib.attrValues {
@@ -44,6 +35,13 @@
     };
   };
   ${namespace} = {
+    audio-tools.enable = true;
+    ghostty.enable = true;
+    media.enable = true;
+    protonvpn.enable = true;
+    gnome-terminal.enable = true;
+    document.enable = true;
+    gui-utilities.enable = true;
     atuin = {
       enable = true;
       sync.enable = true;

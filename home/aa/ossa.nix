@@ -18,10 +18,7 @@ in
     "llm/agents.nix"
     "llm/utils.nix"
     "aws.nix"
-    "ebooks.nix"
-    "remmina.nix"
     "fcitx5"
-    "chat.nix"
   ];
 
   home.packages = lib.attrValues {
@@ -62,6 +59,9 @@ in
   services.copyq.enable = true;
 
   ${namespace} = {
+    ebooks.enable = true;
+    remmina.enable = true;
+    chat.enable = true;
     atuin = {
       enable = true;
       sync.enable = true;

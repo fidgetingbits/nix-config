@@ -1,9 +1,11 @@
-{ lib, ... }:
+{ lib, namespace, ... }:
 {
   imports = map (f: lib.custom.relativeToRoot "home/common/optional/${f}") [
     "desktop"
-    "ghostty.nix"
-    "gnome-terminal.nix"
   ];
 
+  ${namespace} = {
+    ghostty.enable = true;
+    gnome-terminal.enable = true;
+  };
 }

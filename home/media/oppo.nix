@@ -1,14 +1,15 @@
 {
-  lib,
-  #  namespace,
+  namespace,
   ...
 }:
 {
-  imports = map (f: lib.custom.relativeToRoot "home/common/optional/${f}") [
+  ${namespace} = {
     # FIXME: need to setup a key first
-    # ${namespace}.atuin (enable + sync.enable)
-    "ghostty.nix"
-  ];
+    # atuin = {
+    #   enable = true;
+    #   sync.enable = true;
+    # };
+    ghostty.enable = true;
+  };
   # ${namespace}.nix.withSecrets = lib.mkForce false;
-
 }

@@ -1,8 +1,7 @@
-{ lib, ... }:
+{ namespace, ... }:
 {
-  imports = map (f: lib.custom.relativeToRoot "home/common/optional/${f}") [
-    "ghostty.nix"
-    "networking/protonvpn.nix"
-  ];
-
+  ${namespace} = {
+    ghostty.enable = true;
+    protonvpn.enable = true;
+  };
 }

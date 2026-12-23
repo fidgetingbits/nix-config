@@ -11,22 +11,12 @@
 {
   imports = map (f: lib.custom.relativeToRoot "home/common/optional/${f}") [
     "development"
-    "audio-tools.nix"
     "helper-scripts"
     "sops.nix"
     "gpg.nix"
-    "ghostty.nix"
-    "media.nix"
-    "graphics.nix"
-    "networking/protonvpn.nix"
 
     # === Window Managers ===
     "desktop"
-
-    # Maybe more role-specific stuff
-    "document.nix" # document editing
-    "gui-utilities.nix" # core for any desktop
-    "reversing"
   ];
 
   home.packages = [
@@ -94,6 +84,14 @@
   home.sessionVariables.MESA_LOG_FILE = "/dev/null";
 
   ${namespace} = {
+    audio-tools.enable = true;
+    ghostty.enable = true;
+    media.enable = true;
+    graphics.enable = true;
+    protonvpn.enable = true;
+    document.enable = true;
+    gui-utilities.enable = true;
+    reversing.enable = true;
     yazi.enable = true;
     wine.enable = true;
     llm.cli-tools.enable = true;

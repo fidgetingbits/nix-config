@@ -12,33 +12,32 @@ let
 in
 {
   imports = map (f: lib.custom.relativeToRoot "home/common/optional/${f}") [
-    "audio-tools.nix"
     #"vscode"
     "development"
     "aws.nix"
     "helper-scripts"
     "sops.nix"
     "gpg.nix"
-    "ghostty.nix"
-    "gnome-terminal.nix"
-    "media.nix"
-    "graphics.nix"
-    "ebooks.nix"
-    "networking/protonvpn.nix"
-    "remmina.nix"
 
     # === Window Managers ===
     "desktop/"
 
     "fcitx5"
-    # Maybe more role-specific stuff
-    "document.nix" # document editing
-    "gui-utilities.nix" # core for any desktop
-    "chat.nix"
-    "reversing"
   ];
 
   ${namespace} = {
+    audio-tools.enable = true;
+    ghostty.enable = true;
+    gnome-terminal.enable = true;
+    media.enable = true;
+    graphics.enable = true;
+    ebooks.enable = true;
+    protonvpn.enable = true;
+    remmina.enable = true;
+    document.enable = true;
+    gui-utilities.enable = true;
+    chat.enable = true;
+    reversing.enable = true;
     atuin = {
       enable = true;
       sync.enable = true;
