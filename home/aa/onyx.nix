@@ -4,6 +4,7 @@
   pkgs,
   lib,
   osConfig,
+  namespace,
   ...
 }:
 let
@@ -24,9 +25,7 @@ in
     "graphics.nix"
     "ebooks.nix"
     "networking/protonvpn.nix"
-    "atuin.nix"
     "remmina.nix"
-    "yazi.nix"
 
     # === Window Managers ===
     "desktop/"
@@ -37,9 +36,15 @@ in
     "gui-utilities.nix" # core for any desktop
     "chat.nix"
     "reversing"
-    # "wine.nix"
   ];
 
+  ${namespace} = {
+    atuin = {
+      enable = true;
+      sync.enable = true;
+    };
+    yazi.enable = true;
+  };
   # ${namespace}.llm.cli-tools.enable = true;
 
   home.packages =

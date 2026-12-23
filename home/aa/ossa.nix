@@ -19,7 +19,6 @@ in
     "llm/utils.nix"
     "aws.nix"
     "ebooks.nix"
-    "atuin.nix"
     "remmina.nix"
     "fcitx5"
     "chat.nix"
@@ -63,7 +62,10 @@ in
   services.copyq.enable = true;
 
   ${namespace} = {
-
+    atuin = {
+      enable = true;
+      sync.enable = true;
+    };
     language-learning.enable = true;
     rclone.wiki.enable = true;
   };

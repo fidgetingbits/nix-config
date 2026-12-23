@@ -19,7 +19,6 @@
     "media.nix"
     "graphics.nix"
     "networking/protonvpn.nix"
-    "yazi.nix"
 
     # === Window Managers ===
     "desktop"
@@ -28,7 +27,6 @@
     "document.nix" # document editing
     "gui-utilities.nix" # core for any desktop
     "reversing"
-    "wine.nix"
   ];
 
   home.packages = [
@@ -96,6 +94,8 @@
   home.sessionVariables.MESA_LOG_FILE = "/dev/null";
 
   ${namespace} = {
+    yazi.enable = true;
+    wine.enable = true;
     llm.cli-tools.enable = true;
     dictation.enable = true;
   };

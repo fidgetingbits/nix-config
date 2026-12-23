@@ -19,9 +19,6 @@
     "media.nix"
 
     "graphics.nix"
-    "yazi.nix"
-
-    "atuin.nix"
 
     "remmina.nix"
 
@@ -29,8 +26,6 @@
     "work.nix"
 
     "reversing"
-
-    "wine.nix"
 
     "ghostty.nix"
 
@@ -66,6 +61,12 @@
 
   services.snixembed.enable = osConfig.hostSpec.voiceCoding;
   ${namespace} = {
+    atuin = {
+      enable = true;
+      sync.enable = true;
+    };
+    yazi.enable = true;
+    wine.enable = true;
     settings.work.enable = osConfig.hostSpec.isWork;
   };
 

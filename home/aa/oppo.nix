@@ -15,7 +15,6 @@
     "ghostty.nix"
     "media.nix"
     "networking/protonvpn.nix"
-    "atuin.nix"
 
     "desktop"
     "gnome-terminal.nix"
@@ -44,6 +43,12 @@
       power-button-action = lib.mkForce "suspend";
     };
   };
-  ${namespace}.language-learning.enable = true;
+  ${namespace} = {
+    atuin = {
+      enable = true;
+      sync.enable = true;
+    };
+    language-learning.enable = true;
+  };
   introdus.firefox.autoRestart = true;
 }

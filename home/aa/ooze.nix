@@ -2,6 +2,7 @@
   pkgs,
   lib,
   osConfig,
+  namespace,
   ...
 }:
 {
@@ -9,8 +10,14 @@
     "helper-scripts"
     "sops.nix"
     "gpg.nix"
-    "atuin.nix"
   ];
+
+  ${namespace} = {
+    atuin = {
+      enable = true;
+      sync.enable = true;
+    };
+  };
 
   home.packages =
     (lib.attrValues {
