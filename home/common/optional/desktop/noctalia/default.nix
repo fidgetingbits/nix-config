@@ -37,7 +37,7 @@ in
 
   home.packages = [
     pkgs.adwaita-icon-theme
-    pkgs.unstable.luciole
+    # pkgs.unstable.luciole
   ];
 
   # Testing why styling doesn't work
