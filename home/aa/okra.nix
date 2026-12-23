@@ -1,10 +1,7 @@
-{ lib, namespace, ... }:
+{ namespace, ... }:
 {
-  imports = map (f: lib.custom.relativeToRoot "home/common/optional/${f}") [
-    "desktop"
-  ];
-
   ${namespace} = {
+    desktop.enable = true;
     ghostty.enable = true;
     gnome-terminal.enable = true;
   };

@@ -6,11 +6,8 @@
   ...
 }:
 {
-  imports = map (f: lib.custom.relativeToRoot "home/common/optional/${f}") [
-    "sops.nix"
-  ];
-
   ${namespace} = {
+    sops.enable = true;
     helper-scripts.enable = true;
     gpg.enable = true;
     atuin = {

@@ -1,4 +1,4 @@
-# see home/[user]/common/optional/sops.nix for home/user level
+# see modules/home/sops.nix for home/user level
 {
   lib,
   inputs,

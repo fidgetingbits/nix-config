@@ -11,15 +11,9 @@ let
   inherit (lib.custom.microvm) mapHostMicrovms;
 in
 {
-  imports = map (f: lib.custom.relativeToRoot "home/common/optional/${f}") [
-    #"vscode"
-    "sops.nix"
-
-    # === Window Managers ===
-    "desktop/"
-  ];
-
   ${namespace} = {
+    sops.enable = true;
+    desktop.enable = true;
     development.enable = true;
     helper-scripts.enable = true;
     gpg.enable = true;

@@ -286,7 +286,7 @@ noctalia-nix:
 [group("noctalia")]
 noctalia-save:
     #!/usr/bin/env bash
-    SETTINGS=home/common/optional/desktop/noctalia/settings.nix
+    SETTINGS=modules/home/desktop/noctalia/settings.nix
     echo "{ $(just noctalia-json | json2nix)}" > "$SETTINGS"
 
 # Save current noctalia settings to host-specific settings file

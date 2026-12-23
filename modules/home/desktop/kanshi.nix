@@ -135,8 +135,10 @@ let
   };
 in
 {
-  services.kanshi = {
-    enable = true;
-    settings = if profiles != [ ] then map mkProfile profiles else [ defaultProfile ];
+  config = lib.mkIf config.${namespace}.desktop.enable {
+    services.kanshi = {
+      enable = true;
+      settings = if profiles != [ ] then map mkProfile profiles else [ defaultProfile ];
+    };
   };
 }

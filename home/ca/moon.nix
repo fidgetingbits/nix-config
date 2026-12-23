@@ -5,11 +5,8 @@
   ...
 }:
 {
-  imports = map (f: lib.custom.relativeToRoot "home/common/optional/${f}") [
-    "desktop/gnome"
-  ];
-
   ${namespace} = {
+    gnome.enable = true;
     gpg.enable = true;
     ghostty.enable = true;
     media.enable = true;

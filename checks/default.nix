@@ -58,7 +58,7 @@ in
       niri-config-check = {
         enable = true;
         name = "niri config validation";
-        entry = "${lib.getExe pkgs.niri} validate --config home/common/optional/desktop/niri/config.kdl";
+        entry = "${lib.getExe pkgs.niri} validate --config modules/home/desktop/niri/config.kdl";
         language = "script";
         pass_filenames = false;
         files = "\\.kdl$";

@@ -5,12 +5,6 @@
   ...
 }:
 {
-  imports = map (f: lib.custom.relativeToRoot "home/common/optional/${f}") [
-    "sops.nix"
-
-    "desktop"
-  ];
-
   home.packages = lib.attrValues {
     inherit (pkgs)
       openrgb-with-all-plugins # for controlling RGB devices
@@ -30,6 +24,8 @@
     };
   };
   ${namespace} = {
+    sops.enable = true;
+    desktop.enable = true;
     development.enable = true;
     helper-scripts.enable = true;
     gpg.enable = true;

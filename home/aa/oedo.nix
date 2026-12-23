@@ -8,14 +8,6 @@
   ...
 }:
 {
-  imports = map (f: lib.custom.relativeToRoot "home/common/optional/${f}") [
-    # "vscode"
-    "sops.nix"
-
-    # Tied to an enable probably
-    "desktop"
-  ];
-
   home.packages =
     (lib.attrValues {
       inherit (pkgs.introdus)
@@ -40,6 +32,8 @@
 
   services.snixembed.enable = osConfig.hostSpec.voiceCoding;
   ${namespace} = {
+    sops.enable = true;
+    desktop.enable = true;
     helper-scripts.enable = true;
     development.enable = true;
     gpg.enable = true;

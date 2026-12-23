@@ -9,13 +9,6 @@
   ...
 }:
 {
-  imports = map (f: lib.custom.relativeToRoot "home/common/optional/${f}") [
-    "sops.nix"
-
-    # === Window Managers ===
-    "desktop"
-  ];
-
   home.packages = [
     pkgs.introdus.easylkb
     (pkgs.long-rsync.overrideAttrs (_: {
@@ -81,6 +74,8 @@
   home.sessionVariables.MESA_LOG_FILE = "/dev/null";
 
   ${namespace} = {
+    sops.enable = true;
+    desktop.enable = true;
     development.enable = true;
     helper-scripts.enable = true;
     gpg.enable = true;

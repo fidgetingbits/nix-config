@@ -143,58 +143,67 @@ let
   };
 in
 {
-  home = {
-    packages =
-      lib.attrValues {
-        inherit (pkgs.unstable)
-          niri
-          xwayland-satellite # xwayland support
-          ;
-      }
-      ++ [
-        spawn-noctalia-settings
-        spawn-nvim-scratchpad
-        niri-fullscreen-window
-        niriCfg.applyWindowRulesPackage
-      ];
-    file =
-      let
-        hostPath = lib.custom.relativeToRoot "hosts/${osConfig.hostSpec.hostName}/niri";
-        baseConfig =
-          lib.flatten [
-            ./inputs.kdl
-            (lib.custom.scanPathForFileExtensions hostPath "kdl")
-            ./binds.kdl
-            ./rules.kdl
-            ./config.kdl
-            # (if osConfig.hostSpec.isMultiMonitor then ./multi-monitor-binds.kdl else ./single-monitor-binds.kdl)
-          ]
-          |> lib.concatMapStringsSep "\n" lib.readFile;
-        finalConfig =
-          (
-            [ baseConfig ]
-            ++ lib.optional (generatedPlacementKdl != "") generatedPlacementKdl
-            ++ lib.optional (niriCfg.extraConfig != "") niriCfg.extraConfig
-          )
-          |> lib.concatStringsSep "\n";
-        # Validates the Niri configuration
-        configFile = pkgs.writeText "niri-config.kdl" finalConfig;
-        checkNiriConfig = pkgs.runCommandLocal "niri-config" { buildInputs = [ pkgs.unstable.niri ]; } ''
-          mkdir -p build/animations//
-          cp ${configFile} build/config.kdl
-          cp -r ${./animations}/* build/animations/
+  imports = [ ./window-rules.nix ];
 
-          # Validate relative to the staged build tree
-          niri validate --config build/config.kdl
-          cp ${configFile} $out
-        '';
-      in
-      {
-        ".config/niri/config.kdl".source = checkNiriConfig;
-        ".config/niri/animations/" = {
-          source = ./animations;
-          recursive = true;
+  options.${namespace}.niri.enable = lib.mkEnableOption "niri config and helper scripts" // {
+    default = config.${namespace}.desktop.enable;
+    defaultText = lib.literalExpression "config.${namespace}.desktop.enable";
+  };
+
+  config = lib.mkIf niriCfg.enable {
+    home = {
+      packages =
+        lib.attrValues {
+          inherit (pkgs.unstable)
+            niri
+            xwayland-satellite # xwayland support
+            ;
+        }
+        ++ [
+          spawn-noctalia-settings
+          spawn-nvim-scratchpad
+          niri-fullscreen-window
+          niriCfg.applyWindowRulesPackage
+        ];
+      file =
+        let
+          hostPath = lib.custom.relativeToRoot "hosts/${osConfig.hostSpec.hostName}/niri";
+          baseConfig =
+            lib.flatten [
+              ./inputs.kdl
+              (lib.custom.scanPathForFileExtensions hostPath "kdl")
+              ./binds.kdl
+              ./rules.kdl
+              ./config.kdl
+              # (if osConfig.hostSpec.isMultiMonitor then ./multi-monitor-binds.kdl else ./single-monitor-binds.kdl)
+            ]
+            |> lib.concatMapStringsSep "\n" lib.readFile;
+          finalConfig =
+            (
+              [ baseConfig ]
+              ++ lib.optional (generatedPlacementKdl != "") generatedPlacementKdl
+              ++ lib.optional (niriCfg.extraConfig != "") niriCfg.extraConfig
+            )
+            |> lib.concatStringsSep "\n";
+          # Validates the Niri configuration
+          configFile = pkgs.writeText "niri-config.kdl" finalConfig;
+          checkNiriConfig = pkgs.runCommandLocal "niri-config" { buildInputs = [ pkgs.unstable.niri ]; } ''
+            mkdir -p build/animations//
+            cp ${configFile} build/config.kdl
+            cp -r ${./animations}/* build/animations/
+
+            # Validate relative to the staged build tree
+            niri validate --config build/config.kdl
+            cp ${configFile} $out
+          '';
+        in
+        {
+          ".config/niri/config.kdl".source = checkNiriConfig;
+          ".config/niri/animations/" = {
+            source = ./animations;
+            recursive = true;
+          };
         };
-      };
+    };
   };
 }
