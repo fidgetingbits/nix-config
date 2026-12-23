@@ -52,6 +52,8 @@ let
         # "/run/current-system/sw/bin/rsync --server ..."
         *"rsync --server"*)
           [ "$allow_mirror" = 1 ] || deny "$key"
+          SSH_ORIGINAL_COMMAND="rsync --server''${cmd#*rsync --server}"
+          export SSH_ORIGINAL_COMMAND
           # -absolute: mirror-backups sends absolute paths under mirrorPath
           # -wo: clients may only write
           exec rrsync -wo -absolute ${lib.escapeShellArg cfg.mirrorPath}
@@ -238,7 +240,10 @@ in
             "nofail"
           ];
         };
-        systemd.tmpfiles.rules = [ "d /mnt/btr-storage/@snapshots 0750 root btrbk -" ];
+        systemd.services.btrbk-backup-target = {
+          unitConfig.RequiresMountsFor = [ "/mnt/btr-storage" ];
+          serviceConfig.ExecStartPre = "+${pkgs.coreutils}/bin/install -d -m 0750 -o root -g btrbk /mnt/btr-storage/@snapshots";
+        };
         services.btrbk.instances.backup-target = {
           inherit (cfg.snapshots) onCalendar;
           settings = {
