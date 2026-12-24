@@ -27,6 +27,7 @@
     useWayland = true;
     useWindowManager = true;
     isAutoStyled = true;
+    theme = "catppuccin-latte";
     hdr = true;
     scaling = "2";
     wallpaper = "${inputs.nix-assets}/images/wallpapers/astronaut.webp";

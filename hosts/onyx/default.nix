@@ -22,6 +22,8 @@
 
   boot.supportedFilesystems = [ "ntfs" ];
 
+  stylix.polarity = "light";
+
   ${namespace} = {
     locale.enable = true;
     gnome.enable = true;
