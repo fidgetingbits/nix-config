@@ -7,12 +7,12 @@ so it can't be decrypted from nix-secrets, copied off the disk or out of a
 backup.
 
 Module: `modules/hosts/tpm-ssh-keys.nix`, enabled per host with
-`introdus.tpmSshKeys.enable = true;` (every host with a backup: oedo, onyx,
+`fidgetingbits.tpmSshKeys.enable = true;` (every host with a backup: oedo, onyx,
 ooze, oppo, ossa, moth, myth). A host with it off keeps using the sops key.
 
 ## How it works
 
-For each key (`introdus.tpmSshKeys.keys.<name>`, e.g. `backup`):
+For each key (`fidgetingbits.tpmSshKeys.keys.<name>`, e.g. `backup`):
 
 - `tpm-ssh-keygen-<name>.service` runs at boot and, if
   `<persist>/etc/ssh/tpm/<name>/key.tpm` doesn't exist yet, creates an RSA key
@@ -40,7 +40,7 @@ first boot of the full config, after `/persist` exists.
 Paths below use `/persist`; on hosts without impermanence (onyx) the keys
 are in `/etc/ssh/tpm` instead.
 
-1. Install as usual (docs/INSTALL.md) with `introdus.tpmSshKeys.enable = true;`
+1. Install as usual (docs/INSTALL.md) with `fidgetingbits.tpmSshKeys.enable = true;`
    in the host config. The sops `keys/ssh/borg` secret is still deployed at
    this point, so backups work as before.
 2. Check the key was created:
@@ -96,7 +96,7 @@ sudo ssh -o IdentityAgent=/run/ssh-tpm-agent-backup/agent.sock -o IdentitiesOnly
   -i /persist/etc/ssh/tpm/backup/key.pub borg@oath
 ```
 
-`introdus.services.backup.borgSshArgs` holds these options for scripts.
+`fidgetingbits.services.backup.borgSshArgs` holds these options for scripts.
 `mirror-oath-backups` on ooze forwards its agent to oath, so oath can rsync
 to moth with ooze's key without the key being copied there.
 
