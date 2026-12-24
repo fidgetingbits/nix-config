@@ -57,8 +57,12 @@ are in `/etc/ssh/tpm` instead.
    - moth/myth: automatic for each other (via `backup-server`). For any other
      host that borgs to them, add the key to `backup-target.clients` in
      `hosts/{moth,myth}/backup.nix`.
-   - oath (Synology, not managed here): append the key to the borg user's
-     `~/.ssh/authorized_keys` on oath by hand.
+   - oath (Synology, not managed here): after step 5's nix-secrets commit, run
+     `just oath-keys` (`--dry-run` first to see the block). It writes every
+     `keys/*/tpm/backup.pub` into a marked block of borg's `authorized_keys`,
+     each limited to `borg serve` on its own repo (ossa: any repo; ooze: no
+     limit, as `mirror-oath-backups` runs a script there). Lines outside the
+     block are kept, and the old file is saved as `authorized_keys.bak.<time>`.
 5. Commit in nix-secrets and run `just update-nix-secrets <host>` for the host
    and for moth/myth, then deploy the **servers first** and the host afterwards. The
    host stops deploying `/root/.ssh/id_borg` in the same switch; delete the
@@ -73,8 +77,9 @@ are in `/etc/ssh/tpm` instead.
   machine: the key keeps working, nothing to do.
 - Reinstall that wipes `/persist`, a new machine, a motherboard swap, or a
   TPM clear (some firmware updates and "reset security settings" do this):
-  the old key is gone for good. The keygen unit makes a new one on the next
-  boot; until you redo steps 3 to 5 above, backups fail with a
+  the old key is gone for good. If `key.tpm` is still there (a TPM clear),
+  delete it first as in "Rotating a key", since the keygen unit only makes a
+  key when none exists. Until you redo steps 3 to 5 above, backups fail with a
   publickey error. To go back to the sops key in the meantime, remove (or
   `git mv` away) nix-secrets `keys/<host>/tpm/backup.pub` and redeploy.
 
@@ -86,8 +91,8 @@ ssh <host> 'sudo rm /persist/etc/ssh/tpm/backup/key.tpm /persist/etc/ssh/tpm/bac
 just tpm-pubkeys <host>
 ```
 
-Then steps 4 and 5 above, and remove the old key from oath and any
-`backup-target.clients` entry.
+Then steps 4 and 5 above (`just oath-keys` replaces the old key on oath), and
+remove any `backup-target.clients` entry for the old key.
 
 ## Using a key by hand
 
@@ -103,5 +108,6 @@ to moth with ooze's key without the key being copied there.
 ## Retiring the sops key
 
 Once every TPM host has its `.pub` committed and deployed, `keys/ssh/borg` is
-only needed by ooze and oppo. Remove the TPM hosts' old public key from oath's
-`authorized_keys` and from `backup-target.clients` where it's listed.
+no longer needed: remove it from each host's sops file. Remove the hosts' old
+public keys from oath's `authorized_keys` (outside the `just oath-keys` block)
+and from `backup-target.clients` where they're listed.

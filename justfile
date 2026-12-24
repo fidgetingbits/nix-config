@@ -225,6 +225,14 @@ tpm-pubkeys HOST:
     git -C "$secrets" add "keys/{{ HOST }}/tpm"
     echo "Commit them in nix-secrets, then run just update-nix-secrets for this host and its backup servers"
 
+# NOTE: Each host may only run borg serve on its own repo; lines outside the
+# marked block are kept. See scripts/oath-keys.sh
+
+# Write TPM backup keys from nix-secrets to oath's authorized_keys (--dry-run to preview)
+[group("admin")]
+oath-keys *ARGS:
+    SECRETS_DIR=../nix-secrets scripts/oath-keys.sh {{ ARGS }}
+
 # NOTE: forces toplevel.drvPath, so every module and generated file is evaluated
 # but nothing is built. Hosts without their own lock (iso) use the local one.
 # Extra nix flags (eg: --override-input in CI) can be passed via $EVAL_ARGS.

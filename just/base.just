@@ -1,7 +1,9 @@
 # Shared recipes
 private_hosts := ""
 
+# Imported recipes don't count as the first recipe, so mark it explicitly
 [private]
+[default]
 default:
     @just --list
 
