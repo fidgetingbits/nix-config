@@ -365,6 +365,16 @@ in
                       type = lib.types.str;
                       description = "Path to monitor";
                     };
+                    advice = lib.mkOption {
+                      default = null;
+                      type = lib.types.nullOr lib.types.lines;
+                      example = "Run borg-compact to free space from pruned archives.";
+                      description = ''
+                        What to do when the limit is hit, added below monit's
+                        description in this filesystem's alert emails. Must not
+                        contain braces.
+                      '';
+                    };
                   };
                 }
               );
@@ -398,11 +408,32 @@ in
               let
                 inherit (cfg.usage.fileSystem) fileSystems;
               in
-              lib.concatMapStringsSep "\n" (name: ''
-                check fileSystem ${name} with path ${fileSystems.${name}.path}
-                  every ${cfg.usage.fileSystem.interval}
-                  if space usage > ${fileSystems.${name}.limit} then alert
-              '') (lib.attrNames fileSystems)
+              lib.concatMapStringsSep "\n" (
+                name:
+                let
+                  fs = fileSystems.${name};
+                  # Send this check's alerts with the advice appended, instead of
+                  # the global format (noalert stops the duplicate from set alert)
+                  adviceAlerts = lib.optionalString (fs.advice != null) (
+                    lib.concatMapStringsSep "\n" (to: ''
+                      noalert ${to}
+                      alert ${to} with mail-format {
+                        from: ${cfg.email.from}
+                        subject: [$HOST: monit]: $SERVICE - $EVENT on $DATE
+                        message: $DESCRIPTION
+
+                      ${fs.advice}
+                      }
+                    '') cfg.email.to
+                  );
+                in
+                ''
+                  check fileSystem ${name} with path ${fs.path}
+                    every ${cfg.usage.fileSystem.interval}
+                    ${adviceAlerts}
+                    if space usage > ${fs.limit} then alert
+                ''
+              ) (lib.attrNames fileSystems)
             );
 
             monitDriveTemperature = drive: ''
