@@ -7,7 +7,7 @@
   ...
 }:
 let
-  useWpaSupplicant = config.hostSpec.isRoaming && (!config.hostSpec.isRemote);
+  useWpaSupplicant = config.hostSpec.isRoaming;
 in
 {
   imports =
