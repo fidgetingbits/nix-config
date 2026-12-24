@@ -203,6 +203,28 @@ facter HOST:
         fi
     fi
 
+# NOTE: Modules start using a TPM key (and servers authorize it) once its .pub
+# is committed. See docs/tpm-ssh-keys.md
+# Copy the public halves of a host's TPM-held SSH keys into nix-secrets keys/HOST/tpm/
+[group("admin")]
+tpm-pubkeys HOST:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    secrets=../nix-secrets
+    dest=$secrets/keys/{{ HOST }}/tpm
+    mkdir -p "$dest"
+    keys=$(ssh {{ HOST }} "sudo sh -c 'for f in /persist/etc/ssh/tpm/*/key.pub /etc/ssh/tpm/*/key.pub; do [ -e \"\$f\" ] && echo \"\$(basename \$(dirname \$f)) \$(cat \$f)\"; done; true'")
+    if [ -z "$keys" ]; then
+        echo "No TPM keys on {{ HOST }} yet. Check: ssh {{ HOST }} systemctl status 'tpm-ssh-keygen-*'"
+        exit 1
+    fi
+    while read -r name key; do
+        echo "$key" >"$dest/$name.pub"
+        echo "{{ HOST }}: $name -> $dest/$name.pub"
+    done <<<"$keys"
+    git -C "$secrets" add "keys/{{ HOST }}/tpm"
+    echo "Commit them in nix-secrets, then run just update-nix-secrets for this host and its backup servers"
+
 # NOTE: forces toplevel.drvPath, so every module and generated file is evaluated
 # but nothing is built. Hosts without their own lock (iso) use the local one.
 # Extra nix flags (eg: --override-input in CI) can be passed via $EVAL_ARGS.

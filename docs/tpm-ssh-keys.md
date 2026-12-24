@@ -1,0 +1,107 @@
+# TPM-held SSH keys
+
+Machine keys that used to be private key files deployed from sops (for now
+the borg backup key, `keys/ssh/borg` -> `/root/.ssh/id_borg`) are created
+inside the host's TPM instead. The private half never exists outside the TPM,
+so it can't be decrypted from nix-secrets, copied off the disk or out of a
+backup.
+
+Module: `modules/hosts/tpm-ssh-keys.nix`, enabled per host with
+`introdus.tpmSshKeys.enable = true;` (every host with a backup: oedo, onyx,
+ooze, oppo, ossa, moth, myth). A host with it off keeps using the sops key.
+
+## How it works
+
+For each key (`introdus.tpmSshKeys.keys.<name>`, e.g. `backup`):
+
+- `tpm-ssh-keygen-<name>.service` runs at boot and, if
+  `<persist>/etc/ssh/tpm/<name>/key.tpm` doesn't exist yet, creates an RSA key
+  in the TPM (3072 bits, or 2048 on TPMs that only support that). It writes
+  `key.tpm` (a TPM-wrapped blob, useless on any other machine) and `key.pub`.
+- `ssh-tpm-agent-<name>.service` serves only that key on
+  `/run/ssh-tpm-agent-<name>/agent.sock`.
+- The key is only *used* once its public half is committed as
+  `keys/<host>/tpm/<name>.pub` in nix-secrets. Until then the host keeps using the old
+  sops key. That way the client switch and the server-side authorization
+  (moth/myth pick up their peer's key from that file) land in one commit.
+
+TPM keys can't be created offline the way sops keys are, so each new key needs
+one round trip: deploy, fetch the .pub, commit, deploy again.
+
+ssh-tpm-agent only supports RSA and ECDSA keys. RSA is used rather than the
+NIST curves. No consumer TPM does post-quantum signatures yet; revisit when
+TPM firmware or ssh-tpm-agent adds ML-DSA.
+
+## New host bring-up
+
+Nothing changes in the minimal/bootstrap install: the key is created on the
+first boot of the full config, after `/persist` exists.
+
+Paths below use `/persist`; on hosts without impermanence (onyx) the keys
+are in `/etc/ssh/tpm` instead.
+
+1. Install as usual (docs/INSTALL.md) with `introdus.tpmSshKeys.enable = true;`
+   in the host config. The sops `keys/ssh/borg` secret is still deployed at
+   this point, so backups work as before.
+2. Check the key was created:
+   ```sh
+   ssh <host> systemctl status tpm-ssh-keygen-backup ssh-tpm-agent-backup
+   ```
+   If the keygen unit was skipped, `/dev/tpmrm0` is missing: enable the TPM
+   (fTPM/PTT on AMD/Intel) in the firmware setup.
+3. Fetch the public key into the repo:
+   ```sh
+   just tpm-pubkeys <host>     # writes and git-adds ../nix-secrets/keys/<host>/tpm/backup.pub
+   ```
+4. Authorize the key on the servers the host backs up to:
+   - moth/myth: automatic for each other (via `backup-server`). For any other
+     host that borgs to them, add the key to `backup-target.clients` in
+     `hosts/{moth,myth}/backup.nix`.
+   - oath (Synology, not managed here): append the key to the borg user's
+     `~/.ssh/authorized_keys` on oath by hand.
+5. Commit in nix-secrets and run `just update-nix-secrets <host>` for the host
+   and for moth/myth, then deploy the **servers first** and the host afterwards. The
+   host stops deploying `/root/.ssh/id_borg` in the same switch; delete the
+   leftover file if it's not on tmpfs.
+6. Test: `sudo borg-backup-list` on the host.
+
+## Rebuilds and reinstalls
+
+- A normal rebuild or `nixos-rebuild switch` keeps the key: `key.tpm` lives in
+  `/persist`, and the TPM's storage hierarchy survives reboots and rebuilds.
+- Reinstall that keeps `/persist` (or restores it from backup) on the same
+  machine: the key keeps working, nothing to do.
+- Reinstall that wipes `/persist`, a new machine, a motherboard swap, or a
+  TPM clear (some firmware updates and "reset security settings" do this):
+  the old key is gone for good. The keygen unit makes a new one on the next
+  boot; until you redo steps 3 to 5 above, backups fail with a
+  publickey error. To go back to the sops key in the meantime, remove (or
+  `git mv` away) nix-secrets `keys/<host>/tpm/backup.pub` and redeploy.
+
+## Rotating a key
+
+```sh
+ssh <host> 'sudo rm /persist/etc/ssh/tpm/backup/key.tpm /persist/etc/ssh/tpm/backup/key.pub \
+  && sudo systemctl restart tpm-ssh-keygen-backup ssh-tpm-agent-backup'
+just tpm-pubkeys <host>
+```
+
+Then steps 4 and 5 above, and remove the old key from oath and any
+`backup-target.clients` entry.
+
+## Using a key by hand
+
+```sh
+sudo ssh -o IdentityAgent=/run/ssh-tpm-agent-backup/agent.sock -o IdentitiesOnly=yes \
+  -i /persist/etc/ssh/tpm/backup/key.pub borg@oath
+```
+
+`introdus.services.backup.borgSshArgs` holds these options for scripts.
+`mirror-oath-backups` on ooze forwards its agent to oath, so oath can rsync
+to moth with ooze's key without the key being copied there.
+
+## Retiring the sops key
+
+Once every TPM host has its `.pub` committed and deployed, `keys/ssh/borg` is
+only needed by ooze and oppo. Remove the TPM hosts' old public key from oath's
+`authorized_keys` and from `backup-target.clients` where it's listed.
