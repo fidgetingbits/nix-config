@@ -1,12 +1,11 @@
 # Asus Zenbook Flip S13 UX371E
 {
   lib,
-  pkgs,
   config,
   namespace,
   ...
 }:
-rec {
+{
   imports = lib.flatten [
     #inputs.nixos-hardware.nixosModules.asus-zenbook-ux371
     (lib.custom.scanPaths ./.) # Load all extra host-specific *.nix files
@@ -21,22 +20,8 @@ rec {
   #console.font = lib.mkDefault "${pkgs.terminus_font}/share/consolefonts/ter-v32n.psf.gz";
   console.earlySetup = lib.mkDefault true;
 
-  # Setup keyfile
-  boot.initrd.secrets = {
-    "/crypto_keyfile.bin" = null;
-  };
-
-  # Enable swap on luks
   boot.supportedFilesystems = [ "ntfs" ];
 
-  environment.systemPackages = lib.attrValues {
-    inherit (pkgs)
-      # gnupg - see yubikey.nix
-      paperkey # printed gpg key backup utility
-      pinentry-curses # for gpg-agent
-      pinentry-gnome3 # for gpg-agent
-      ;
-  };
   ${namespace} = {
     tpmSshKeys.enable = true;
     # services.syncthing.enable = true;
@@ -44,18 +29,13 @@ rec {
     locale.enable = true;
     gnome.enable = true;
     icons.enable = true;
-    podman.enable = true;
-    wireshark.enable = true;
     resolved.enable = true;
-    startpage.enable = true;
-    distributed-builds.enable = true;
     fonts.enable = true;
     logind.enable = true;
+    services.nginx.enable = false; # On by default, but nothing here needs it
     services.backup = {
       enable = true;
       borgBackupStartTime = "*-*-* 09:00:00";
-      # This is only relevant while I'm not using btrfs subvolume backup
-      borgExcludes = [ "${config.hostSpec.home}/movies" ];
     };
   };
 
@@ -77,11 +57,6 @@ rec {
     echo never > /sys/kernel/mm/transparent_hugepage/defrag
     echo 0 > /sys/kernel/mm/transparent_hugepage/khugepaged/defrag
   '';
-
-  #  virtualisation.appvm = {
-  #    enable = true;
-  #    user = config.hostSpec.primaryUsername;
-  #  };
 
   # Bluetooth
   services.blueman.enable = true;

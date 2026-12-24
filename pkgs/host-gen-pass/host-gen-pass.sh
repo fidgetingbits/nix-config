@@ -176,9 +176,10 @@ function gen_atuin {
 function gen_user_pass {
     echo "$(gum style --bold IMPORTANT:) Don't bother generating if this user already has a password"
     local pass user
-    pass=$(mkpasswd -m bcrypt -R 12 -s)
     user=$(gum input --placeholder "$(id -u -n)" --prompt "User to generate password hash: ")
-    sops_set '["passwords"]["'"$user"'"] "'"$(cat "$key_path")"'"'
+    pass=$(mkpasswd -m bcrypt -R 12)
+    # User passwords are read from shared.yaml, see hosts/common/core/sops.nix
+    sops_set '["passwords"]["'"$user"'"] "'"$pass"'"' "${NIX_SECRETS_DIR}/sops/shared.yaml"
 }
 
 function choose {
