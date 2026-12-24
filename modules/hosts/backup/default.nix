@@ -20,6 +20,10 @@ let
   useTpmKey = tpmCfg.enable && lib.custom.tpmPublicKey config.networking.hostName "backup" != null;
   hasImpermanence = config.introdus.impermanence.enable;
 
+  directPeer = lib.findFirst (
+    peer: cfg.borgServer == "${peer.host.name}.${config.hostSpec.domain}"
+  ) null config.${namespace}.wireguard.directPeers;
+
   hostName = config.networking.hostName;
   homeBase = "/home";
   homeDirectory = config.hostSpec.home;
@@ -738,6 +742,19 @@ in
           borgTldrPackage
         ]
         ++ lib.optional hasImpermanence borg-backup-btrfs-subvolume;
+
+        # Use the direct WireGuard link to the server if there is one. This also covers
+        # mirror-backups. Redirecting ssh keeps the server's name, so the repo location and the
+        # known_hosts entry stay the same. Backups fail while the link is down, rather than
+        # falling back to the public address.
+        programs.ssh.extraConfig = lib.mkIf (directPeer != null) ''
+          Match originalhost ${cfg.borgServer} user ${cfg.borgUser}
+            HostName ${directPeer.host.ip}
+            HostKeyAlias ${
+              if cfg.borgPort == 22 then cfg.borgServer else "[${cfg.borgServer}]:${toString cfg.borgPort}"
+            }
+        '';
+
         # This is needed to link the custom borg-backup tldr page above
         environment.pathsToLink = [ "/share/tldr" ];
         sops.secrets = lib.mkIf (cfg.borgSshAgent == null) {
