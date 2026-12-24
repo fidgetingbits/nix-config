@@ -289,12 +289,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Allows most third-party vscode extensions
-    nix-vscode-extensions = {
-      url = "github:nix-community/nix-vscode-extensions";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     # Ad-blocking host list
     adblock-hosts = {
       url = "github:StevenBlack/hosts";

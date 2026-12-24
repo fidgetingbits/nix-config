@@ -65,16 +65,6 @@ update-nix-secrets HOST=`hostname`:
     @(cd ../nix-secrets 2>/dev/null && git fetch && git rebase > /dev/null || echo "Push your nix-secrets changes") || true
     @just update {{ HOST }} nix-secrets
 
-# Rebuild vscode extensions that update regularly
-[group("building")]
-rebuild-extensions:
-    scripts/build-vscode-extensions.sh || true
-
-# Install vscode extensions, but don't rebuild
-[group("building")]
-rebuild-extensions-lite:
-    scripts/build-vscode-extensions.sh lite || true
-
 # Build an iso image for installing new systems and create a symlink for qemu usage
 [group("building")]
 iso HOST=`hostname`:
