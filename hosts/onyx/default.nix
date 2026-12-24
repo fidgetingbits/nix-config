@@ -25,6 +25,7 @@
   stylix.polarity = "light";
 
   ${namespace} = {
+    plymouth-shards.enable = true;
     luks-keyring-unlock.enable = true;
     locale.enable = true;
     gnome.enable = true;
