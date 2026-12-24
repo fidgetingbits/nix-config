@@ -79,7 +79,9 @@ lib.mkIf (cfg.enable && cfg.role == "client") {
               ''
                 echo "preShutdown"
                 # ${lib.concatMapStrings (ip: "ip route del ${ip} dev ${cfg.interface} metric 200") cfg.allowedIPs}
-                ip route del ${cfg.subnet.cidr} dev ${cfg.interface} metric 200
+                # The route is missing if the start failed half way. Carry on, or the interface
+                # is left behind and every later start fails with "File exists".
+                ip route del ${cfg.subnet.cidr} dev ${cfg.interface} metric 200 || true
               '';
           };
         };
