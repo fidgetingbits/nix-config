@@ -35,6 +35,8 @@ declare -a sshArgs=(
     "-o" "VisualHostKey=no"
     "-o" "LogLevel=ERROR"
     "-o" "StrictHostKeyChecking=no"
+    # known_hosts is a bind mounted file with impermanence, so ssh can't replace it
+    "-o" "UpdateHostKeys=no"
     "-o" "port=${SSH_PORT:-22}")
 
 function runSshI {

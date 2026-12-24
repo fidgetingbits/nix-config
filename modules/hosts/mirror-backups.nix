@@ -36,13 +36,16 @@ let
           # --chmod ensures the files are group-accessible on host B, even if
           # they aren't normally on host A. This is needed because we use a
           # different user to copy the files from host A to B.
-          if ssh -l ${cfg.user} -i ${sshKeyPath} -p ${port} -oIdentitiesOnly=yes ${cfg.server} \
+          #
+          # known_hosts is a bind mounted file with impermanence, so ssh can't replace it.
+          # Its error would land in the log and make a good run count as "result unknown".
+          if ssh -l ${cfg.user} -i ${sshKeyPath} -p ${port} -oIdentitiesOnly=yes -oUpdateHostKeys=no ${cfg.server} \
             "mkdir -p \"$destination\" 2>/dev/null|| true" && \
             rsync -aHS \
               --stats \
               --delete \
               --chmod=Dg+srwx,Fg+rw,o-rwx \
-              -e "ssh -l ${cfg.user} -i ${sshKeyPath} -p ${port} -oIdentitiesOnly=yes" \
+              -e "ssh -l ${cfg.user} -i ${sshKeyPath} -p ${port} -oIdentitiesOnly=yes -oUpdateHostKeys=no" \
               ${cfg.folders.source.base}/"$subfolder/" \
               ${cfg.server}:"$destination" >> "$log" 2>&1; then
 
