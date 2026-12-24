@@ -12,7 +12,6 @@
     lib.mkEnableOption "the graphical desktop (also turns on niri and gnome by default)";
 
   config = lib.mkIf config.${namespace}.desktop.enable {
-    # NOTE: thunar comes from host level atm
     home.packages = lib.attrValues {
       inherit (pkgs)
         wl-clipboard
