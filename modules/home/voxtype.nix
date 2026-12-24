@@ -145,6 +145,7 @@ in
               "I.O" = "io";
               "rows in past" = "rosenpass";
               "Rosen has" = "rosenpass";
+              "sim link" = "symlink";
             };
 
           };
