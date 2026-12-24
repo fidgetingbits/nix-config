@@ -2,10 +2,13 @@
 {
   inputs,
   lib,
-  # config,
+  config,
   namespace,
   ...
 }:
+let
+  inherit (config.hostSpec) domain hostName persistFolder;
+in
 {
   imports = lib.flatten [
     inputs.adblock-hosts.nixosModule
@@ -17,7 +20,24 @@
     resolved.enable = true;
     fonts.enable = true;
     logind.enable = true;
+    # Created here rather than by services.backup, which stays off until the key is fetched
+    tpmSshKeys = {
+      enable = true;
+      keys.backup = { };
+    };
     services = {
+      # moon only gets a TPM key and no sops one, so there's nothing to back up with until its
+      # public key is in nix-secrets. moth picks it up from there, see docs/tpm-ssh-keys.md.
+      backup = {
+        enable = lib.custom.tpmPublicKey hostName "backup" != null;
+        borgBackupStartTime = "*-*-* 04:30:00";
+        borgServer = "moth.${domain}";
+        borgRemotePath = "/run/current-system/sw/bin/borg";
+        borgBackupPath = "/mnt/storage/backup/aa";
+        borgNotifyTo = config.hostSpec.email.${hostName}.backups;
+        # Not encrypted, so it isn't the default /dev/mapper device
+        borgBtrfsVolume = config.fileSystems.${persistFolder}.device;
+      };
       blocky.enable = true;
       unifi.enable = true;
       xrdp.enable = true;
@@ -48,17 +68,6 @@
   services.logind = {
     settings.Login.HandlePowerKey = lib.mkForce "reboot";
   };
-
-  # FIXME: need to setup restricted authorizedKey on moth still
-  # services.backup = {
-  #   enable = true;
-  #   borgBackupStartTime = "*-*-* 04:30:00";
-  #   borgUser = "aa";
-  #   borgServer = "moth.${config.hostSpec.domain}";
-  #   borgRemotePath = "/run/current-system/sw/bin/borg";
-  #   borgBackupPath = "/mnt/storage/backup/aa";
-  #   borgNotifyTo = config.hostSpec.email.${config.hostSpec.hostName}.backups;
-  # };
 
   sops = {
     secrets = {

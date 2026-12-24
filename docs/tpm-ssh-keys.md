@@ -8,7 +8,7 @@ backup.
 
 Module: `modules/hosts/tpm-ssh-keys.nix`, enabled per host with
 `fidgetingbits.tpmSshKeys.enable = true;` (every host with a backup: oedo, onyx,
-ooze, oppo, ossa, moth, myth). A host with it off keeps using the sops key.
+ooze, oppo, ossa, moon, moth, myth). A host with it off keeps using the sops key.
 
 ## How it works
 
