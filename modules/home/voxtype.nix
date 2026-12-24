@@ -146,6 +146,7 @@ in
               "rows in past" = "rosenpass";
               "Rosen has" = "rosenpass";
               "sim link" = "symlink";
+              "butterfs" = "btrfs";
             };
 
           };
