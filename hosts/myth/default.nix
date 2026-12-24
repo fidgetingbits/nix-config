@@ -6,6 +6,10 @@
   namespace,
   ...
 }:
+let
+  inherit (config.hostSpec) domain networking;
+  inherit (networking.subnets.o-lan) wg-subnet;
+in
 {
   imports = lib.flatten [
     (lib.custom.scanPaths ./.) # Load all extra host-specific *.nix files
@@ -52,14 +56,21 @@
     powerDownTimeOut = 60 * 30; # 30m. UPS reports ~45min
   };
 
-  # Admin access over the VPN only; backups and mirroring stay on the direct path
   ${namespace} = {
     tpmSshKeys.enable = true;
     resolved.enable = true;
     logind.enable = true;
+    # Admin access goes through ooze. moth is a direct peer, so traffic between the two
+    # doesn't. We connect to moth, so nothing needs to be forwarded to myth.
     wireguard = {
       enable = true;
       role = "client";
+      directPeers = [
+        {
+          host = wg-subnet.hosts.moth;
+          endpoint = "moth.${domain}";
+        }
+      ];
     };
     services.monit = {
       enable = true;
