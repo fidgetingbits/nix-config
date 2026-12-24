@@ -32,6 +32,8 @@ let
     |> lib.reverseList
     |> map renderPlacementRule
     |> lib.concatStringsSep "\n";
+  startupKdl =
+    niriCfg.startupCommands |> lib.concatMapStringsSep "\n" (c: "spawn-sh-at-startup ${kdlString c}");
   spawn-noctalia-settings = pkgs.writeShellApplication {
     name = "spawn-noctalia-settings";
     runtimeInputs = lib.attrValues {
@@ -145,9 +147,19 @@ in
 {
   imports = [ ./window-rules.nix ];
 
-  options.${namespace}.niri.enable = lib.mkEnableOption "niri config and helper scripts" // {
-    default = config.${namespace}.desktop.enable;
-    defaultText = lib.literalExpression "config.${namespace}.desktop.enable";
+  options.${namespace}.niri = {
+    enable = lib.mkEnableOption "niri config and helper scripts" // {
+      default = config.${namespace}.desktop.enable;
+      defaultText = lib.literalExpression "config.${namespace}.desktop.enable";
+    };
+    startupCommands = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [
+        "QT_QPA_PLATFORM=xgb anki"
+        "spawn-nvim-scratchpad"
+      ];
+      description = "Shell commands this user's niri session runs at startup, on top of the shared ones in config.kdl.";
+    };
   };
 
   config = lib.mkIf niriCfg.enable {
@@ -181,6 +193,7 @@ in
           finalConfig =
             (
               [ baseConfig ]
+              ++ lib.optional (startupKdl != "") startupKdl
               ++ lib.optional (generatedPlacementKdl != "") generatedPlacementKdl
               ++ lib.optional (niriCfg.extraConfig != "") niriCfg.extraConfig
             )
