@@ -136,6 +136,8 @@ in
           wantedBy = [ "multi-user.target" ];
           after = [ "local-fs.target" ];
           unitConfig.ConditionPathExists = "/dev/tpmrm0";
+          # ssh-tpm-keygen panics without $HOME, even with -f
+          environment.HOME = key.dir;
           serviceConfig = {
             Type = "oneshot";
             RemainAfterExit = true;
@@ -148,6 +150,7 @@ in
           requires = [ "tpm-ssh-keygen-${name}.service" ];
           after = [ "tpm-ssh-keygen-${name}.service" ];
           unitConfig.ConditionPathExists = "/dev/tpmrm0";
+          environment.HOME = key.dir;
           serviceConfig = {
             ExecStart = "${pkg}/bin/ssh-tpm-agent -l ${key.socket} --key-dir ${key.dir}";
             User = key.user;
