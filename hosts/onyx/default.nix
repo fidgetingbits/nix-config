@@ -25,6 +25,7 @@
   stylix.polarity = "light";
 
   ${namespace} = {
+    luks-keyring-unlock.enable = true;
     locale.enable = true;
     gnome.enable = true;
     icons.enable = true;
