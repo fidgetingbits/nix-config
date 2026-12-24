@@ -27,6 +27,7 @@
   boot.supportedFilesystems = [ "ntfs" ];
 
   ${namespace} = {
+    tpmSshKeys.enable = true;
     # services.syncthing.enable = true;
     # libvirt.enable = true;
     # binaryninja.enable = true;

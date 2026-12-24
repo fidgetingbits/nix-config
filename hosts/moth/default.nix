@@ -58,6 +58,7 @@ in
   };
 
   ${namespace} = {
+    tpmSshKeys.enable = true;
     resolved.enable = true;
     logind.enable = true;
     # Admin access over the VPN only; backups and mirroring stay on the direct path

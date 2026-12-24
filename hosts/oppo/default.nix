@@ -111,6 +111,7 @@ in
   };
 
   ${namespace} = {
+    tpmSshKeys.enable = true;
     # libvirt.enable = true;
     keyd.enable = true;
     locale.enable = true;
