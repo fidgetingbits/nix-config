@@ -28,6 +28,14 @@ in
       wg-subnet.cidr
     ];
 
+    # For backups, see services.backup
+    directPeers = [
+      {
+        host = wg-subnet.hosts.moth;
+        endpoint = "moth.${domain}";
+      }
+    ];
+
     subnet = wg-subnet;
     dns = {
       enable = true;
