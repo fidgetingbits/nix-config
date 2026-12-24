@@ -6,12 +6,14 @@
   ...
 }:
 {
+  options.${namespace}.services.atticd.enable = lib.mkEnableOption "the attic nix cache";
+
   config =
     let
       sopsFolder = (lib.toString inputs.nix-secrets) + "/sops";
       atticPort = config.hostSpec.networking.ports.tcp.atticd;
     in
-    {
+    lib.mkIf config.${namespace}.services.atticd.enable {
       ${namespace} = {
         services.nginx.enable = true;
         services.nginxProxy.services = [

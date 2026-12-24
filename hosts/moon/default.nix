@@ -10,13 +10,6 @@
   imports = lib.flatten [
     inputs.adblock-hosts.nixosModule
     (lib.custom.scanPaths ./.) # Load all extra host-specific *.nix files
-
-    (map (f: lib.custom.relativeToRoot "hosts/common/optional/${f}") [
-      # Services
-      "services/blocky.nix" # Ad Blocking DNS
-      "services/unifi.nix" # Unifi Controller
-      "services/xrdp.nix" # Remote Desktop
-    ])
   ];
 
   ${namespace} = {
@@ -24,6 +17,11 @@
     resolved.enable = true;
     fonts.enable = true;
     logind.enable = true;
+    services = {
+      blocky.enable = true;
+      unifi.enable = true;
+      xrdp.enable = true;
+    };
   };
 
   # Turn off nginx reverse proxy

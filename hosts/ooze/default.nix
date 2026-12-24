@@ -20,26 +20,7 @@ let
   };
 in
 {
-  imports =
-    lib.flatten [
-      (lib.custom.scanPaths ./.) # Auto-load all extra host-specific *.nix files
-    ]
-    ++ (map (f: lib.custom.relativeToRoot "hosts/common/optional/${f}") [
-      "services/anki-sync-server.nix"
-      "services/atticd.nix" # Nix cache
-      "services/atuin.nix"
-      "services/calibre-web.nix" # ebook management
-      "services/commafeed.nix" # rss reader
-      "services/hister.nix" # local document search
-      "services/librechat.nix" # llm webui
-      "services/mattermost" # chat notifications
-      # "services/nitter.nix" # ad-less twitter front-end
-      "services/paperless.nix" # document management
-      "services/postfix-proton-relay.nix"
-      "services/searx.nix" # Meta-search
-      "services/unifi.nix" # Unifi Controller
-      "services/webdav.nix" # for grapheneos seedvault backups
-    ]);
+  imports = lib.custom.scanPaths ./.; # Auto-load all extra host-specific *.nix files
 
   nixpkgs.config.nvidia.acceptLicense = true;
 
@@ -47,6 +28,19 @@ in
   ${namespace} = {
     keyd.enable = true;
     remote-builder.enable = true;
+    services.anki-sync-server.enable = true;
+    services.atticd.enable = true;
+    services.atuin.enable = true;
+    services.calibre-web.enable = true;
+    services.commafeed.enable = true;
+    services.hister.enable = true;
+    services.librechat.enable = true;
+    services.mattermost.enable = true;
+    # services.nitter.enable = true; # FIXME: Crashes on start, see module
+    services.paperless.enable = true;
+    services.postfix-proton-relay.enable = true;
+    services.unifi.enable = true;
+    services.webdav.enable = true;
     services.backup = {
       enable = true;
       borgBackupStartTime = "*-*-* 05:00:00"; # Daily at 5am

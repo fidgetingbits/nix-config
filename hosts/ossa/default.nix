@@ -11,8 +11,6 @@
   imports = lib.flatten [
     inputs.nixos-hardware.nixosModules.framework-16-amd-ai-300-series
     (lib.custom.scanPaths ./.) # Load all extra host-specific *.nix files
-
-    # "hosts/common/optional/services/syncthing.nix"
   ];
 
   # FIXME: Does this need to be name spaced?
@@ -29,6 +27,7 @@
   boot.supportedFilesystems = [ "ntfs" ];
 
   ${namespace} = {
+    # services.syncthing.enable = true;
     # libvirt.enable = true;
     # binaryninja.enable = true;
     # cynthion.enable = true; # FIXME: Temporary to work around build error on update

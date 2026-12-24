@@ -10,7 +10,6 @@ rec {
   imports = lib.flatten [
     #inputs.nixos-hardware.nixosModules.asus-zenbook-ux371
     (lib.custom.scanPaths ./.) # Load all extra host-specific *.nix files
-    # "hosts/common/optional/services/syncthing.nix"
   ];
 
   wifi = {
@@ -39,6 +38,7 @@ rec {
       ;
   };
   ${namespace} = {
+    # services.syncthing.enable = true;
     keyd.enable = true;
     locale.enable = true;
     gnome.enable = true;

@@ -13,6 +13,7 @@ let
   sopsFolder = (lib.toString inputs.nix-secrets) + "/sops";
 in
 {
+  options.${namespace}.services.anki-sync-server.enable = lib.mkEnableOption "the Anki sync server";
   options.services.anki-sync-server = {
     useProxy = mkOption {
       type = types.bool;
@@ -20,7 +21,7 @@ in
       description = "Expose service through nginx reverse proxy, with acme certs";
     };
   };
-  config = {
+  config = lib.mkIf config.${namespace}.services.anki-sync-server.enable {
 
     sops.secrets = {
       "passwords/anki" = {

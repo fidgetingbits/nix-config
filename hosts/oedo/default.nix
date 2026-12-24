@@ -13,15 +13,11 @@
 {
   imports = lib.flatten [
     (lib.custom.scanPaths ./.) # Load all extra host-specific *.nix files
-
-    (map (f: lib.custom.relativeToRoot "hosts/common/optional/${f}") [
-      # Services
-      "services/syncthing.nix"
-      "services/gns3.nix"
-    ])
   ];
 
   ${namespace} = {
+    gns3.enable = true;
+    services.syncthing.enable = true;
     # libvirt.enable = true;
     # binaryninja.enable = true;
     # cynthion.enable = true;

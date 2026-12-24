@@ -11,6 +11,7 @@ let
   cfg = config.services.unifi;
 in
 {
+  options.${namespace}.services.unifi.enable = lib.mkEnableOption "the UniFi controller";
   options.services.unifi = {
     useProxy = mkOption {
       type = types.bool;
@@ -18,7 +19,7 @@ in
       description = "Expose service through nginx reverse proxy, with acme certs";
     };
   };
-  config = {
+  config = lib.mkIf config.${namespace}.services.unifi.enable {
     services.unifi = {
       enable = true;
       openFirewall = false; # Set to true if useProxy is false AND you won't managed remotely via ssh
