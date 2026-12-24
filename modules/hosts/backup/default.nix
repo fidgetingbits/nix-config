@@ -13,6 +13,11 @@
 }:
 let
   cfg = config.${namespace}.services.backup;
+  tpmCfg = config.${namespace}.tpmSshKeys;
+  # Use the TPM-held key once its public half has been fetched into the repo
+  # (`just tpm-pubkeys <host>`), so the switch lands together with the commit
+  # that authorizes it on the servers.
+  useTpmKey = tpmCfg.enable && lib.custom.tpmPublicKey config.networking.hostName "backup" != null;
   hasImpermanence = config.introdus.impermanence.enable;
 
   hostName = config.networking.hostName;
@@ -109,8 +114,23 @@ in
     };
     borgSshKey = lib.mkOption {
       type = lib.types.str;
-      default = "${rootHome}/.ssh/id_borg";
-      description = "The ssh key to use for borg";
+      default = if useTpmKey then tpmCfg.keys.backup.publicKey else "${rootHome}/.ssh/id_borg";
+      defaultText = lib.literalExpression "the TPM backup key's .pub once fetched, else /root/.ssh/id_borg";
+      description = "The ssh key to use for borg and backup mirroring";
+    };
+    borgSshAgent = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = if useTpmKey then tpmCfg.keys.backup.socket else null;
+      defaultText = lib.literalExpression "the TPM backup key's agent socket once its .pub is fetched, else null";
+      description = "ssh-agent socket holding borgSshKey. null means borgSshKey is a private key file.";
+    };
+    borgSshArgs = lib.mkOption {
+      type = lib.types.str;
+      readOnly = true;
+      default =
+        "-i ${cfg.borgSshKey} -oIdentitiesOnly=yes"
+        + lib.optionalString (cfg.borgSshAgent != null) " -oIdentityAgent=${cfg.borgSshAgent}";
+      description = "ssh options selecting the backup key, for scripts that ssh to backup servers";
     };
     borgNotifyFrom = lib.mkOption {
       type = lib.types.str;
@@ -228,6 +248,9 @@ in
           BORG_REMOTE="''${BORG_SERVER}:''${BORG_REMOTE_REPO}"
           export BORG_REMOTE # shutup shellcheck
           BORG_SSH_KEY="''${BORG_SSH_KEY:-${cfg.borgSshKey}}"
+          BORG_SSH_AGENT="''${BORG_SSH_AGENT:-${
+            lib.optionalString (cfg.borgSshAgent != null) cfg.borgSshAgent
+          }}"
           BORG_REMOTE_PATH="''${BORG_REMOTE_PATH:-${cfg.borgRemotePath}}"
           BORG_BACKUP_NAME="''${BORG_BACKUP_NAME:-${cfg.borgBackupName}}"
           BORG_BACKUP_PATHS="''${BORG_BACKUP_PATHS:-${lib.concatStringsSep " " cfg.borgBackupPaths}}"
@@ -248,7 +271,7 @@ in
             exit 1
           fi
 
-          export BORG_RSH="ssh -i $BORG_SSH_KEY -l$BORG_USER -oport=$BORG_PORT -oUpdateHostKeys=no"
+          export BORG_RSH="ssh -i $BORG_SSH_KEY -oIdentitiesOnly=yes ''${BORG_SSH_AGENT:+-oIdentityAgent=$BORG_SSH_AGENT} -l$BORG_USER -oport=$BORG_PORT -oUpdateHostKeys=no"
           export BORG_EXPIRY="--keep-daily=${toString cfg.borgBackupExpiryDaily} \
             --keep-weekly=${toString cfg.borgBackupExpiryWeekly} \
             --keep-monthly=${toString cfg.borgBackupExpiryMonthly} \
@@ -631,6 +654,7 @@ in
           BORG_REMOTE_REPO     ${cfg.borgBackupPath}/${config.networking.hostName}
           BORG_REMOTE_PATH     ${cfg.borgRemotePath}
           BORG_SSH_KEY         ${cfg.borgSshKey}
+          BORG_SSH_AGENT       ${lib.optionalString (cfg.borgSshAgent != null) cfg.borgSshAgent}
           BORG_CACHE_DIR       ${cfg.borgCacheDir}
           BORG_LOG_PATH        ${cfg.borgBackupLogPath}
           BORG_MOUNT_PATH      ${cfg.borgMountDir}
@@ -716,13 +740,17 @@ in
         ++ lib.optional hasImpermanence borg-backup-btrfs-subvolume;
         # This is needed to link the custom borg-backup tldr page above
         environment.pathsToLink = [ "/share/tldr" ];
-        sops.secrets = {
+        sops.secrets = lib.mkIf (cfg.borgSshAgent == null) {
           "keys/ssh/borg" = {
             owner = "root";
             group = "root";
             path = "${rootHome}/.ssh/id_borg";
           };
         };
+
+        # Create the key in the TPM on hosts that have one. It's only used once
+        # its .pub is in the repo, see useTpmKey above.
+        ${namespace}.tpmSshKeys.keys.backup = lib.mkIf tpmCfg.enable { };
 
         # Other modules need access to files, so add overlay
 

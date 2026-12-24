@@ -7,7 +7,8 @@
 }:
 let
   cfg = config.${namespace}.services.mirror-backups;
-  sshKeyPath = "/root/.ssh/id_borg";
+  # Same key as borg backups (a TPM agent key or /root/.ssh/id_borg)
+  inherit (config.${namespace}.services.backup) borgSshArgs;
   port = toString config.hostSpec.networking.ports.tcp.ssh;
   mirror-backups = pkgs.writeShellApplication rec {
     name = "mirror-backups";
@@ -39,13 +40,13 @@ let
           #
           # known_hosts is a bind mounted file with impermanence, so ssh can't replace it.
           # Its error would land in the log and make a good run count as "result unknown".
-          if ssh -l ${cfg.user} -i ${sshKeyPath} -p ${port} -oIdentitiesOnly=yes -oUpdateHostKeys=no ${cfg.server} \
+          if ssh -l ${cfg.user} ${borgSshArgs} -p ${port} -oUpdateHostKeys=no ${cfg.server} \
             "mkdir -p \"$destination\" 2>/dev/null|| true" && \
             rsync -aHS \
               --stats \
               --delete \
               --chmod=Dg+srwx,Fg+rw,o-rwx \
-              -e "ssh -l ${cfg.user} -i ${sshKeyPath} -p ${port} -oIdentitiesOnly=yes -oUpdateHostKeys=no" \
+              -e "ssh -l ${cfg.user} ${borgSshArgs} -p ${port} -oUpdateHostKeys=no" \
               ${cfg.folders.source.base}/"$subfolder/" \
               ${cfg.server}:"$destination" >> "$log" 2>&1; then
 
@@ -252,12 +253,12 @@ in
       };
     };
 
-    # same borg key used for local backups can be used to mirror other backups
-    # to the same backup server
-    sops.secrets."keys/ssh/borg" = {
-      owner = "root";
-      mode = "0400";
-      path = sshKeyPath;
-    };
+    # Uses the backup module's key, see borgSshArgs above
+    assertions = [
+      {
+        assertion = config.${namespace}.services.backup.enable;
+        message = "mirror-backups uses the backup module's SSH key, so services.backup must be enabled";
+      }
+    ];
   };
 }

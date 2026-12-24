@@ -66,6 +66,7 @@ let
       exit "$status"
     '';
   };
+  peerTpmKey = lib.custom.tpmPublicKey cfg.peer "backup";
 in
 {
   options.${namespace}.services.backup-server = {
@@ -189,7 +190,14 @@ in
         enable = true;
         # Peers back up into <storage>/backup/<owner>/<host>, see backup below
         repoDir = "${storage}/backup/${cfg.owner}";
-        clients = lib.concatMap backupKeyClients cfg.users;
+        clients =
+          lib.concatMap backupKeyClients cfg.users
+          # The peer's TPM backup key, once fetched (see docs/tpm-ssh-keys.md)
+          ++ lib.optional (peerTpmKey != null) {
+            name = "${cfg.peer}-tpm";
+            host = cfg.peer;
+            key = peerTpmKey;
+          };
       };
       mirror-backups = {
         enable = true;

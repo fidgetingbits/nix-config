@@ -6,6 +6,7 @@
   ...
 }:
 let
+  backupCfg = config.${namespace}.services.backup;
   mirror-oath-backups = pkgs.writeShellApplication {
     name = "mirror-oath-backups";
     runtimeInputs = lib.attrValues {
@@ -29,7 +30,8 @@ let
         export RECIPIENTS=${lib.concatStringsSep ", " config.hostSpec.email.olanAdmins};
         export DELIVERER=${config.hostSpec.email.notifier};
         export SSH_PORT=${toString config.hostSpec.networking.ports.tcp.ssh};
-        export KEY_FILE=${config.${namespace}.services.backup.borgSshKey};
+        export KEY_FILE=${backupCfg.borgSshKey};
+        export KEY_AGENT=${lib.optionalString (backupCfg.borgSshAgent != null) backupCfg.borgSshAgent};
         ${lib.readFile ./mirror-oath-backups.sh}
       '';
   };
