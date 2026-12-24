@@ -5,6 +5,7 @@
   pkgs,
   lib,
   config,
+  namespace,
   ...
 }:
 let
@@ -76,20 +77,24 @@ let
 
 in
 {
-  environment = {
-    systemPackages = [ binaryninja ];
-  }
-  // lib.optionalAttrs config.introdus.impermanence.enable {
-    persistence = {
-      "${config.hostSpec.persistFolder}".directories = [ "/opt/binaryninja" ];
+  options.${namespace}.binaryninja.enable = lib.mkEnableOption "Binary Ninja";
+
+  config = lib.mkIf config.${namespace}.binaryninja.enable {
+    environment = {
+      systemPackages = [ binaryninja ];
+    }
+    // lib.optionalAttrs config.introdus.impermanence.enable {
+      persistence = {
+        "${config.hostSpec.persistFolder}".directories = [ "/opt/binaryninja" ];
+      };
     };
-  };
-  sops.secrets = {
-    "licenses/binaryninja" = {
-      sopsFile = "${sopsFolder}/development.yaml";
-      owner = config.users.users.${config.hostSpec.primaryUsername}.name;
-      inherit (config.users.users.${config.hostSpec.primaryUsername}) group;
-      path = "${homeDirectory}/.binaryninja/license.dat";
+    sops.secrets = {
+      "licenses/binaryninja" = {
+        sopsFile = "${sopsFolder}/development.yaml";
+        owner = config.users.users.${config.hostSpec.primaryUsername}.name;
+        inherit (config.users.users.${config.hostSpec.primaryUsername}) group;
+        path = "${homeDirectory}/.binaryninja/license.dat";
+      };
     };
   };
 }

@@ -15,10 +15,7 @@
     (lib.custom.scanPaths ./.) # Load all extra host-specific *.nix files
 
     (map (f: lib.custom.relativeToRoot "hosts/common/optional/${f}") [
-      # "libvirt.nix"
       # "vpn.nix"
-      # "binaryninja.nix"
-      # "cynthion.nix"
 
       # Services
       "services/syncthing.nix"
@@ -27,6 +24,9 @@
   ];
 
   ${namespace} = {
+    # libvirt.enable = true;
+    # binaryninja.enable = true;
+    # cynthion.enable = true;
     keyd.enable = true;
     printing.enable = true;
     locale.enable = true;

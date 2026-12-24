@@ -25,7 +25,6 @@ in
     (lib.custom.scanPaths ./.) # Load all extra host-specific *.nix files
 
     inputs.noctalia-greeter.nixosModules.default
-    # "hosts/common/optional/libvirt.nix"
   ];
 
   # FIXME: Move this
@@ -112,6 +111,7 @@ in
   };
 
   ${namespace} = {
+    # libvirt.enable = true;
     keyd.enable = true;
     locale.enable = true;
     resolved.enable = true;
