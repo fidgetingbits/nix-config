@@ -82,7 +82,7 @@ in
             # English only: parakeet-unified-en-0.6b
             # Multi-language: parakeet-tdt-0.6b-v3
             # model = "parakeet-unified-en-0.6b";
-            model = lib.mkDefault "parakeet-tdt-0.6b-v3";
+            model = lib.mkDefault "parakeet-ultra-Q8_0.gguf";
             model_type = "tdt";
           };
 
