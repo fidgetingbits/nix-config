@@ -9,6 +9,7 @@
   ];
 
   ${namespace} = {
+    webcam.enable = true;
     llm = {
       # FIXME: Setup the actual llama-swap
       providerHosts = [ "twig" ];
