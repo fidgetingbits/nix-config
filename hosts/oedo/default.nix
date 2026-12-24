@@ -15,8 +15,6 @@
     (lib.custom.scanPaths ./.) # Load all extra host-specific *.nix files
 
     (map (f: lib.custom.relativeToRoot "hosts/common/optional/${f}") [
-      # "vpn.nix"
-
       # Services
       "services/syncthing.nix"
       "services/gns3.nix"
