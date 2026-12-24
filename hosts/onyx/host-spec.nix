@@ -19,7 +19,7 @@
     isImpermanent = true;
 
     # Functionality
-    useYubikey = false;
+    useYubikey = true; # For aa. ec has no key registered, so keeps using a password
     useNeovimTerminal = false;
     useAtticCache = false;
 
