@@ -4,6 +4,7 @@
   pkgs,
   lib,
   config,
+  namespace,
   ...
 }:
 {
@@ -21,12 +22,14 @@
     (map lib.custom.relativeToRoot [
       # FIXME: Switch this to just import hosts/common/core (though have to be careful to not pull in hosts/common/core/base.nix)
       "hosts/common/optional/minimal-user.nix"
-      "hosts/common/optional/keyd.nix"
       "modules/hosts/host-spec.nix"
+      "modules/hosts/keyd.nix"
       "modules/hosts/auto/warnings.nix"
       "hosts/common/users"
     ])
   ];
+
+  ${namespace}.keyd.enable = true;
 
   environment.etc = {
     isoBuildTime = {

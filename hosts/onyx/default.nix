@@ -10,36 +10,7 @@ rec {
   imports = lib.flatten [
     #inputs.nixos-hardware.nixosModules.asus-zenbook-ux371
     (lib.custom.scanPaths ./.) # Load all extra host-specific *.nix files
-
-    (map (f: lib.custom.relativeToRoot "hosts/common/optional/${f}") [
-      # Host-specific stuff
-      "keyd.nix"
-      "locale.nix"
-      "sound.nix"
-
-      # Desktop environment and login manager
-      "gnome.nix"
-
-      "icons.nix"
-
-      # Miscellaneous
-      "podman.nix"
-      "wireshark.nix"
-      "yubikey.nix"
-
-      # Network management
-      "systemd-resolved.nix"
-
-      # Remote network mounts and syncing
-      # "services/syncthing.nix"
-
-      "startpage.nix"
-
-      "distributed-builds.nix"
-      "fonts.nix"
-
-      "logind.nix"
-    ])
+    # "hosts/common/optional/services/syncthing.nix"
   ];
 
   wifi = {
@@ -67,11 +38,24 @@ rec {
       pinentry-gnome3 # for gpg-agent
       ;
   };
-  ${namespace}.services.backup = {
-    enable = true;
-    borgBackupStartTime = "*-*-* 09:00:00";
-    # This is only relevant while I'm not using btrfs subvolume backup
-    borgExcludes = [ "${config.hostSpec.home}/movies" ];
+  ${namespace} = {
+    keyd.enable = true;
+    locale.enable = true;
+    gnome.enable = true;
+    icons.enable = true;
+    podman.enable = true;
+    wireshark.enable = true;
+    resolved.enable = true;
+    startpage.enable = true;
+    distributed-builds.enable = true;
+    fonts.enable = true;
+    logind.enable = true;
+    services.backup = {
+      enable = true;
+      borgBackupStartTime = "*-*-* 09:00:00";
+      # This is only relevant while I'm not using btrfs subvolume backup
+      borgExcludes = [ "${config.hostSpec.home}/movies" ];
+    };
   };
 
   # For explanations of these options, see

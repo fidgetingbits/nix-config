@@ -2,6 +2,8 @@
   inputs,
   pkgs,
   lib,
+  config,
+  namespace,
   ...
 }:
 # To add:
@@ -144,68 +146,72 @@ let
     ];
 in
 {
-  fonts = {
-    # WARNING: Disabling enableDefaultPackages will mess up fonts on sites like
-    # https://without.boats/blog/pinned-places/ with huge gaps after the ' character
-    enableDefaultPackages = true;
-    fontDir.enable = true;
-    packages =
-      lib.attrValues {
-        inherit (pkgs)
-          # icon fonts
-          material-design-icons
-          font-awesome
+  options.${namespace}.fonts.enable = lib.mkEnableOption "extra fonts and font defaults";
 
-          noto-fonts
-          noto-fonts-color-emoji
-          # noto-fonts-extra
+  config = lib.mkIf config.${namespace}.fonts.enable {
+    fonts = {
+      # WARNING: Disabling enableDefaultPackages will mess up fonts on sites like
+      # https://without.boats/blog/pinned-places/ with huge gaps after the ' character
+      enableDefaultPackages = true;
+      fontDir.enable = true;
+      packages =
+        lib.attrValues {
+          inherit (pkgs)
+            # icon fonts
+            material-design-icons
+            font-awesome
 
-          source-sans
-          source-serif
+            noto-fonts
+            noto-fonts-color-emoji
+            # noto-fonts-extra
 
-          meslo-lgs-nf
-          julia-mono
-          dejavu_fonts
-          ;
-        inherit (pkgs.unstable.nerd-fonts)
-          fira-code
-          iosevka
-          jetbrains-mono
-          symbols-only
-          ;
-      }
-      ++ chineseFonts
-      ++ bopomofoFonts;
+            source-sans
+            source-serif
 
-    # the reason there's Noto Color Emoji everywhere is to override DejaVu's
-    # B&W emojis that would sometimes show instead of some Color emojis
-    fontconfig.defaultFonts = {
-      serif = chineseSerifDefaults ++ [
-        "Noto Color Emoji"
-        "Iosevka Nerd Font Mono"
-        "MesloLGS NF"
-        "Nerd Fonts Symbols Only"
-        "FiraMono Nerd Font Mono"
-      ];
-      sansSerif = chineseSansDefaults ++ [
-        "Noto Color Emoji"
-        "Iosevka Nerd Font Mono"
-        "MesloLGS NF"
-        "Nerd Fonts Symbols Only"
-        "FiraMono Nerd Font Mono"
-      ];
-      monospace = [
-        "JetBrainsMono Nerd Font"
-        "Noto Color Emoji"
-        "Iosevka Nerd Font Mono"
-        "MesloLGS NF"
-        "Nerd Fonts Symbols Only"
-        "FiraMono Nerd Font Mono"
-      ];
-      emoji = [
-        "Noto Color Emoji"
-        "Nerd Fonts Symbols Only"
-      ];
+            meslo-lgs-nf
+            julia-mono
+            dejavu_fonts
+            ;
+          inherit (pkgs.unstable.nerd-fonts)
+            fira-code
+            iosevka
+            jetbrains-mono
+            symbols-only
+            ;
+        }
+        ++ chineseFonts
+        ++ bopomofoFonts;
+
+      # the reason there's Noto Color Emoji everywhere is to override DejaVu's
+      # B&W emojis that would sometimes show instead of some Color emojis
+      fontconfig.defaultFonts = {
+        serif = chineseSerifDefaults ++ [
+          "Noto Color Emoji"
+          "Iosevka Nerd Font Mono"
+          "MesloLGS NF"
+          "Nerd Fonts Symbols Only"
+          "FiraMono Nerd Font Mono"
+        ];
+        sansSerif = chineseSansDefaults ++ [
+          "Noto Color Emoji"
+          "Iosevka Nerd Font Mono"
+          "MesloLGS NF"
+          "Nerd Fonts Symbols Only"
+          "FiraMono Nerd Font Mono"
+        ];
+        monospace = [
+          "JetBrainsMono Nerd Font"
+          "Noto Color Emoji"
+          "Iosevka Nerd Font Mono"
+          "MesloLGS NF"
+          "Nerd Fonts Symbols Only"
+          "FiraMono Nerd Font Mono"
+        ];
+        emoji = [
+          "Noto Color Emoji"
+          "Nerd Fonts Symbols Only"
+        ];
+      };
     };
   };
 }

@@ -3,6 +3,7 @@
   pkgs,
   lib,
   config,
+  namespace,
   ...
 }:
 let
@@ -17,6 +18,7 @@ in
       # to keep the minimal install small.
       "modules/hosts/auto-styling.nix"
       "modules/hosts/host-spec.nix"
+      "modules/hosts/keyd.nix"
       "modules/hosts/monitors.nix"
       "modules/hosts/nginx-proxy.nix"
       "modules/hosts/nix.nix"
@@ -24,8 +26,6 @@ in
       "modules/hosts/auto/warnings.nix"
       "hosts/common/users"
       "hosts/common/optional/minimal-user.nix"
-      # It'll always be me reinstalling, so always use my bindings
-      "hosts/common/optional/keyd.nix"
       "modules/hosts/remote-luks-unlock/"
       # "modules/hosts/impermanence"
     ]
@@ -39,6 +39,9 @@ in
   config = lib.mkMerge [
     {
       introdus.autoModules = false;
+
+      # It'll always be me reinstalling, so always use my bindings
+      ${namespace}.keyd.enable = true;
 
       # Note, users will already be set by flake.nix
       hostSpec = {

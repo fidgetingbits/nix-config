@@ -25,36 +25,7 @@ in
     (lib.custom.scanPaths ./.) # Load all extra host-specific *.nix files
 
     inputs.noctalia-greeter.nixosModules.default
-
-    (map (f: lib.custom.relativeToRoot "hosts/common/optional/${f}") [
-
-      # Host-specific stuff
-      "keyd.nix"
-      "locale.nix"
-      "sound.nix"
-
-      # Desktop environment and login manager
-
-      # "gnome.nix"
-
-      # "libvirt.nix"
-      "yubikey.nix"
-
-      # Network management
-      "systemd-resolved.nix"
-
-      # Gaming
-      "gaming.nix"
-
-      "remote-builder.nix"
-
-      "fonts.nix"
-      "icons.nix"
-
-      "nzxt.nix"
-
-      "iphone-backup.nix"
-    ])
+    # "hosts/common/optional/libvirt.nix"
   ];
 
   # FIXME: Move this
@@ -141,6 +112,15 @@ in
   };
 
   ${namespace} = {
+    keyd.enable = true;
+    locale.enable = true;
+    resolved.enable = true;
+    gaming.enable = true;
+    remote-builder.enable = true;
+    fonts.enable = true;
+    icons.enable = true;
+    nzxt.enable = true;
+    iphone-backup.enable = true;
     networking.granularFirewall.enable = true;
     services.backup = {
       enable = true;

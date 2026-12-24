@@ -10,20 +10,6 @@
   imports = lib.flatten [
     inputs.nixos-hardware.nixosModules.framework-amd-ai-300-series
     (lib.custom.scanPaths ./.) # Load all extra host-specific *.nix files
-
-    (map (f: lib.custom.relativeToRoot "hosts/common/optional/${f}") [
-      # Host-specific stuff
-      "keyd.nix"
-      "locale.nix"
-      "sound.nix"
-      "icons.nix"
-
-      "yubikey.nix"
-      "systemd-resolved.nix"
-      "opensnitch.nix"
-      "fonts.nix"
-      "logind.nix"
-    ])
   ];
 
   # FIXME: Does this need to be name spaced?
@@ -37,6 +23,13 @@
   console.earlySetup = lib.mkDefault true;
 
   ${namespace} = {
+    keyd.enable = true;
+    locale.enable = true;
+    icons.enable = true;
+    resolved.enable = true;
+    opensnitch.enable = true;
+    fonts.enable = true;
+    logind.enable = true;
     modules.hardware.radeon.enable = true;
     services.backup.enable = false;
     #    networking.granularFirewall.enable = true;

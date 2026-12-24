@@ -3,7 +3,7 @@
   inputs,
   lib,
   # config,
-  # namespace,
+  namespace,
   ...
 }:
 {
@@ -12,23 +12,19 @@
     (lib.custom.scanPaths ./.) # Load all extra host-specific *.nix files
 
     (map (f: lib.custom.relativeToRoot "hosts/common/optional/${f}") [
-      # Desktop environment and login manager
-      "gnome.nix"
-
       # Services
       "services/blocky.nix" # Ad Blocking DNS
       "services/unifi.nix" # Unifi Controller
       "services/xrdp.nix" # Remote Desktop
-
-      # Network management
-      "systemd-resolved.nix"
-
-      # Misc
-      "sound.nix"
-      "fonts.nix"
-      "logind.nix"
     ])
   ];
+
+  ${namespace} = {
+    gnome.enable = true;
+    resolved.enable = true;
+    fonts.enable = true;
+    logind.enable = true;
+  };
 
   # Turn off nginx reverse proxy
   services.unifi.useProxy = lib.mkForce false;

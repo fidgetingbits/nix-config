@@ -9,14 +9,6 @@
 {
   imports = lib.flatten [
     (lib.custom.scanPaths ./.) # Load all extra host-specific *.nix files
-
-    (map (f: lib.custom.relativeToRoot "hosts/common/optional/${f}") [
-      # Network management
-      "systemd-resolved.nix"
-
-      # Misc
-      "logind.nix"
-    ])
   ];
 
   # wlo1 boot delay
@@ -62,6 +54,8 @@
 
   # Admin access over the VPN only; backups and mirroring stay on the direct path
   ${namespace} = {
+    resolved.enable = true;
+    logind.enable = true;
     wireguard = {
       enable = true;
       role = "client";

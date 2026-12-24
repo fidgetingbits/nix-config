@@ -12,48 +12,11 @@
     inputs.nixos-hardware.nixosModules.framework-16-amd-ai-300-series
     (lib.custom.scanPaths ./.) # Load all extra host-specific *.nix files
 
-    (map (f: lib.custom.relativeToRoot "hosts/common/optional/${f}") [
-      # Host-specific stuff
-      "keyd.nix"
-      "printing.nix"
-      "locale.nix"
-      "sound.nix"
-
-      "icons.nix"
-
-      # Miscellaneous
-      "podman.nix"
-      # "libvirt.nix"
-      "wireshark.nix"
-      "yubikey.nix"
-
-      #"iphone-backup.nix"
-
-      # Binary analysis tools
-      # "binaryninja.nix"
-      # FIXME: Temporary to work around build error on update
-      #"cynthion.nix"
-      "saleae.nix"
-
-      # Network management
-      "systemd-resolved.nix"
-      "opensnitch.nix"
-
-      # Remote network mounts and syncing
-      # "services/syncthing.nix"
-
-      "startpage.nix"
-
-      # Gaming
-      "gaming.nix"
-
-      "distributed-builds.nix"
-      "fonts.nix"
-
-      "logind.nix"
-
-      "iphone-backup.nix"
-    ])
+    # Unused for now, all under hosts/common/optional
+    # "libvirt.nix"
+    # "binaryninja.nix"
+    # "cynthion.nix" # FIXME: Temporary to work around build error on update
+    # "services/syncthing.nix"
   ];
 
   # FIXME: Does this need to be name spaced?
@@ -70,6 +33,21 @@
   boot.supportedFilesystems = [ "ntfs" ];
 
   ${namespace} = {
+    keyd.enable = true;
+    printing.enable = true;
+    locale.enable = true;
+    icons.enable = true;
+    podman.enable = true;
+    wireshark.enable = true;
+    saleae.enable = true;
+    resolved.enable = true;
+    opensnitch.enable = true;
+    startpage.enable = true;
+    gaming.enable = true;
+    distributed-builds.enable = true;
+    fonts.enable = true;
+    logind.enable = true;
+    iphone-backup.enable = true;
     hardening.memoryDebugChecks = true;
     modules.hardware.radeon.enable = true;
     services.backup = {

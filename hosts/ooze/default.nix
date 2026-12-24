@@ -25,7 +25,6 @@ in
       (lib.custom.scanPaths ./.) # Auto-load all extra host-specific *.nix files
     ]
     ++ (map (f: lib.custom.relativeToRoot "hosts/common/optional/${f}") [
-      "keyd.nix"
       "services/anki-sync-server.nix"
       "services/atticd.nix" # Nix cache
       "services/atuin.nix"
@@ -40,14 +39,14 @@ in
       "services/searx.nix" # Meta-search
       "services/unifi.nix" # Unifi Controller
       "services/webdav.nix" # for grapheneos seedvault backups
-
-      "remote-builder.nix"
     ]);
 
   nixpkgs.config.nvidia.acceptLicense = true;
 
   services.docuseal.enable = true; # Settings in module
   ${namespace} = {
+    keyd.enable = true;
+    remote-builder.enable = true;
     services.backup = {
       enable = true;
       borgBackupStartTime = "*-*-* 05:00:00"; # Daily at 5am

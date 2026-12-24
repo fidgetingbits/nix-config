@@ -3,6 +3,7 @@
   #inputs,
   lib,
   pkgs,
+  namespace,
   ...
 }:
 {
@@ -11,12 +12,9 @@
 
   imports = lib.flatten [
     (lib.custom.scanPaths ./.) # Load all extra host-specific *.nix files
-    (map (f: lib.custom.relativeToRoot "hosts/common/optional/${f}") [
-      # Host-specific stuff
-      "locale.nix"
-      "sound.nix"
-    ])
   ];
+
+  ${namespace}.locale.enable = true;
 
   boot.initrd = {
     # FIXME: Not sure we need to be explicit with all, but testing virtio due to luks disk errors on qemu

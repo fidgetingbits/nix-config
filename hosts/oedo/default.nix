@@ -15,43 +15,28 @@
     (lib.custom.scanPaths ./.) # Load all extra host-specific *.nix files
 
     (map (f: lib.custom.relativeToRoot "hosts/common/optional/${f}") [
-      ##
-      # Optional
-      ##
-      "keyd.nix"
-
-      # Host-specific stuff
-      "printing.nix"
-      "locale.nix"
-      "sound.nix"
-      "podman.nix"
-      "yubikey.nix"
       # "libvirt.nix"
-
-      "wireshark.nix"
-
-      "systemd-resolved.nix"
       # "vpn.nix"
-
-      # Window Manager
-      #"gnome.nix"
-      "icons.nix"
-      "fonts.nix"
-
       # "binaryninja.nix"
       # "cynthion.nix"
-      "saleae.nix"
 
       # Services
       "services/syncthing.nix"
       "services/gns3.nix"
-
-      "remote-builder.nix"
     ])
-
   ];
 
   ${namespace} = {
+    keyd.enable = true;
+    printing.enable = true;
+    locale.enable = true;
+    podman.enable = true;
+    wireshark.enable = true;
+    resolved.enable = true;
+    icons.enable = true;
+    fonts.enable = true;
+    saleae.enable = true;
+    remote-builder.enable = true;
     services.backup = {
       enable = true;
       borgBackupStartTime = "*-*-* 22:00:00";
