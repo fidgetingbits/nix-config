@@ -788,7 +788,11 @@ in
                 group = config.users.users.${config.hostSpec.primaryUsername}.group;
               in
               # https://www.man7.org/linux/man-pages/man5/tmpfiles.d.5.html
-              [ "d ${homeDirectory}/mount/backup/ 0750 ${user} ${group} -" ];
+              [
+                # Without its own rule, a missing parent would be created as root
+                "d ${homeDirectory}/mount 0755 ${user} ${group} -"
+                "d ${homeDirectory}/mount/backup/ 0750 ${user} ${group} -"
+              ];
           }
           // serviceEntries;
       }
