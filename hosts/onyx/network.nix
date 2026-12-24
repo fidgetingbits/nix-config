@@ -1,44 +1,27 @@
-# Example of a network to add to trustedNetworks:
-#  my-network = {
-#    type = "wireless";
-#    ssid = "my-ssid";
-#    interface = "wlo1";
-#    gateway = "192.168.1.1";
-#    mac = "aa:bb:cc:dd:ee:ff";
-#  };
 {
-  lib,
-  # inputs,
+  config,
   namespace,
-  secrets,
   ...
 }:
+let
+  olan = config.hostSpec.networking.subnets.o-lan;
+in
 {
   networking.networkmanager.enable = true;
 
   ${namespace} = {
-    # cifs-mounts = {
-    #   enable = true;
-    #   sopsFile = (lib.toString inputs.nix-secrets) + "/sops/olan.yaml";
-    #   mounts = [
-    #     {
-    #       name = "onus";
-    #     }
-    #     {
-    #       name = "oath";
-    #     }
-    #   ];
-    # };
-    services.per-network-services = {
-      enable = true;
-      # FIXME: This should be synchronized with the code that renames it
-      networkDevices = [ "wlo1" ];
-      trustedNetworks = lib.flatten [
-        secrets.networking.trusted.homeWifi
-        secrets.networking.trusted.homeWired
-      ];
-    };
     networking.granularFirewall.enable = true;
-  };
 
+    # Remote hosts aren't automatically VPN clients like local roaming ones are.
+    # Only route the VPN itself and the backup server, not the whole home LAN.
+    wireguard = {
+      enable = true;
+      role = "client";
+      allowedIPs = [
+        olan.wg-subnet.cidr
+        "${olan.hosts.oath.ip}/32"
+      ];
+      dns.enable = true;
+    };
+  };
 }

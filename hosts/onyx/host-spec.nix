@@ -2,24 +2,33 @@
 {
   hostSpec = {
     hostName = "onyx";
+    # ec uses the laptop, aa only administers it remotely
+    users = [
+      "aa"
+      "ec"
+    ];
     primaryUsername = "aa";
+    primaryDesktopUsername = "ec";
+
+    # System type flags
     isWork = false;
-    voiceCoding = false;
-    useYubikey = true;
+    isDevelopment = false;
+    isProduction = true;
+    isRemote = true;
+    isRoaming = true;
+    isImpermanent = true;
+
+    # Functionality
+    useYubikey = false;
+    useNeovimTerminal = false;
+    useAtticCache = false;
+
+    # Desktop
     useWayland = true;
     useWindowManager = true;
     isAutoStyled = true;
-    useNeovimTerminal = true;
     hdr = true;
     scaling = "2";
-    isProduction = true;
-    useAtticCache = true;
-    isDevelopment = true;
-    isRoaming = true;
-    isAdmin = true;
-    users = [
-      "aa"
-    ];
     wallpaper = "${inputs.nix-assets}/images/wallpapers/astronaut.webp";
     defaultDesktop = "niri-uwsm";
   };
