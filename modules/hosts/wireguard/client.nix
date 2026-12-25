@@ -100,7 +100,7 @@ lib.mkIf (cfg.enable && cfg.role == "client") {
   # own. If the last handshake is older than 4 min the peer is unreachable.
   #
   # This goes by the most recent handshake of any peer, so one dead direct peer doesn't
-  # take down the other links.
+  # take down the other links. ./rosenpass-watchdog.nix checks each peer separately.
   systemd.services."wireguard-${cfg.interface}-watchdog" = {
     description = "WireGuard tunnel health check";
     serviceConfig.Type = "oneshot";

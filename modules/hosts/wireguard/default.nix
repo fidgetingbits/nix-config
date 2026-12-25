@@ -48,6 +48,7 @@ in
     ./server.nix
     ./client.nix
     ./direct-peers.nix
+    ./rosenpass-watchdog.nix
   ];
   options.${namespace}.wireguard = {
     enable = lib.mkEnableOption "Post-Quantum Wireguard";
