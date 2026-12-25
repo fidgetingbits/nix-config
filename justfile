@@ -87,6 +87,29 @@ iso-install DRIVE HOST=`hostname`:
 # ========== Nix-Secrets manipulation recipes ==========
 #
 
+# NOTE: Without FILE, generates a new identity on the plugged-in key. The pq-safe
+# recipient it prints goes into .sops.yaml as a yk_NAME anchor under keys.users
+
+# Add a YubiKey's age identity to nix-secrets keys/yubikeys/age-fido2.txt
+[group("secrets")]
+sops-add-yubikey NAME FILE="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    secrets=${NIX_SECRETS_DIR:-../nix-secrets}
+    dest="$secrets/keys/yubikeys/age-fido2.txt"
+    src="{{ FILE }}"
+    if [ -z "$src" ]; then
+        src=$(mktemp)
+        trap 'rm -f "$src"' EXIT
+        age-plugin-fido2-hmac -g >"$src"
+    fi
+    grep -q '^AGE-PLUGIN-FIDO2-HMAC-' "$src" || { echo "No identity in $src" >&2; exit 1; }
+    mkdir -p "$(dirname "$dest")"
+    { echo "# yubikey: {{ NAME }}"; cat "$src"; } >>"$dest"
+    git -C "$secrets" add "keys/yubikeys/age-fido2.txt"
+    echo "Added {{ NAME }} to $dest. Add this to .sops.yaml keys.users as &yk_{{ NAME }}:"
+    grep -o 'age1pq1[a-z0-9]*' "$src" || grep -o 'age1[a-z0-9]*' "$src" | head -1
+
 # Update sops keys in nix-secrets repo
 [group("secrets")]
 sops-rekey:
