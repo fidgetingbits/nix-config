@@ -26,7 +26,6 @@
     backup-target.clients = [
       {
         name = "moth";
-        key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKZp+oB8eZjz/S5Q8T8uFfq2yCt5NQWI3/Mm6q+ToAsA root@moth";
       }
     ];
   };
