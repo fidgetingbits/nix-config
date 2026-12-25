@@ -89,6 +89,6 @@ in
     in
     ''
       mkdir -p ${ageFolder} || true
-      chown ${user}:${group} ${config.hostSpec.home}/.config
+      chown ${user}:${group} ${config.hostSpec.home}/.config ${config.hostSpec.home}/.config/sops ${ageFolder}
     '';
 }
