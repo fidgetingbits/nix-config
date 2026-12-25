@@ -1,5 +1,6 @@
 {
   lib,
+  pkgs,
   inputs,
   config,
   osConfig,
@@ -29,6 +30,10 @@ let
       }) yubikeys
     )
   );
+
+  fido2Identities = "${lib.toString inputs.nix-secrets}/keys/yubikeys/age-fido2.txt";
+  useFido2 = osConfig.hostSpec.useYubikey && lib.pathExists fido2Identities;
+  fido2KeyFile = "${config.xdg.configHome}/sops/age/fido2.txt";
 
   workSecrets = "${sopsFolder}/work.yaml";
   workSopsSecrets = lib.optionalAttrs osConfig.hostSpec.isWork (
@@ -99,5 +104,9 @@ in
         // yubikeySecrets
         // workSopsSecrets;
     };
+
+    xdg.configFile."sops/age/fido2.txt" = lib.mkIf useFido2 { source = fido2Identities; };
+    home.packages = lib.optional useFido2 pkgs.age-plugin-fido2-hmac;
+    home.sessionVariables = lib.mkIf useFido2 { SOPS_AGE_KEY_FILE = fido2KeyFile; };
   };
 }
