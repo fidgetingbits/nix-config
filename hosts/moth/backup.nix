@@ -1,8 +1,12 @@
 {
   config,
+  lib,
   namespace,
   ...
 }:
+let
+  oozeTpmKey = lib.custom.tpmPublicKey "ooze" "backup";
+in
 {
   ${namespace}.services = {
     backup-server = {
@@ -24,17 +28,15 @@
       };
     };
 
-    # Hosts that back up or mirror into this one
-    backup-target.clients = [
-      {
-        name = "myth";
-      }
-      {
-        name = "ooze";
-        # Only mirrors oath's backups here (mirror-oath-backups)
-        borg = "none";
-      }
-    ];
+    # Hosts that back up or mirror into this one, besides the peer (myth),
+    # whose TPM key backup-server adds. ooze's TPM key is forwarded through
+    # oath by mirror-oath-backups.
+    backup-target.clients = lib.optional (oozeTpmKey != null) {
+      name = "ooze-tpm";
+      host = "ooze";
+      borg = "none";
+      key = oozeTpmKey;
+    };
   };
 
   # Because we mirror from oath, which doesn't already use aa/ prefix for copying

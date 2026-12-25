@@ -22,12 +22,7 @@
       };
     };
 
-    # Hosts that back up or mirror into this one
-    backup-target.clients = [
-      {
-        name = "moth";
-      }
-    ];
+    # moth's TPM key is added by backup-server as the peer
   };
 
   systemd.tmpfiles.rules = [
