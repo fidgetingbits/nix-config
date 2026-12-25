@@ -20,6 +20,11 @@ let
     persistentKeepalive = 25;
   };
   mkWireguardPeers = hosts: (map mkWireguardPeer hosts);
+
+  endpoints = [
+    cfg.endpoint
+  ]
+  ++ lib.filter (endpoint: endpoint != null) (map (peer: peer.endpoint) cfg.directPeers);
 in
 lib.mkIf (cfg.enable && cfg.role == "client") {
   # See ./default.nix for shared settings across client/server
@@ -66,13 +71,13 @@ lib.mkIf (cfg.enable && cfg.role == "client") {
                    ${resolvectl} dns ${cfg.interface} ${cfg.dns.server}
 
                   # FIXME: This might be a bit error prone if the defualt route isn't what you want to resolve it with?
-                  # IMPORTANT: Don't resolve the endpoint using the internal DNS. If dynamicEndpointRefreshSeconds is set,
+                  # IMPORTANT: Don't resolve the endpoints using the internal DNS. If dynamicEndpointRefreshSeconds is set,
                   # this will bust the connection
                   until ip route show default | grep -q default; do
                     sleep 1
                   done
                   EIFACE=$(ip route show default | ${lib.getExe pkgs.gawk} '/default/ {print $5}' | head -n1)
-                  ${resolvectl} domain "$EIFACE" "~${cfg.endpoint}"
+                  ${resolvectl} domain "$EIFACE" ${lib.concatMapStringsSep " " (host: "\"~${host}\"") endpoints}
                 ''}
               '';
             preShutdown = # bash
@@ -93,6 +98,9 @@ lib.mkIf (cfg.enable && cfg.role == "client") {
   # When the wireguard server doesn't have a static IP, and it changes,
   # the client won't periodically check the updated DNS entry on it's
   # own. If the last handshake is older than 4 min the peer is unreachable.
+  #
+  # This goes by the most recent handshake of any peer, so one dead direct peer doesn't
+  # take down the other links.
   systemd.services."wireguard-${cfg.interface}-watchdog" = {
     description = "WireGuard tunnel health check";
     serviceConfig.Type = "oneshot";

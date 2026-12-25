@@ -8,6 +8,7 @@
 let
   net = config.hostSpec.networking;
   grove = net.subnets.grove;
+  inherit (net.subnets.o-lan) wg-subnet;
 in
 {
   imports = lib.flatten [
@@ -61,10 +62,13 @@ in
     tpmSshKeys.enable = true;
     resolved.enable = true;
     logind.enable = true;
-    # Admin access over the VPN only; backups and mirroring stay on the direct path
+    # Admin access goes through ooze. myth is a direct peer, so traffic between the two
+    # doesn't. myth connects to us, so the wireguard and rosenpass UDP ports need to be
+    # forwarded to moth.
     wireguard = {
       enable = true;
       role = "client";
+      directPeers = [ { host = wg-subnet.hosts.myth; } ];
     };
     services.monit = {
       enable = true;

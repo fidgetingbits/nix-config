@@ -21,7 +21,7 @@ let
   # Not all wireguard peers will have rosenpass support (eg: android), so check if the
   # host has a key defined, and if not they get filtered out
   mkRosenpassPeer =
-    role: host:
+    { host, endpoint }:
     let
       public_key = secretsFolder + "/keys/${host.name}/rosenpass.pub";
       keyExists = lib.pathExists public_key;
@@ -30,16 +30,16 @@ let
       {
         inherit public_key;
         peer = host.wireguardPubKey;
-        endpoint = if (role == "client") then "${cfg.endpoint}:${toString cfg.rosenpassPort}" else null;
+        endpoint = if endpoint == null then null else "${endpoint}:${toString cfg.rosenpassPort}";
       }
     else
       lib.warnIf (!keyExists && !(lib.elem host.name cfg.rosenpassExempt))
         "${host.name} doesn't have a rosenpass public key and isn't white listed. This may impact VPN session security."
         { };
   mkRosenpassPeers =
-    role: hosts:
-    hosts
-    |> map (host: mkRosenpassPeer role host)
+    peers:
+    peers
+    |> map mkRosenpassPeer
     # nixfmt hack
     |> lib.filter (peer: lib.length (lib.attrNames peer) > 0);
 in
@@ -47,6 +47,7 @@ in
   imports = [
     ./server.nix
     ./client.nix
+    ./direct-peers.nix
   ];
   options.${namespace}.wireguard = {
     enable = lib.mkEnableOption "Post-Quantum Wireguard";
@@ -113,6 +114,36 @@ in
       description = "The list of peers. For a client, put the server only. For server, put all clients";
     };
 
+    directPeers = lib.mkOption {
+      type = lib.types.listOf (
+        lib.types.submodule {
+          options = {
+            host = lib.mkOption {
+              type = lib.types.attrsOf lib.types.anything;
+              example = lib.literalExpression "wg-subnet.hosts.moth";
+              description = "The other client's entry in the VPN subnet";
+            };
+            endpoint = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+              example = "moth.example.com";
+              description = ''
+                Public IP or domain to reach the peer at. Leave it null on the side that gets
+                connected to. That side then opens the WireGuard and Rosenpass ports, which
+                also need to be forwarded to it.
+              '';
+            };
+          };
+        }
+      );
+      default = [ ];
+      description = ''
+        Other clients to talk to directly instead of through the server. Both sides need to list
+        each other, and at least one of them needs an endpoint for the other. There is no fallback
+        through the server while the direct link is down.
+      '';
+    };
+
     # FIXME: Finish the server-side part of this
     # FIXME: We should probably add a list of domains eventually
     dns = {
@@ -169,7 +200,14 @@ in
         verbosity = "Verbose";
         public_key = secretsFolder + "/keys/${hostName}/rosenpass.pub";
         secret_key = config.sops.secrets."${hostName}_pqsk".path;
-        peers = mkRosenpassPeers cfg.role cfg.peers;
+        # cfg.endpoint is always null on the server
+        peers = mkRosenpassPeers (
+          map (host: {
+            inherit host;
+            inherit (cfg) endpoint;
+          }) cfg.peers
+          ++ cfg.directPeers
+        );
       };
     };
 
@@ -217,10 +255,14 @@ in
           {
             Resolve = {
               # DNS = "1.1.1.1";
-              Domains = lib.concatStringsSep " " [
-                "~."
-                "~vpn.${config.hostSpec.domain}"
-              ];
+              # Endpoints can't be looked up through the tunnel they're needed for
+              Domains = lib.concatStringsSep " " (
+                [
+                  "~."
+                  "~vpn.${config.hostSpec.domain}"
+                ]
+                ++ map (peer: "~${peer.endpoint}") (lib.filter (peer: peer.endpoint != null) cfg.directPeers)
+              );
             };
           };
     };
