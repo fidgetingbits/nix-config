@@ -116,14 +116,6 @@
     };
   };
 
-  systemd.user.services.xdg-desktop-portal = {
-    overrideStrategy = "asDropin";
-    unitConfig = {
-      Wants = [ "xdg-desktop-portal-gnome.service" ];
-      After = [ "xdg-desktop-portal-gnome.service" ];
-    };
-  };
-
   # Only exposed to microvms, which is handled via allowedPorts in
   # modules/hosts/microvms/network.nix rather than
   # granularFirewall, as don't have way to specify interface yet

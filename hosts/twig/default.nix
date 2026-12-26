@@ -34,14 +34,6 @@
   # FIXME: need to add key
   services.remoteLuksUnlock.enable = false;
 
-  systemd.user.services.xdg-desktop-portal = {
-    overrideStrategy = "asDropin";
-    unitConfig = {
-      Wants = [ "xdg-desktop-portal-gnome.service" ];
-      After = [ "xdg-desktop-portal-gnome.service" ];
-    };
-  };
-
   networking.hosts =
     let
       # inherit (config.hostSpec) domain;
