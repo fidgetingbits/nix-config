@@ -5,6 +5,7 @@
 #   enter the synology as borg user, forwarding an agent that holds the borg key
 #   have the synology rsync each sub folder directly to moth, authenticating
 #   through the forwarded agent
+#   with --compact, first run borg compact on every repo on the synology
 #
 # FIXME: Rework to deduplicate as much as possible with long-rsync/mirror-backups
 
@@ -18,6 +19,7 @@ KEY_AGENT=${KEY_AGENT:-}
 SOURCE_HOST=oath
 SOURCE_FOLDER="/volume1/backups/"
 SOURCE_USER=borg
+BORG_PATH=${BORG_PATH:-/usr/local/bin/borg}
 
 SOURCE="$SOURCE_USER@$SOURCE_HOST"
 
@@ -26,6 +28,16 @@ DEST_HOST=moth
 DEST_FOLDER="/mnt/storage/mirror/aa/"
 
 SSH_BIN=$(which ssh)
+
+COMPACT=""
+case "${1:-}" in
+"") ;;
+--compact) COMPACT=1 ;;
+*)
+    echo "Usage: $(basename "$0") [--compact]"
+    exit 1
+    ;;
+esac
 
 # Reduce the noise of warnings, don't prompt for yubikey when key has been planted, etc
 # FIXME: We should be able to remove some of these as they were more relevant
@@ -48,6 +60,28 @@ function runScp {
     scp -O "${sshArgs[@]}" -o IdentitiesOnly=yes -o IdentityAgent="$KEY_AGENT" -i "$KEY_FILE" "$@"
 }
 
+# Free the space of pruned archives in the repos on the synology. Hosts prune
+# after each backup but never compact. Doesn't need the repo passphrases.
+function compactRepos {
+    # Compacting a repo can be silent for hours, so keep the connection alive
+    runSshI -o ServerAliveInterval=60 "$SOURCE" "sh -s" <<EOF
+status=0
+df -h "$SOURCE_FOLDER"
+for config in "${SOURCE_FOLDER%/}"/*/config; do
+    repo=\$(dirname "\$config")
+    [ -d "\$repo/data" ] || continue
+    echo "Compacting \$repo"
+    # The lock wait covers a host that is still backing up. stdin is this script
+    if ! nice -n 19 "$BORG_PATH" compact --verbose --lock-wait 3600 "\$repo" </dev/null 2>&1; then
+        echo "FAILED: \$repo"
+        status=1
+    fi
+done
+df -h "$SOURCE_FOLDER"
+exit \$status
+EOF
+}
+
 started_agent=""
 function cleanup {
     runSshI "$SOURCE" "rm -f rsync.sh"
@@ -67,7 +101,10 @@ fi
 
 # Don't allow this script to be run at the same time
 exec {LOCKFD}>/var/lock/"$LOCK".lock
-if ! flock -n "$LOCKFD"; then
+if [ -n "$COMPACT" ]; then
+    # Only runs monthly, so wait for a running mirror instead of skipping
+    flock "$LOCKFD"
+elif ! flock -n "$LOCKFD"; then
     echo "Another copy of $TOOL is running; exiting"
     exit 0
 fi
@@ -81,6 +118,17 @@ if [ -z "$KEY_AGENT" ]; then
     ssh-keygen -y -f "$KEY_FILE" >"$tmp_dir/key.pub"
     KEY_AGENT="$tmp_dir/agent.sock"
     KEY_FILE="$tmp_dir/key.pub"
+fi
+
+# Compact and mirror in one run, so we never mirror a repo mid-compact. A failed
+# compact leaves the repo usable, so mirror either way.
+compact_log="$tmp_dir/compact.log"
+compact_result=""
+if [ -n "$COMPACT" ]; then
+    compact_result=", compact ok"
+    if ! compactRepos | tee "$compact_log"; then
+        compact_result=", compact FAILED"
+    fi
 fi
 
 # /bin/rsync is what's on the synology, but allow override
@@ -145,11 +193,16 @@ ENDED=$(date "+%Y-%m-%d %H:%M:%S")
 msmtp -t <<EOF
 To: ${RECIPIENTS:-}
 From: ${DELIVERER:-}
-Subject: [$(hostname): mirror]: Mirroring backups from $SOURCE_HOST to $DEST_HOST completed
+Subject: [$(hostname): mirror]: Mirroring backups from $SOURCE_HOST to $DEST_HOST completed$compact_result
 
 Copy from $SOURCE_HOST to $DEST_HOST completed
 
 Ran from $STARTED until $ENDED
+
+$(cat "$compact_log" 2>/dev/null || true)
 EOF
 
 echo "Copy from $SOURCE_HOST to $DEST_HOST completed"
+
+# Show up as a failed unit as well
+[[ $compact_result != *FAILED ]]

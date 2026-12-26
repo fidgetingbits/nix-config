@@ -27,8 +27,14 @@ moth and myth each hold three things on `/mnt/storage`:
    a month). That's why the storage alert fires at 80%, not 90%.
 4. **Mirrors**: `mirror/` copies are not compacted here. They follow the peer's
    repos with `rsync --delete`, so they shrink after the peer compacts and the
-   next mirror runs. oath's repos (mirrored under `mirror/aa/`) are never
-   compacted unless something runs `borg compact` against oath.
+   next mirror runs.
+5. **oath**: `compact-oath-backups` on ooze does the same for oath's repos
+   (mirrored under `mirror/aa/`), on the 1st at 12:00. It compacts every repo
+   in `/volume1/backups` over ssh, then mirrors to moth, and emails the result.
+   The nightly mirror skips itself while it runs. Run it by hand on ooze with
+   `sudo systemctl start --no-block compact-oath-backups`. A host that backs up
+   while its own repo is being compacted fails that backup with a lock error,
+   and the next one works again.
 
 ## When the 80% alert fires
 
@@ -42,8 +48,8 @@ steps:
    `sudo btrfs subvolume delete /mnt/btr-storage/@snapshots/@storage.<date>`,
    keeping at least the last few days.
 3. Find what grew: `sudo du -sh /mnt/storage/backup/*/* /mnt/storage/mirror/*/*`.
-   A client with a broken prune, a new large path, or oath's uncompacted repos
-   are the usual causes.
+   A client with a broken prune, a new large path, or a failed
+   compact are the usual causes.
 4. For a client whose prune isn't running, check its `borg-backup` service
    and `BORG_EXPIRY`.
 

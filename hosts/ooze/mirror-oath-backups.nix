@@ -66,6 +66,16 @@ in
         RemainAfterExit = false;
       };
     };
+    # Hosts prune their repos on oath but nothing else compacts them. This
+    # compacts first and then mirrors, so moth gets the smaller repos.
+    services."compact-oath-backups" = {
+      description = "Compact the borg repos on oath, then mirror them to moth";
+      after = [ "network-online.target" ];
+      wants = [ "network-online.target" ];
+      # Can run for many hours, so don't let a rebuild interrupt it
+      restartIfChanged = false;
+      serviceConfig.ExecStart = "${lib.getExe mirror-oath-backups} --compact";
+    };
     timers."mirror-oath-backups" = {
       description = "Timer to trigger mirroring of oath backups";
       wantedBy = [ "timers.target" ];
@@ -75,6 +85,17 @@ in
         OnCalendar = "*-*-* 2:00:00";
         Persistent = true;
         RandomizedDelaySec = "1h";
+      };
+    };
+    timers."compact-oath-backups" = {
+      description = "Timer to trigger compacting of oath backups";
+      wantedBy = [ "timers.target" ];
+      after = [ "network-online.target" ];
+      requires = [ "network-online.target" ];
+      timerConfig = {
+        # Outside of the backup times of the hosts that back up to oath
+        OnCalendar = "*-*-01 12:00:00";
+        Persistent = true;
       };
     };
   };
