@@ -50,6 +50,20 @@ update-all:
         cp locks/$HOST.lock locks/$lock 2>/dev/null || true
     done
 
+# NOTE: See docs/input-mirrors.md. Starts at the revision HOST has locked, so the
+# input doesn't change until the mirror's reviewed branch moves
+
+# Mirror a flake input to forgejo and point flake.nix at the mirror
+[group("update")]
+mirror-add INPUT HOST=`hostname` *ARGS: (guard-private-host HOST)
+    input-mirrors add {{ INPUT }} --lock locks/{{ HOST }}.lock {{ ARGS }}
+    just update {{ HOST }} {{ INPUT }}
+
+# Fetch, review and move forward the given input mirrors, or all of them
+[group("update")]
+mirror-run *ARGS:
+    input-mirrors run {{ ARGS }}
+
 # Update and then rebuild
 [group("building")]
 upgrade: update rebuild

@@ -162,12 +162,12 @@
                 formatter
                 ;
             }
-            // import ./checks/eval-hosts.nix { inherit self pkgs lib; };
+            // import ./checks/eval-hosts.nix { inherit self pkgs lib; }
+            // import ./checks/input-mirrors.nix { inherit pkgs lib; };
           inherit formatter;
           devShells = import ./shell.nix {
             inherit
               checks
-              inputs
               system
               pkgs
               lib
