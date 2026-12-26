@@ -1,0 +1,314 @@
+# Ghosts around a campfire. generate.py fills in the @...@ parts.
+
+Window.SetBackgroundTopColor(@BACKGROUND@);
+Window.SetBackgroundBottomColor(@BACKGROUND@);
+
+@STARS@
+
+# The scene is drawn on a 1920x1080 canvas, and covers the whole screen
+view.scale = Math.Max(Window.GetWidth() / 1920, Window.GetHeight() / 1080);
+view.left = (Window.GetWidth() - 1920 * view.scale) / 2;
+view.top = (Window.GetHeight() - 1080 * view.scale) / 2;
+
+fire.x = 960;
+fire.y = 815;
+
+global.time = 0;
+global.asking = 0;
+global.frame = 0;
+global.typed_count = 0;  # Characters in the passphrase so far
+global.near = 0;  # 0 is scattered in the clearing, 1 is a ring around the fire
+global.near_target = 0;
+global.dance = 0;  # Speed of the dance, from 0 to 1
+global.dance_target = 0;
+global.turn = 0;
+global.shot = -1;  # Progress of a shooting star
+
+# The way they dance is different on every boot
+global.direction = 1;
+if (Math.Random() < 0.5) global.direction = -1;
+ghost_count = 5 + Math.Int(Math.Random() * 2.99);
+
+fun scaled(name, scale) {
+  image = Image("campfire/" + name + ".png");
+  return image.Scale(
+    Math.Max(1, Math.Int(image.GetWidth() * scale * view.scale)),
+    Math.Max(1, Math.Int(image.GetHeight() * scale * view.scale))
+  );
+}
+
+# Put the middle of a picture on a point of the canvas
+fun place(sprite, image, x, y, z) {
+  sprite.SetPosition(
+    Math.Int(view.left + x * view.scale - image.GetWidth() / 2),
+    Math.Int(view.top + y * view.scale - image.GetHeight() / 2),
+    z
+  );
+}
+
+### FOREST, FIRE AND SKY ###
+
+forest.image = scaled("forest", 1);
+forest.sprite = Sprite(forest.image);
+place(forest.sprite, forest.image, 960, 540, -100);
+
+light.image = scaled("light", 1);
+light.sprite = Sprite(light.image);
+place(light.sprite, light.image, fire.x, fire.y - 5, 1);
+
+for (i = 0; i < @FLAMES@; i++) flame[i] = scaled("fire" + i, 1);
+fire.sprite = Sprite(flame[0]);
+place(fire.sprite, flame[0], fire.x, fire.y - 105, fire.y);
+
+lines.image = scaled("lines", 1);
+lines.sprite = Sprite(lines.image);
+lines.sprite.SetPosition(view.left, view.top, -90);
+for (size = 0; size < 3; size++) star_image[size] = scaled("star", 0.55 + size * 0.2);
+for (i = 0; i < star_count; i++) {
+  star[i].sprite = Sprite(star_image[i % 3]);
+  place(star[i].sprite, star_image[i % 3], star[i].x, star[i].y, -80);
+}
+
+shooting.image = scaled("shooting", 1);
+shooting.sprite = Sprite(shooting.image);
+shooting.sprite.SetOpacity(0);
+
+spark_image = scaled("spark", 0.8);
+for (i = 0; i < 9; i++) {
+  spark[i].sprite = Sprite(spark_image);
+  spark[i].offset = ((i * 4) % 9) / 9;
+  spark[i].drift = Math.Random() * 90 - 45;
+}
+
+### GHOSTS ###
+
+views[0] = "front";
+views[1] = "left";
+views[2] = "right";
+views[3] = "back";
+depth_count = 4;  # Ghosts behind the fire are a little smaller
+for (v = 0; v < 4; v++)
+  for (tone = 0; tone < 3; tone++)
+    for (lean = 0; lean < 3; lean++)
+      for (depth = 0; depth < depth_count; depth++)
+        ghost_image[v][tone][lean][depth] =
+          scaled("ghost-" + views[v] + "-" + tone + "-" + lean, 0.72 + depth * 0.06);
+
+shadow_image = scaled("shadow", 1);
+arm_image = scaled("arm", 0.9);
+arm_parts = 10;  # Dots in one arm
+
+for (i = 0; i < ghost_count; i++) {
+  ghost[i].sprite = Sprite();
+  ghost[i].shadow = Sprite(shadow_image);
+  ghost[i].tone = i % 3;
+  ghost[i].angle = Math.Pi * 2 * (i + 0.5) / ghost_count;
+  ghost[i].phase = Math.Random() * 6;
+  ghost[i].far = 1.9 + Math.Random() * 0.6;
+  ghost[i].stray = Math.Random() * 0.8 - 0.4;
+  for (k = 0; k < arm_parts * 2; k++) ghost[i].arm[k] = Sprite(arm_image);
+}
+
+fun move_ghosts() {
+  for (i = 0; i < ghost_count; i++) {
+    angle = ghost[i].angle + global.turn + ghost[i].stray * (1 - global.near);
+    across = Math.Cos(angle);
+    down = Math.Sin(angle);
+    far = ghost[i].far * (1 - global.near) + global.near;
+
+    # Everyone hops at the same time in the dance, and only bobs before that
+    bob = Math.Sin(global.time * 2 + ghost[i].phase);
+    hop = Math.Abs(Math.Sin(global.time * 5)) * 26 * global.dance;
+    ghost[i].x = fire.x + across * 235 * far + bob * 3 * (1 - global.dance);
+    ghost[i].ground = fire.y + 8 + down * 95 * (1 + (far - 1) * 0.12);
+    ghost[i].y = ghost[i].ground - 62 - hop - bob * 3;
+
+    # They look at the fire, or where they are going while they dance
+    facing = 0;
+    if (down > 0.35) facing = 3;
+    if (across > 0.75) facing = 1;
+    if (across < -0.75) facing = 2;
+    lean = 1;
+    if (global.dance > 0.3) {
+      if (Math.Sin(global.time * 5) > 0) lean = 0; else lean = 2;
+    } else if (global.near_target - global.near > 0.02 || global.near - global.near_target > 0.02) {
+      if (Math.Sin(global.time * 9 + ghost[i].phase) > 0) lean = 0; else lean = 2;
+    }
+    depth = Math.Clamp(Math.Int((down + 1) / 2 * depth_count), 0, depth_count - 1);
+
+    image = ghost_image[facing][ghost[i].tone][lean][depth];
+    ghost[i].sprite.SetImage(image);
+    place(ghost[i].sprite, image, ghost[i].x, ghost[i].y, ghost[i].ground);
+    place(ghost[i].shadow, shadow_image, ghost[i].x, ghost[i].ground + 6, 2);
+  }
+
+  # Arms reach for the neighbour on both sides, and meet once they are close
+  for (i = 0; i < ghost_count; i++) {
+    next = (i + 1) % ghost_count;
+    from.x = ghost[i].x;
+    from.y = ghost[i].y + 10;
+    to.x = ghost[next].x;
+    to.y = ghost[next].y + 10;
+    dx = to.x - from.x;
+    dy = to.y - from.y;
+    distance = Math.Max(1, Math.Sqrt(dx * dx + dy * dy));
+    reach = Math.Min(0.5, 50 / distance + global.near * global.near * 0.5);
+    sag = 18 * (1 - global.dance);
+    shown = Math.Clamp((global.near - 0.15) * 4, 0, 1);
+
+    for (k = 0; k < arm_parts; k++) {
+      along = reach * (k + 1) / arm_parts;
+      drop = Math.Sin(along * Math.Pi) * sag;
+      place(ghost[i].arm[k], arm_image, from.x + dx * along, from.y + dy * along + drop, ghost[i].ground - 1);
+      place(ghost[i].arm[k + arm_parts], arm_image, to.x - dx * along, to.y - dy * along + drop, ghost[next].ground - 1);
+      ghost[i].arm[k].SetOpacity(shown);
+      ghost[i].arm[k + arm_parts].SetOpacity(shown);
+    }
+  }
+}
+
+### TYPED CHARACTERS ###
+
+typed_poses = 8;
+typed[0].pose = 0;  # A list that is new in a function is gone when it returns
+for (i = 0; i < typed_poses; i++) typed_image[i] = scaled("typed" + i, 0.34);
+
+fun show_typed(count) {
+  # New ghosts get a random pose, and never the same one as their neighbour
+  for (i = global.typed_count; i < count; i++) {
+    pose = Math.Int(Math.Random() * (typed_poses - 0.01));
+    if (i > 0 && pose == typed[i - 1].pose) pose = (pose + 3) % typed_poses;
+    typed[i].pose = pose;
+    typed[i].born = global.time;
+    typed[i].sprite = Sprite(typed_image[pose]);
+  }
+  for (i = count; i < global.typed_count; i++) typed[i].sprite = Sprite();
+  global.typed_count = count;
+}
+
+fun move_typed() {
+  step = Math.Min(62, 1500 / Math.Max(1, global.typed_count));
+  for (i = 0; i < global.typed_count; i++) {
+    # Pop up from below, then bob a little
+    age = Math.Min(1, (global.time - typed[i].born) * 5);
+    x = 960 + step * (i - (global.typed_count - 1) / 2);
+    y = 1030 + 24 * (1 - age) + Math.Sin(global.time * 3 + i * 1.7) * 3;
+    place(typed[i].sprite, typed_image[typed[i].pose], x, y, 2000 + i);
+    typed[i].sprite.SetOpacity(age);
+  }
+}
+
+### ANIMATION ###
+
+fun move_sky() {
+  for (i = 0; i < star_count; i++)
+    star[i].sprite.SetOpacity(0.72 + 0.28 * Math.Sin(global.time * 1.7 + i * 2.3));
+  lines.sprite.SetOpacity(0.22 + 0.6 * global.dance);
+
+  if (global.shot < 0) {
+    if (Math.Random() < 0.01) {
+      global.shot = 0;
+      shooting.x = 500 + Math.Random() * 700;
+      shooting.y = 60 + Math.Random() * 120;
+    }
+  } else {
+    global.shot += 0.06;
+    place(shooting.sprite, shooting.image, shooting.x + global.shot * 380, shooting.y + global.shot * 200, -85);
+    shooting.sprite.SetOpacity(Math.Max(0, Math.Sin(global.shot * Math.Pi)));
+    if (global.shot >= 1) global.shot = -1;
+  }
+}
+
+fun move_fire() {
+  fire.sprite.SetImage(flame[Math.Int(global.time * 14) % @FLAMES@]);
+  light.sprite.SetOpacity(0.7 + 0.12 * Math.Sin(global.time * 9) + 0.1 * Math.Sin(global.time * 5.3) + 0.08 * global.dance);
+  for (i = 0; i < 9; i++) {
+    rise = (global.time * 0.45 + spark[i].offset) % 1;
+    place(spark[i].sprite, spark_image, fire.x + spark[i].drift * (0.3 + rise) + Math.Sin(global.time * 3 + i) * 8, fire.y - 90 - rise * 230, fire.y + 1);
+    spark[i].sprite.SetOpacity(1 - rise);
+  }
+}
+
+fun refresh_callback() {
+  global.frame++;
+  if (global.frame % 2) return;  # 25 frames a second is enough here
+  global.time += 0.04;
+
+  step = (global.near_target - global.near) * 0.09;
+  global.near += Math.Clamp(step, -0.03, 0.03);
+  # Wait for the ring to close before the dance
+  if (global.near > 0.93 || global.dance_target == 0)
+    global.dance += (global.dance_target - global.dance) * 0.06;
+  global.turn += 0.045 * global.dance * global.direction;
+
+  move_ghosts();
+  move_typed();
+  move_fire();
+  if (global.frame % 4 == 0) move_sky();
+}
+Plymouth.SetRefreshFunction(refresh_callback);
+
+### PASSPHRASE AND QUESTIONS ###
+
+# Set here, because a variable that is new in a function is gone when it returns
+prompt.sprite = null;
+answer.sprite = null;
+message.sprite = null;
+
+fun show_prompt(text) {
+  global.asking = 1;
+  prompt.image = Image.Text(text, @TEXT@);
+  prompt.sprite = Sprite(prompt.image);
+  place(prompt.sprite, prompt.image, 960, 975, 3000);
+}
+
+fun password_callback(text, count) {
+  answer.sprite = null;
+  show_prompt(text);
+  show_typed(count);
+  global.dance_target = 0;
+  global.near_target = Math.Min(1, count / 8);
+}
+Plymouth.SetDisplayPasswordFunction(password_callback);
+
+fun question_callback(text, entry) {
+  show_prompt(text);
+  show_typed(0);
+  answer.image = Image.Text(entry, @TEXT@);
+  answer.sprite = Sprite(answer.image);
+  place(answer.sprite, answer.image, 960, 1020, 3000);
+}
+Plymouth.SetDisplayQuestionFunction(question_callback);
+
+fun celebrate() {
+  global.near_target = 1;
+  global.dance_target = 1;
+}
+
+fun normal_callback() {
+  prompt.sprite = null;
+  answer.sprite = null;
+  show_typed(0);
+  if (global.asking) celebrate();
+}
+Plymouth.SetDisplayNormalFunction(normal_callback);
+
+# Without a passphrase, they start to dance by themselves
+fun progress_callback(time, progress) {
+  if (!global.asking && time > 6) celebrate();
+}
+Plymouth.SetBootProgressFunction(progress_callback);
+
+### MESSAGES ###
+
+fun message_callback(text) {
+  message.image = Image.Text(text, @TEXT@);
+  message.sprite = Sprite(message.image);
+  place(message.sprite, message.image, 960, 40, 3000);
+}
+Plymouth.SetDisplayMessageFunction(message_callback);
+
+fun hide_message_callback(text) {
+  message.sprite = null;
+}
+Plymouth.SetHideMessageFunction(hide_message_callback);

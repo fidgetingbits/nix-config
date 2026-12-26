@@ -25,7 +25,10 @@
   stylix.polarity = "light";
 
   ${namespace} = {
-    plymouth-shards.enable = true;
+    boot-screen = {
+      enable = true;
+      scenes = [ "campfire" ];
+    };
     luks-keyring-unlock.enable = true;
     locale.enable = true;
     gnome.enable = true;
