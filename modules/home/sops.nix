@@ -35,6 +35,43 @@ let
   useFido2 = osConfig.hostSpec.useYubikey && lib.pathExists fido2Identities;
   fido2KeyFile = "${config.xdg.configHome}/sops/age/fido2.txt";
 
+  # Prints only the identities of the plugged-in YubiKeys (by serial, from
+  # yubikey.identifiers), so sops doesn't ask for a PIN once per other key.
+  # Falls back to every identity if none is recognised.
+  sopsAgeIdentity =
+    let
+      serials =
+        (osConfig.yubikey.identifiers or { })
+        |> lib.mapAttrsToList (name: id: "[${lib.toString id}]=${lib.escapeShellArg name}")
+        |> lib.concatStringsSep " ";
+    in
+    pkgs.writeShellApplication {
+      name = "sops-age-identity";
+      runtimeInputs = [
+        pkgs.gawk
+        pkgs.yubikey-manager
+      ];
+      text = ''
+        file=${fido2KeyFile}
+        declare -A names=(${serials})
+        wanted=()
+        for serial in $(ykman list --serials 2>/dev/null || true); do
+          [ -n "''${names[$serial]:-}" ] && wanted+=("''${names[$serial]}")
+        done
+        if [ "''${#wanted[@]}" -gt 0 ]; then
+          out=$(awk -v want=" ''${wanted[*]} " '
+            /^# yubikey: / { name = $3 }
+            /^AGE-PLUGIN-/ && index(want, " " name " ") { print }
+          ' "$file")
+          if [ -n "$out" ]; then
+            echo "$out"
+            exit 0
+          fi
+        fi
+        cat "$file"
+      '';
+    };
+
   workSecrets = "${sopsFolder}/work.yaml";
   workSopsSecrets = lib.optionalAttrs osConfig.hostSpec.isWork (
     secrets.work.sops workSecrets homeDirectory sopsFolder
@@ -106,7 +143,10 @@ in
     };
 
     xdg.configFile."sops/age/fido2.txt" = lib.mkIf useFido2 { source = fido2Identities; };
-    home.packages = lib.optional useFido2 pkgs.age-plugin-fido2-hmac;
-    home.sessionVariables = lib.mkIf useFido2 { SOPS_AGE_KEY_FILE = fido2KeyFile; };
+    home.packages = lib.optionals useFido2 [
+      pkgs.age-plugin-fido2-hmac
+      sopsAgeIdentity
+    ];
+    home.sessionVariables = lib.mkIf useFido2 { SOPS_AGE_KEY_CMD = lib.getExe sopsAgeIdentity; };
   };
 }
