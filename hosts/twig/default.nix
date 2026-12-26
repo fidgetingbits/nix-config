@@ -23,12 +23,8 @@
   console.earlySetup = lib.mkDefault true;
 
   ${namespace} = {
-    keyd.enable = true;
-    locale.enable = true;
-    icons.enable = true;
-    resolved.enable = true;
+    roles.workstation.enable = true;
     opensnitch.enable = true;
-    fonts.enable = true;
     logind.enable = true;
     modules.hardware.radeon.enable = true;
     services.backup.enable = false;

@@ -15,10 +15,7 @@
       providerHosts = [ "twig" ];
       defaultProvider = lib.mkDefault "twig";
     };
-    atuin = {
-      enable = true;
-      sync.enable = false;
-    };
+    atuin.sync.enable = false;
   };
 
   programs.voxtype.settings = {

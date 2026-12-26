@@ -30,23 +30,6 @@ in
   # networking.interfaces.wlo1.useDHCP = false;
   # systemd.network.netdevs.wlo1.enable = false;
 
-  services.remoteLuksUnlock = {
-    enable = true;
-    notify.to = config.hostSpec.email.${config.hostSpec.hostName}.alerts;
-    ssh.users = [
-      "aa"
-      "ta"
-    ];
-  };
-  services.logind.settings.Login.HandlePowerKey = lib.mkForce "reboot";
-  services.dyndns.enable = true;
-
-  services.btrfs.autoScrub = {
-    enable = true;
-    interval = "monthly"; # This raid uses nvme's
-    # Defaults to all filesystems
-  };
-
   # Connect our NUT client to the UPS on the network
   services.ups = {
     client.enable = true;
@@ -57,57 +40,15 @@ in
   };
 
   ${namespace} = {
-    tpmSshKeys.enable = true;
-    resolved.enable = true;
-    logind.enable = true;
-    # Admin access goes through ooze. moth is a direct peer, so traffic between the two
-    # doesn't. We connect to moth, so nothing needs to be forwarded to myth.
-    wireguard = {
-      enable = true;
-      role = "client";
-      directPeers = [
-        {
-          host = wg-subnet.hosts.moth;
-          endpoint = "moth.${domain}";
-        }
-      ];
-    };
-    services.monit = {
-      enable = true;
-      usage = {
-        fileSystem = {
-          enable = true;
-          # FIXME:This should be automated from disko subvolume parsing or something
-          fileSystems = {
-            rootfs = {
-              path = "/";
-            };
-            storage = {
-              path = "/mnt/storage";
-            };
-          };
-        };
-      };
-      health = {
-        disks = {
-          enable = true;
-          smart.disks = map (d: lib.baseNameOf d) config.introdus.disks.raidDisks;
-          emmc = {
-            enable = true;
-            disks = {
-              "mmc-DV4064_0x6101b932" = { };
-            };
-          };
-        };
-        mdadm = {
-          enable = true;
-          disks = [ "md127" ];
-        };
-        btrfs = {
-          enable = true;
-          inherit (config.services.btrfs.autoScrub) fileSystems;
-        };
-      };
-    };
+    roles.storage-server.enable = true;
+    # moth is a direct peer, so traffic between the two doesn't go through ooze. We connect
+    # to moth, so nothing needs to be forwarded to myth.
+    wireguard.directPeers = [
+      {
+        host = wg-subnet.hosts.moth;
+        endpoint = "moth.${domain}";
+      }
+    ];
+    services.monit.health.disks.emmc.disks."mmc-DV4064_0x6101b932" = { };
   };
 }

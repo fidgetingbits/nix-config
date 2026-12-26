@@ -16,20 +16,16 @@
   ];
 
   ${namespace} = {
+    roles.workstation.enable = true;
     tpmSshKeys.enable = true;
     gns3.enable = true;
     services.syncthing.enable = true;
     # libvirt.enable = true;
     # binaryninja.enable = true;
     # cynthion.enable = true;
-    keyd.enable = true;
     printing.enable = true;
-    locale.enable = true;
     podman.enable = true;
     wireshark.enable = true;
-    resolved.enable = true;
-    icons.enable = true;
-    fonts.enable = true;
     saleae.enable = true;
     remote-builder.enable = true;
     services.backup = {

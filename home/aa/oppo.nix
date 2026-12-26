@@ -24,23 +24,8 @@
     };
   };
   ${namespace} = {
-    sops.enable = true;
-    desktop.enable = true;
-    development.enable = true;
-    helper-scripts.enable = true;
-    gpg.enable = true;
     fcitx5.enable = true;
-    audio-tools.enable = true;
-    ghostty.enable = true;
-    media.enable = true;
-    protonvpn.enable = true;
     gnome-terminal.enable = true;
-    document.enable = true;
-    gui-utilities.enable = true;
-    atuin = {
-      enable = true;
-      sync.enable = true;
-    };
     language-learning.enable = true;
   };
   introdus.firefox.autoRestart = true;

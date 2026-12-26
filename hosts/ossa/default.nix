@@ -27,24 +27,20 @@
   boot.supportedFilesystems = [ "ntfs" ];
 
   ${namespace} = {
+    roles.workstation.enable = true;
     tpmSshKeys.enable = true;
     # services.syncthing.enable = true;
     # libvirt.enable = true;
     # binaryninja.enable = true;
     # cynthion.enable = true; # FIXME: Temporary to work around build error on update
-    keyd.enable = true;
     printing.enable = true;
-    locale.enable = true;
-    icons.enable = true;
     podman.enable = true;
     wireshark.enable = true;
     saleae.enable = true;
-    resolved.enable = true;
     opensnitch.enable = true;
     startpage.enable = true;
     gaming.enable = true;
     distributed-builds.enable = true;
-    fonts.enable = true;
     logind.enable = true;
     iphone-backup.enable = true;
     hardening.memoryDebugChecks = true;

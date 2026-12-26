@@ -111,15 +111,11 @@ in
   };
 
   ${namespace} = {
+    roles.workstation.enable = true;
     tpmSshKeys.enable = true;
     # libvirt.enable = true;
-    keyd.enable = true;
-    locale.enable = true;
-    resolved.enable = true;
     gaming.enable = true;
     remote-builder.enable = true;
-    fonts.enable = true;
-    icons.enable = true;
     nzxt.enable = true;
     iphone-backup.enable = true;
     networking.granularFirewall.enable = true;

@@ -32,24 +32,10 @@
 
   services.snixembed.enable = osConfig.hostSpec.voiceCoding;
   ${namespace} = {
-    sops.enable = true;
-    desktop.enable = true;
-    helper-scripts.enable = true;
-    development.enable = true;
-    gpg.enable = true;
-    audio-tools.enable = true;
-    media.enable = true;
-    graphics.enable = true;
     remmina.enable = true;
     chat.enable = true;
     reversing.enable = true;
-    ghostty.enable = true;
     gnome-terminal.enable = true;
-    atuin = {
-      enable = true;
-      sync.enable = true;
-    };
-    yazi.enable = true;
     wine.enable = true;
   };
 

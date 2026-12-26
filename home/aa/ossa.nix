@@ -61,10 +61,6 @@ in
     ebooks.enable = true;
     remmina.enable = true;
     chat.enable = true;
-    atuin = {
-      enable = true;
-      sync.enable = true;
-    };
     language-learning.enable = true;
     rclone.wiki.enable = true;
   };

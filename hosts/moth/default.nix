@@ -15,20 +15,6 @@ in
     (lib.custom.scanPaths ./.) # Load all extra host-specific *.nix files
   ];
 
-  services.dyndns.enable = true;
-
-  services.remoteLuksUnlock = {
-    enable = true;
-    notify.to = config.hostSpec.email.${config.hostSpec.hostName}.alerts;
-    ssh.users = [
-      "aa"
-      "ta"
-    ];
-  };
-
-  # Override the physical key to reboot on short press
-  services.logind.settings.Login.HandlePowerKey = lib.mkForce "reboot";
-
   # Setup NUT server and corresponding client for USB-attached UPS device
   services.ups = {
     server.enable = true;
@@ -48,65 +34,12 @@ in
   # Try to avoid bluez package
   hardware.bluetooth.enable = lib.mkForce false;
 
-  services.btrfs.autoScrub = {
-    enable = true;
-    interval = "monthly"; # Because of this raid uses nvme's
-    # Defaults to all filesystems
-    # fileSystems = [
-    #   "/"
-    #   "/mnt/storage"
-    # ];
-  };
-
   ${namespace} = {
-    tpmSshKeys.enable = true;
-    resolved.enable = true;
-    logind.enable = true;
-    # Admin access goes through ooze. myth is a direct peer, so traffic between the two
-    # doesn't. myth connects to us, so the wireguard and rosenpass UDP ports need to be
-    # forwarded to moth.
-    wireguard = {
-      enable = true;
-      role = "client";
-      directPeers = [ { host = wg-subnet.hosts.myth; } ];
-    };
-    services.monit = {
-      enable = true;
-      usage = {
-        fileSystem = {
-          enable = true;
-          # FIXME:This should be automated from disko subvolume parsing or something
-          fileSystems = {
-            rootfs = {
-              path = "/";
-            };
-            storage = {
-              path = "/mnt/storage";
-            };
-          };
-        };
-      };
-      health = {
-        disks = {
-          enable = true;
-          smart.disks = map (d: lib.baseNameOf d) config.introdus.disks.raidDisks;
-          emmc = {
-            enable = true;
-            disks = {
-              "mmc-SCA64G_0x56567305" = { };
-            };
-          };
-        };
-        mdadm = {
-          enable = true;
-          disks = [ "md127" ];
-        };
-        btrfs = {
-          enable = true;
-          inherit (config.services.btrfs.autoScrub) fileSystems;
-        };
-      };
-    };
+    roles.storage-server.enable = true;
+    # myth is a direct peer, so traffic between the two doesn't go through ooze. myth
+    # connects to us, so the wireguard and rosenpass UDP ports need to be forwarded to moth.
+    wireguard.directPeers = [ { host = wg-subnet.hosts.myth; } ];
+    services.monit.health.disks.emmc.disks."mmc-SCA64G_0x56567305" = { };
 
     services.forgejo = {
       enable = true;

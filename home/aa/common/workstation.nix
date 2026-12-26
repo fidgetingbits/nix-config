@@ -74,20 +74,7 @@
   home.sessionVariables.MESA_LOG_FILE = "/dev/null";
 
   ${namespace} = {
-    sops.enable = true;
-    desktop.enable = true;
-    development.enable = true;
-    helper-scripts.enable = true;
-    gpg.enable = true;
-    audio-tools.enable = true;
-    ghostty.enable = true;
-    media.enable = true;
-    graphics.enable = true;
-    protonvpn.enable = true;
-    document.enable = true;
-    gui-utilities.enable = true;
     reversing.enable = true;
-    yazi.enable = true;
     wine.enable = true;
     llm.cli-tools.enable = true;
     dictation.enable = true;
