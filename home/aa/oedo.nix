@@ -8,21 +8,13 @@
   ...
 }:
 {
-  home.packages =
-    (lib.attrValues {
-      inherit (pkgs.introdus)
-        easylkb
-        slideshare-downloader
-        cyberpower-pdu
-        ;
-    })
-    ++ [
-      (pkgs.long-rsync.overrideAttrs (_: {
-        recipients = osConfig.hostSpec.email.olanAdmins;
-        deliverer = osConfig.hostSpec.email.notifier;
-        sshPort = osConfig.hostSpec.networking.ports.tcp.ssh;
-      }))
-    ];
+  home.packages = lib.attrValues {
+    inherit (pkgs.introdus)
+      easylkb
+      slideshare-downloader
+      cyberpower-pdu
+      ;
+  };
 
   introdus.services.awww = {
     enable = true;
@@ -33,6 +25,7 @@
   services.snixembed.enable = osConfig.hostSpec.voiceCoding;
   ${namespace} = {
     remmina.enable = true;
+    long-rsync.enable = true;
     chat.enable = true;
     gnome-terminal.enable = true;
     wine.enable = true;

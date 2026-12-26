@@ -4,18 +4,12 @@
   config,
   pkgs,
   lib,
-  osConfig,
   namespace,
   ...
 }:
 {
   home.packages = [
     pkgs.introdus.easylkb
-    (pkgs.long-rsync.overrideAttrs (_: {
-      recipients = osConfig.hostSpec.email.olanAdmins;
-      deliverer = osConfig.hostSpec.email.notifier;
-      sshPort = osConfig.hostSpec.networking.ports.tcp.ssh;
-    }))
   ];
 
   home.file.".config/nox/nox.toml".source = (pkgs.formats.toml { }).generate "config.toml" {
@@ -74,6 +68,7 @@
   home.sessionVariables.MESA_LOG_FILE = "/dev/null";
 
   ${namespace} = {
+    long-rsync.enable = true;
     wine.enable = true;
     llm.cli-tools.enable = true;
     dictation.enable = true;
