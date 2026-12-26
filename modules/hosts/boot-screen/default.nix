@@ -1,8 +1,10 @@
-# Our own animated boot screens, coloured by stylix.
+# Our own animated boot screens.
 #
-# campfire: ghosts in a forest clearing walk to the fire with every character of
-#   the LUKS passphrase, hold hands, and dance once the disk is unlocked.
-# shards: a cut gem floats in loose shards, which snap together on unlock.
+# campfire: friends in a painted forest walk to the fire with every character of
+#   the LUKS passphrase. Once the disk is unlocked they dance, and the stars
+#   connect into the host's name.
+# shards: a cut gem in stylix's colours floats in loose shards, which snap
+#   together on unlock.
 #
 # With more than one scene, every boot picks one at random.
 {
@@ -21,14 +23,7 @@ let
   settings = {
     campfire = {
       inherit (cfg) label;
-      night = "#0b1230"; # It's always night here, also with a light theme
-      moon = "#f6efd2";
-      ghost = "#8df0a8";
-      blue = colors.base0D;
-      green = colors.base0B;
-      flame = colors.base09;
-      ember = colors.base08;
-      glow = "#ffd76a";
+      pictures = lib.mapAttrs (_: picture: "${picture}") cfg.pictures;
     };
     shards = {
       inherit (cfg) label;
@@ -102,6 +97,16 @@ in
       example = [ "campfire" ];
       description = "Scenes to show. Every boot picks one of them at random.";
     };
+    pictures = lib.mkOption {
+      type = lib.types.attrsOf lib.types.path;
+      default = { };
+      example = lib.literalExpression "{ pale = ./friend.png; }";
+      description = ''
+        PNGs to use instead of the drawn characters in the campfire scene, by
+        name: pale, wanderer, hedgehog or mouse. They need a transparent
+        background, and should look to the right.
+      '';
+    };
     label = lib.mkOption {
       type = lib.types.str;
       default = config.networking.hostName;
@@ -114,7 +119,7 @@ in
     assertions = [
       {
         assertion = config.stylix.enable;
-        message = "${namespace}.boot-screen takes its colours from stylix, so it needs hostSpec.isAutoStyled.";
+        message = "${namespace}.boot-screen replaces stylix's boot screen, so it needs hostSpec.isAutoStyled.";
       }
     ];
 

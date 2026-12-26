@@ -13,10 +13,24 @@ import sys
 from pathlib import Path
 
 WIDTH, HEIGHT = 1920, 1080
-MOON = (1480, 260)
+HORIZON = 700
+MOON = (430, 420)
 FIRE = (960, 800)
 FLAMES = 10  # Frames in the fire's loop
-STAR_NAME = (270, 80, 290)  # Left, top and height of the name in the stars
+STAR_NAME = (690, 85, 270)  # Left, top and height of the name in the stars
+
+SKY = "#3c8096"
+DEEP = "#173a4d"
+INK = "#12303e"
+CLOUD = "#c3dde2"
+YELLOW = "#ffd95c"
+ORANGE = "#f59a3c"
+RED = "#e2552d"
+GREEN = "#2f8a5b"
+CREAM = "#fff6dc"
+PAPER = "#fbfbf6"
+
+CHARACTERS = "pale", "wanderer", "hedgehog", "mouse"
 
 # Letters as strokes between stars. Each pair of digits is an x from 0 to 4 and
 # a y from 0 (top) to 6 (bottom).
@@ -97,195 +111,535 @@ def path(points):
     return "M" + "L".join(f"{x:.1f},{y:.1f}" for x, y in points) + "Z"
 
 
+def rough(name, amount, frequency=0.03):
+    """A filter that makes edges look painted by hand."""
+    return (
+        f'<filter id="{name}" x="-10%" y="-10%" width="120%" height="120%">'
+        f'<feTurbulence type="fractalNoise" baseFrequency="{frequency}" numOctaves="3" seed="4"/>'
+        f'<feDisplacementMap in="SourceGraphic" scale="{amount}" '
+        'xChannelSelector="R" yChannelSelector="G"/></filter>'
+    )
+
+
 ### BACKGROUND ###
 
 
-def pine(rng, x, base, height):
-    """A pine tree as one outline: drooping branches down both sides."""
-    tiers = rng.randint(7, 10)
-    left, right = [], []
-    for i in range(tiers):
-        top = base - height * (1 - i / (tiers + 0.6))
-        reach = height * 0.21 * ((i + 1) / tiers) ** 0.85
-        tip = top + height * 0.15
-        for side, sign in (left, -1), (right, 1):
-            spread = reach * rng.uniform(0.85, 1.15)
-            side.append((x + sign * spread, tip + rng.uniform(-3, 3)))
-            side.append((x + sign * spread * 0.42, tip - height * 0.035))
-    trunk = height * 0.018
-    foot = [(x + trunk, base - height * 0.05), (x + trunk, base + 30)]
-    foot += [(x - trunk, base + 30), (x - trunk, base - height * 0.05)]
-    outline = path([(x, base - height), *right, *foot, *reversed(left)])
-    return f'<path d="{outline}"/>'
+def cloud(rng, x, y, width, opacity):
+    """A long flat cloud made of a few brush strokes."""
+    strokes = []
+    for i in range(5):
+        length = width * rng.uniform(0.45, 1)
+        left = x + rng.uniform(0, width - length)
+        line = y + i * 13
+        strokes.append(
+            f'<path d="M{left:.0f},{line} q{length * 0.3:.0f},{-rng.uniform(12, 26):.0f} '
+            f'{length * 0.6:.0f},-6 t{length * 0.4:.0f},10 q{-length * 0.4:.0f},16 {-length:.0f},-4Z"/>'
+        )
+    return f'<g fill="{CLOUD}" opacity="{opacity}" filter="url(#brush)">{"".join(strokes)}</g>'
 
 
-def tree_line(rng, base, height, spacing, clearing=None):
-    """Pines across the canvas, lower and further apart around a clearing."""
-    trees = []
-    x = -60
-    while x < WIDTH + 60:
-        tall = height * rng.uniform(0.7, 1.15)
-        ground = base + rng.uniform(-8, 8)
-        if clearing is None or abs(x - WIDTH / 2) > clearing:
-            trees.append(pine(rng, x, ground, tall))
-        x += spacing * rng.uniform(0.6, 1.3)
-    return "".join(trees)
+def pointed_tree(rng, x, base, height, color):
+    """A tall cone with brushed bark, and moonlight on the side of the moon."""
+    half = height * rng.uniform(0.17, 0.23)
+    lit = 1 if x < MOON[0] else -1
+    glow = max(0.12, 1 - abs(x - MOON[0]) / 1100)
+    tree = (
+        f'<path d="M{x},{base - height} Q{x + half * 0.5:.0f},{base - height * 0.4:.0f} {x + half:.0f},{base} '
+        f'H{x - half:.0f} Q{x - half * 0.5:.0f},{base - height * 0.4:.0f} {x},{base - height}Z" fill="{color}"/>'
+    )
+    tree += (
+        f'<path d="M{x},{base - height} Q{x + lit * half * 0.5:.0f},{base - height * 0.4:.0f} '
+        f'{x + lit * half * 0.8:.0f},{base - height * 0.2:.0f}" stroke="{YELLOW}" stroke-width="5" '
+        f'stroke-linecap="round" fill="none" opacity="{glow:.2f}"/>'
+    )
+    strokes = ""
+    for _ in range(9):
+        down = rng.uniform(0.3, 0.92)
+        sx = x + rng.uniform(-0.6, 0.6) * half * down
+        sy = base - height * (1 - down)
+        strokes += f"M{sx:.0f},{sy:.0f} l{(sx - x) * 0.12:.1f},{height * 0.07:.1f}"
+    tree += f'<path d="{strokes}" stroke="{mix(color, CLOUD, 0.28)}" stroke-width="2.5" fill="none" opacity="0.7"/>'
+    return tree
 
 
-def background(settings, rng):
-    night, blue = settings["night"], settings["blue"]
-    moon, flame = settings["moon"], settings["flame"]
+def round_tree(x, base, size, color):
+    crown = "".join(
+        f'<ellipse cx="{x + dx * size}" cy="{base - (1.05 + dy) * size}" rx="{0.46 * size}" ry="{0.36 * size}" fill="{color}"/>'
+        for dx, dy in ((-0.35, 0), (0.35, 0.03), (0, 0.27))
+    )
+    branches = (
+        f'<path d="M{x},{base} V{base - size * 0.9} M{x},{base - size * 0.45} l{-size * 0.32},{-size * 0.42} '
+        f'M{x},{base - size * 0.5} l{size * 0.3},{-size * 0.4}" stroke="{INK}" stroke-width="{size * 0.075}" '
+        'stroke-linecap="round" fill="none"/>'
+    )
+    return crown + branches
+
+
+def tent(x, base):
+    top = (x, base - 330)
+    side, edge = GREEN, mix(GREEN, INK, 0.35)
+    return (
+        f'<path d="M{top[0]},{top[1]} L{x + 330},{base - 26} L{x + 95},{base + 28}Z" fill="{side}"/>'
+        f'<path d="M{top[0]},{top[1]} L{x + 95},{base + 28} L{x - 150},{base}Z" fill="{INK}"/>'
+        f'<path d="M{top[0]},{top[1]} Q{x - 40},{base - 130} {x - 150},{base} L{x - 105},{base + 5} '
+        f'Q{x - 12},{base - 110} {top[0]},{top[1]}Z" fill="{edge}"/>'
+        f'<path d="M{top[0]},{top[1]} Q{x + 22},{base - 130} {x + 45},{base + 17} L{x + 95},{base + 28}Z" fill="{edge}"/>'
+        f'<path d="M{top[0]},{top[1]} L{x - 150},{base} M{top[0]},{top[1]} L{x + 95},{base + 28}" '
+        f'stroke="{YELLOW}" stroke-width="6" stroke-linecap="round" fill="none"/>'
+        f'<path d="M{x},{base - 370} V{base - 325} M{x + 330},{base - 56} V{base - 6} M{x + 95},{base - 8} V{base + 44}" '
+        f'stroke="{CREAM}" stroke-width="6" stroke-linecap="round" fill="none"/>'
+        f'<path d="M{x + 60},{base - 210} l38,95 M{x + 130},{base - 140} l58,72 M{x + 75},{base - 130} l30,85" '
+        f'stroke="{mix(GREEN, INK, 0.3)}" stroke-width="4" stroke-linecap="round" fill="none"/>'
+    )
+
+
+def leaf(x, y, length, angle, color):
+    return (
+        f'<g transform="translate({x} {y}) rotate({angle})">'
+        f'<path d="M0,0 Q{length * 0.24},{-length * 0.5} 0,{-length} Q{-length * 0.24},{-length * 0.5} 0,0Z" fill="{color}"/>'
+        f'<path d="M0,0 V{-length * 0.9}" stroke="{mix(color, CLOUD, 0.45)}" stroke-width="3" fill="none"/></g>'
+    )
+
+
+def lantern_flower(x, y, size, base_y):
+    """A bud that glows like a small lamp."""
+    return (
+        f'<path d="M{x},{y} Q{x - 10},{(y + base_y) / 2} {x - 45},{base_y}" stroke="#7d7440" stroke-width="5" fill="none"/>'
+        f'<circle cx="{x}" cy="{y - size * 0.7}" r="{size * 1.9}" fill="url(#lamp)"/>'
+        f'<ellipse cx="{x}" cy="{y}" rx="{size * 0.6}" ry="{size * 0.72}" fill="#4f9cab"/>'
+        f'<path d="M{x - size * 0.55},{y - size * 0.2} L{x - size * 0.7},{y - size * 1.3} L{x - size * 0.25},{y - size * 0.85} '
+        f"L{x},{y - size * 1.5} L{x + size * 0.25},{y - size * 0.85} L{x + size * 0.7},{y - size * 1.3} "
+        f'L{x + size * 0.55},{y - size * 0.2} Q{x},{y + size * 0.2} {x - size * 0.55},{y - size * 0.2}Z" fill="{YELLOW}"/>'
+    )
+
+
+def background(rng):
+    down = 'x1="0" y1="0" x2="0" y2="1"'
     defs = "".join(
         [
             gradient(
                 "sky",
                 [
-                    (0, night, 1),
-                    (0.45, mix(night, blue, 0.2), 1),
-                    (0.75, mix(night, blue, 0.42), 1),
+                    (0, mix(SKY, DEEP, 0.55), 1),
+                    (0.4, SKY, 1),
+                    (0.68, mix(SKY, CLOUD, 0.38), 1),
                 ],
                 "linearGradient",
-                'x1="0" y1="0" x2="0" y2="1"',
+                down,
             ),
-            gradient(
-                "halo", [(0, moon, 0.42), (0.3, moon, 0.15), (0.6, blue, 0.07), (1, blue, 0)]
-            ),
-            gradient("moon", [(0, "#ffffff", 1), (0.7, moon, 1), (1, mix(moon, blue, 0.18), 1)]),
+            gradient("halo", [(0, YELLOW, 0.6), (0.38, YELLOW, 0.3), (1, YELLOW, 0)]),
             gradient(
                 "ground",
-                [(0, mix(night, blue, 0.16), 1), (1, mix(night, "#000000", 0.35), 1)],
+                [
+                    (0, mix(SKY, DEEP, 0.45), 1),
+                    (0.45, mix(SKY, CLOUD, 0.1), 1),
+                    (1, DEEP, 1),
+                ],
                 "linearGradient",
-                'x1="0" y1="0" x2="0" y2="1"',
+                down,
             ),
-            gradient("warm", [(0, flame, 0.5), (0.4, flame, 0.2), (1, flame, 0)]),
-            blur("mist", 26),
-            blur("soft", 3),
+            gradient("warm", [(0, YELLOW, 0.75), (0.3, ORANGE, 0.36), (1, ORANGE, 0)]),
+            gradient("lamp", [(0, YELLOW, 0.5), (1, YELLOW, 0)]),
+            rough("brush", 22, 0.022),
+            rough("edge", 9, 0.045),
+            '<filter id="paint" x="0" y="0" width="100%" height="100%">'
+            '<feTurbulence type="fractalNoise" baseFrequency="0.004 0.09" numOctaves="4" seed="9"/>'
+            '<feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0.9 0 0 0 -0.4"/></filter>',
         ]
     )
-    body = [f"<defs>{defs}</defs>", f'<rect width="{WIDTH}" height="{HEIGHT}" fill="url(#sky)"/>']
-
-    for _ in range(320):
-        x, y = rng.uniform(0, WIDTH), rng.uniform(0, 640)
-        size, shine = rng.choice([0.7, 0.9, 1.2, 1.6]), rng.uniform(0.2, 0.75) * (1 - y / 900)
-        body.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{size}" fill="#fff" opacity="{shine:.2f}"/>')
+    body = [
+        f"<defs>{defs}</defs>",
+        f'<rect width="{WIDTH}" height="{HEIGHT}" fill="url(#sky)"/>',
+    ]
 
     x, y = MOON
-    body.append(f'<circle cx="{x}" cy="{y}" r="430" fill="url(#halo)"/>')
-    body.append(f'<circle cx="{x}" cy="{y}" r="108" fill="url(#moon)"/>')
-    crater = mix(moon, blue, 0.25)
-    for dx, dy, r in (-38, -30, 24), (28, -48, 13), (36, 22, 29), (-22, 44, 17), (-62, 18, 10), (4, 0, 9):
-        body.append(f'<circle cx="{x + dx}" cy="{y + dy}" r="{r}" fill="{crater}" opacity="0.4"/>')
+    body.append(f'<circle cx="{x}" cy="{y}" r="330" fill="url(#halo)"/>')
+    body.append(
+        f'<circle cx="{x + 14}" cy="{y + 8}" r="186" stroke="{CLOUD}" stroke-width="5" fill="none" '
+        'opacity="0.55" filter="url(#edge)"/>'
+    )
+    body.append(
+        f'<circle cx="{x}" cy="{y}" r="140" fill="{YELLOW}" filter="url(#edge)"/>'
+    )
+    body.append(
+        f'<path d="M{x - 128},{y + 42} q130,-22 262,-4 q-20,24 -120,24 q-80,14 -128,2Z" '
+        f'fill="{ORANGE}" opacity="0.32" filter="url(#edge)"/>'
+    )
+    body += [
+        cloud(rng, 40, 285, 820, 0.62),
+        cloud(rng, 330, 520, 640, 0.5),
+        cloud(rng, 1330, 70, 700, 0.5),
+        cloud(rng, 1130, 395, 480, 0.42),
+        cloud(rng, -160, 90, 560, 0.35),
+    ]
 
-    # Three rows of forest, darker towards the viewer, with mist in between
-    rows = [(640, 210, 34, None, 0.27), (690, 300, 52, None, 0.17), (745, 400, 82, 430, 0.07)]
-    for base, height, spacing, clearing, tint in rows:
-        shade = mix(night, blue, tint)
-        # Undergrowth, so the gaps between the trees get darker towards the ground
-        fade = gradient(
-            f"row{base}", [(0, shade, 0), (1, shade, 1)], "linearGradient", 'x1="0" y1="0" x2="0" y2="1"'
-        )
-        body.append(
-            f'<defs>{fade}</defs><rect y="{base - height * 0.6}" width="{WIDTH}" '
-            f'height="{height * 0.6 + 1}" fill="url(#row{base})"/>'
-        )
-        body.append(f'<g fill="{shade}">{tree_line(rng, base, height, spacing, clearing)}</g>')
-        body.append(f'<rect y="{base}" width="{WIDTH}" height="{HEIGHT - base}" fill="{shade}"/>')
-        body.append(
-            f'<ellipse cx="{WIDTH / 2}" cy="{base + 5}" rx="1150" ry="26" '
-            f'fill="{mix(blue, moon, 0.4)}" opacity="0.13" filter="url(#mist)"/>'
-        )
+    # Small stars. The name later connects brighter ones, which the script draws
+    for _ in range(90):
+        sx, sy = rng.uniform(0, WIDTH), rng.uniform(0, 480)
+        if math.hypot(sx - x, sy - y) > 230:
+            body.append(
+                f'<circle cx="{sx:.0f}" cy="{sy:.0f}" r="{rng.uniform(1, 2.2):.1f}" fill="{CREAM}" '
+                f'opacity="{rng.uniform(0.35, 0.8):.2f}"/>'
+            )
+
+    for base, height, spacing, tint in (
+        (HORIZON - 5, 150, 40, 0.42),
+        (HORIZON + 25, 235, 74, 0.12),
+    ):
+        trees, tx = [], -20
+        while tx < WIDTH + 40:
+            color = mix(INK, mix(SKY, "#6a7898", 0.4), tint + rng.uniform(-0.05, 0.14))
+            trees.append(
+                pointed_tree(rng, int(tx), base, height * rng.uniform(0.6, 1.2), color)
+            )
+            tx += spacing * rng.uniform(0.6, 1.35)
+        body.append(f'<g filter="url(#edge)">{"".join(trees)}</g>')
+    body.append(
+        '<g filter="url(#edge)">'
+        + round_tree(1105, HORIZON + 32, 145, "#2c6f73")
+        + round_tree(560, HORIZON + 34, 120, "#6d93a6")
+        + round_tree(1765, HORIZON + 45, 175, "#517f95")
+        + "</g>"
+    )
 
     body.append(
-        f'<path d="M0,735 Q480,690 960,702 T{WIDTH},730 V{HEIGHT} H0Z" fill="url(#ground)"/>'
+        f'<path d="M0,{HORIZON + 22} Q500,{HORIZON - 12} 960,{HORIZON + 8} T{WIDTH},{HORIZON + 26} V{HEIGHT + 40} H0Z" '
+        'fill="url(#ground)" filter="url(#edge)"/>'
     )
-    x, y = FIRE
-    body.append(f'<ellipse cx="{x}" cy="{y + 25}" rx="640" ry="205" fill="url(#warm)"/>')
+    fx, fy = FIRE
+    body.append(
+        f'<ellipse cx="{fx}" cy="{fy + 20}" rx="620" ry="190" fill="url(#warm)"/>'
+    )
+    dashes = ""
+    for _ in range(46):
+        angle, far = rng.uniform(0, 2 * math.pi), rng.uniform(0.3, 1)
+        dx, dy = fx + 480 * far * math.cos(angle), fy + 25 + 130 * far * math.sin(angle)
+        dashes += f"M{dx:.0f},{dy:.0f} q{rng.uniform(30, 60):.0f},-3 {rng.uniform(70, 130):.0f},{rng.uniform(-3, 3):.0f}"
+    body.append(
+        f'<path d="{dashes}" stroke="{YELLOW}" stroke-width="3" stroke-linecap="round" fill="none" '
+        'opacity="0.5" filter="url(#edge)"/>'
+    )
+    body.append(f'<g filter="url(#edge)">{tent(1490, 790)}</g>')
 
-    # Tufts of grass and small stones, lit where they are close to the fire
-    for _ in range(420):
-        gx, gy = rng.uniform(0, WIDTH), rng.uniform(745, 1070)
-        near = max(0, 1 - math.hypot((gx - x) / 620, (gy - y) / 230))
-        color = mix(mix(night, settings["green"], 0.16), flame, 0.45 * near)
-        tall = rng.uniform(7, 15) * (0.5 + (gy - 700) / 400)
-        blades = "".join(
-            f"M{gx + d:.0f},{gy:.0f}q{d * 0.3:.1f},{-tall * 0.6:.1f} {d * 1.4:.1f},{-tall:.1f}"
-            for d in (-4, 0, 4)
+    flowers = ""
+    for tx, ty, size in (
+        (1290, 800, 30),
+        (1335, 775, 24),
+        (1690, 835, 32),
+        (1745, 800, 26),
+        (1640, 862, 24),
+        (195, 800, 24),
+    ):
+        flowers += (
+            f'<path d="M{tx},{ty} v{size * 1.8}" stroke="{INK}" stroke-width="4"/>'
         )
-        body.append(f'<path d="{blades}" stroke="{color}" stroke-width="1.6" fill="none"/>')
+        flowers += "".join(
+            leaf(tx, ty + 4, size * 1.35, angle, RED) for angle in (-62, -28, 5, 38, 68)
+        )
+    body.append(f'<g filter="url(#edge)">{flowers}</g>')
+
     for i in range(13):
         angle = 2 * math.pi * i / 13
-        sx, sy = x + 88 * math.cos(angle), y + 8 + 27 * math.sin(angle)
+        sx, sy = fx + 90 * math.cos(angle), fy + 10 + 27 * math.sin(angle)
         body.append(
-            f'<ellipse cx="{sx:.0f}" cy="{sy:.0f}" rx="{rng.uniform(12, 17):.0f}" ry="9" '
-            f'fill="{mix(mix(night, blue, 0.3), flame, 0.22)}"/>'
+            f'<ellipse cx="{sx:.0f}" cy="{sy:.0f}" rx="{rng.uniform(12, 17):.0f}" ry="9" fill="{mix(INK, SKY, 0.35)}"/>'
         )
 
-    # Big trunks frame the clearing
-    front = mix(night, "#000000", 0.5)
-    body.append(f'<g fill="{front}">')
-    for tx, tall in (-10, 1050), (165, 620), (1775, 720), (1935, 1090):
-        body.append(pine(rng, tx, 1010, tall))
-    body.append(f'<path d="M0,950 Q330,935 560,1080 H0Z M{WIDTH},950 Q1590,935 1360,1080 H{WIDTH}Z"/></g>')
+    # Hills and big plants in front
+    front = [
+        f'<path d="M1240,1080 Q1560,985 1940,885 V1120 H1240Z" fill="{mix(SKY, INK, 0.62)}"/>',
+        f'<path d="M-20,960 Q330,985 640,1080 V1120 H-20Z" fill="{mix(SKY, INK, 0.72)}"/>',
+    ]
+    for lx, ly, length, angle, tint in (
+        (30, 1090, 300, -28, 0.5),
+        (110, 1100, 330, 4, 0.35),
+        (230, 1100, 290, 30, 0.55),
+        (20, 1000, 230, -8, 0.25),
+        (170, 1010, 210, 46, 0.4),
+        (330, 1100, 230, 48, 0.3),
+        (90, 960, 170, 26, 0.3),
+        (400, 1110, 180, 14, 0.6),
+    ):
+        front.append(leaf(lx, ly, length, angle, mix("#4f9099", DEEP, tint)))
+    front += [
+        lantern_flower(255, 790, 40, 1000),
+        lantern_flower(345, 880, 36, 1050),
+        lantern_flower(75, 740, 34, 960),
+    ]
+    blades = "".join(
+        f"M{gx},{gy} q{lean * 0.2},{-tall * 0.6} {lean},{-tall}"
+        for gx, gy, lean, tall in (
+            (1500, 1010, -22, 95),
+            (1515, 1010, -4, 130),
+            (1530, 1008, 16, 110),
+            (1545, 1006, 30, 80),
+            (1770, 960, -16, 90),
+            (1784, 958, 4, 120),
+            (1800, 955, 20, 85),
+            (1230, 960, -14, 50),
+            (1242, 960, 3, 72),
+            (1254, 960, 18, 48),
+        )
+    )
+    front.append(
+        f'<path d="{blades}" stroke="{CLOUD}" stroke-width="5" stroke-linecap="round" fill="none" opacity="0.75"/>'
+    )
+    body.append(f'<g filter="url(#edge)">{"".join(front)}</g>')
+
+    # Brush marks over everything
+    body.append(
+        f'<rect width="{WIDTH}" height="{HEIGHT}" filter="url(#paint)" opacity="0.13"/>'
+    )
     return svg(WIDTH, HEIGHT, "".join(body))
+
+
+def rocks():
+    """The stones that the ghosts hide behind, on a 460x150 canvas."""
+    stones = "".join(
+        f'<path d="M{x - w},160 Q{x - w * 1.05},{150 - h} {x - w * 0.1},{150 - h} Q{x + w * 1.1},{150 - h * 0.95} {x + w},160Z" '
+        f'fill="{mix("#7d98a3", INK, tint)}" stroke="{INK}" stroke-width="4"/>'
+        f'<path d="M{x - w * 0.55},{150 - h * 0.72} q{w * 0.35},{-h * 0.16} {w * 0.7},{-h * 0.06}" '
+        f'stroke="{CLOUD}" stroke-width="4" stroke-linecap="round" fill="none" opacity="0.6"/>'
+        for x, w, h, tint in (
+            (90, 78, 74, 0.3),
+            (365, 86, 82, 0.35),
+            (225, 98, 112, 0.2),
+            (140, 56, 46, 0.1),
+            (300, 60, 50, 0.12),
+        )
+    )
+    return svg(460, 150, stones)
 
 
 ### FIRE ###
 
 
-def fire(settings, frame):
+def fire(frame):
     """One frame of the flames. Every wobble fits the loop a whole number of times."""
     turn = 2 * math.pi * frame / FLAMES
     layers = []
     shapes = [
-        (settings["ember"], 62, 185, 0.0, 0.85),
-        (settings["flame"], 47, 145, 1.3, 0.95),
-        (mix(settings["flame"], settings["glow"], 0.75), 31, 100, 2.9, 1),
-        (mix(settings["glow"], "#ffffff", 0.6), 16, 55, 4.1, 1),
+        (ORANGE, 74, 185, 9, 0.0, 0.9),
+        (YELLOW, 60, 155, 8, 1.3, 1),
+        (mix(YELLOW, CREAM, 0.75), 40, 112, 6, 2.9, 1),
     ]
-    for color, half, tall, shift, opacity in shapes:
-        tongues = []
-        for offset, size in (-0.55, 0.62), (0.5, 0.7), (0, 1):
-            wave = turn + shift + offset * 4
-            peak = tall * size * (1 + 0.13 * math.sin(wave) + 0.06 * math.sin(2 * wave))
-            lean = 13 * size * math.sin(wave + 1)
-            cx, w = 120 + offset * half, half * (0.6 + 0.4 * size)
-            tongues.append(
-                f"M{cx - w:.1f},222 C{cx - w * 1.15:.1f},{222 - peak * 0.45:.1f} "
-                f"{cx - w * 0.15 + lean * 0.3:.1f},{222 - peak * 0.55:.1f} {cx + lean:.1f},{222 - peak:.1f} "
-                f"C{cx + w * 0.35 + lean * 0.4:.1f},{222 - peak * 0.6:.1f} "
-                f"{cx + w * 1.15:.1f},{222 - peak * 0.4:.1f} {cx + w:.1f},222 "
-                f"Q{cx:.1f},{222 + w * 0.45:.1f} {cx - w:.1f},222Z"
+    for color, half, tall, count, shift, opacity in shapes:
+        blades = ""
+        for i in range(count):
+            side = 2 * i / (count - 1) - 1
+            wave = turn * (1 + i % 2) + shift + i * 1.9
+            peak = tall * (1 - 0.62 * side * side) * (1 + 0.14 * math.sin(wave))
+            tip = 120 + side * half * 1.35 + 9 * math.sin(wave + 1)
+            foot, w = 120 + side * half * 0.55, half * 0.3
+            blades += (
+                f"M{foot - w:.1f},226 Q{foot - w * 1.3 + side * half * 0.4:.1f},{226 - peak * 0.5:.1f} {tip:.1f},{226 - peak:.1f} "
+                f"Q{foot + w * 1.3 + side * half * 0.4:.1f},{226 - peak * 0.5:.1f} {foot + w:.1f},226Z "
             )
-        layers.append(f'<path d="{" ".join(tongues)}" fill="{color}" opacity="{opacity}"/>')
-    bark, cut = mix("#5a3a28", settings["night"], 0.35), mix("#c9925e", settings["flame"], 0.3)
+        layers.append(f'<path d="{blades}" fill="{color}" opacity="{opacity}"/>')
     logs = "".join(
         f'<g transform="rotate({angle} 120 236)"><rect x="42" y="227" width="156" height="20" rx="9" '
-        f'fill="{bark}"/><ellipse cx="{end}" cy="237" rx="6" ry="9" fill="{cut}"/></g>'
+        f'fill="#4b3327" stroke="{INK}" stroke-width="3"/><ellipse cx="{end}" cy="237" rx="6" ry="9" fill="{ORANGE}"/></g>'
         for angle, end in ((-13, 194), (13, 46))
     )
     return svg(240, 280, "".join(layers) + logs)
 
 
+### CHARACTERS ###
+
+LINE = (
+    f'stroke="{INK}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"'
+)
+
+
+def eyes(x, y, apart, size=5):
+    return "".join(
+        f'<ellipse cx="{x + side * apart}" cy="{y}" rx="{size}" ry="{size * 1.3}" fill="{INK}"/>'
+        f'<circle cx="{x + side * apart + 1.5}" cy="{y - 2.5}" r="1.8" fill="#fff"/>'
+        for side in (-1, 1)
+    )
+
+
+def limbs(color, shoulder, width, up, thick=15):
+    """Both arms, hanging down or thrown up for the dance."""
+    drawn = ""
+    for side in -1, 1:
+        x = 120 + side * width
+        end = (side * 34, -44) if up else (side * 13, 42)
+        bend = (side * 30, -4) if up else (side * 17, 16)
+        arm = f"M{x},{shoulder} q{bend[0]},{bend[1]} {end[0]},{end[1]}"
+        for stroke, extra in (INK, 8), (color, 0):
+            drawn += f'<path d="{arm}" stroke="{stroke}" stroke-width="{thick + extra}" stroke-linecap="round" fill="none"/>'
+    return drawn
+
+
+def pale(shift, up):
+    """Round and white, with long soft ears and a yellow scarf."""
+    turned = shift is None
+    look = 120 + (shift or 0)
+    drawn = f'<path d="M98,240 v12 h-14 M142,240 v12 h14" fill="none" {LINE}/>'
+    drawn += limbs(PAPER, 160, 44, up)
+    for side in -1, 1:
+        ear = look * 0.5 + 60 + side * 27
+        drawn += (
+            f'<path d="M{ear},58 q{side * 12},-42 {side * 30},-26 q{side * 14},24 {side * 4},66 q{side * -14},2 {side * -22},-24Z" '
+            f'fill="{PAPER}" {LINE}/>'
+        )
+    drawn += f'<path d="M120,118 C172,118 184,246 146,246 H94 C56,246 68,118 120,118Z" fill="{PAPER}" {LINE}/>'
+    drawn += f'<ellipse cx="{(look + 120) / 2}" cy="88" rx="50" ry="45" fill="{PAPER}" {LINE}/>'
+    drawn += f'<path d="M80,124 Q120,146 160,124 L163,139 Q120,162 77,139Z" fill="{YELLOW}" {LINE}/>'
+    if turned:
+        return drawn + f'<circle cx="120" cy="222" r="15" fill="{PAPER}" {LINE}/>'
+    drawn += eyes(look, 82, 17)
+    drawn += f'<path d="M{look - 6},96 h12 l-6,7Z" fill="#e58f86" stroke="{INK}" stroke-width="3" stroke-linejoin="round"/>'
+    drawn += f'<path d="M{look - 11},108 q11,9 22,0" fill="none" stroke="{INK}" stroke-width="3.5" stroke-linecap="round"/>'
+    return drawn
+
+
+def wanderer(shift, up):
+    """A traveller in a green hooded cloak, with an orange scarf and a feather."""
+    look = 120 + (shift or 0)
+    cloak, shade = "#3d9b62", "#2c7a4c"
+    drawn = f'<path d="M100,236 v14 h-16 M140,236 v14 h16" fill="none" stroke="{INK}" stroke-width="13" stroke-linejoin="round"/>'
+    drawn += limbs(cloak, 150, 36, up, 17)
+    drawn += f'<path d="M120,104 C160,110 176,190 180,236 Q120,254 60,236 C64,190 80,110 120,104Z" fill="{cloak}" {LINE}/>'
+    drawn += f'<path d="M92,176 q-6,34 -8,60 M150,184 q6,28 6,54" fill="none" stroke="{shade}" stroke-width="5" stroke-linecap="round"/>'
+    hood = (look + 120) / 2
+    drawn += (
+        f'<path d="M{hood + 24},50 q34,-38 48,-28 q-4,24 -40,42Z" fill="{CREAM}" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/>'
+        f'<path d="M{hood},36 C{hood + 58},36 {hood + 62},118 {hood + 40},130 H{hood - 40} C{hood - 62},118 {hood - 58},36 {hood},36Z" '
+        f'fill="{cloak}" {LINE}/>'
+    )
+    if shift is None:
+        drawn += f'<path d="M120,42 v80" stroke="{shade}" stroke-width="5" stroke-linecap="round"/>'
+    else:
+        drawn += f'<ellipse cx="{look}" cy="90" rx="34" ry="33" fill="#f8d9b8" {LINE}/>'
+        drawn += f'<path d="M{look - 32},80 q16,-32 40,-20 q18,2 24,20 q-20,-10 -32,-10 q-14,12 -32,10Z" fill="#a8642e"/>'
+        drawn += eyes(look, 92, 13)
+        drawn += f'<path d="M{look - 9},107 q9,8 18,0" fill="none" stroke="{INK}" stroke-width="3.5" stroke-linecap="round"/>'
+        drawn += f'<path d="M{look - 25},101 h7 M{look + 18},101 h7" stroke="{RED}" stroke-width="5" stroke-linecap="round" opacity="0.5"/>'
+    drawn += f'<path d="M80,124 Q120,142 160,124 L160,139 Q120,157 80,139Z" fill="{ORANGE}" {LINE}/>'
+    return (
+        drawn + f'<path d="M146,142 l14,40 l-20,-3 l-8,-34Z" fill="{ORANGE}" {LINE}/>'
+    )
+
+
+def hedgehog(shift, up):
+    """Dark and prickly, with a striped scarf."""
+    look = 120 + (shift or 0)
+    spikes = []
+    for i in range(34):
+        angle = 2 * math.pi * i / 34 + math.pi / 2
+        reach = 1 if i % 2 else 0.84
+        spikes.append(
+            f"{120 + 74 * reach * math.cos(angle):.0f},{168 + 80 * reach * math.sin(angle):.0f}"
+        )
+    drawn = f'<path d="M100,238 v13 h-14 M140,238 v13 h14" fill="none" {LINE}/>'
+    drawn += limbs("#d9b48c", 178, 52, up, 11)
+    drawn += f'<polygon points="{" ".join(spikes)}" fill="#54434a" {LINE}/>'
+    if shift is None:
+        ticks = "".join(
+            f"M{x},{y} l0,13"
+            for x, y in (
+                (92, 130),
+                (120, 120),
+                (148, 130),
+                (80, 165),
+                (108, 158),
+                (136, 158),
+                (162, 165),
+                (96, 195),
+                (124, 192),
+                (150, 197),
+            )
+        )
+        return (
+            drawn
+            + f'<path d="{ticks}" stroke="#8d7278" stroke-width="5" stroke-linecap="round"/>'
+        )
+    drawn += f'<path d="M{look},126 C{look + 48},126 {look + 46},214 {look},214 C{look - 46},214 {look - 48},126 {look},126Z" fill="#ecc9a0" {LINE}/>'
+    drawn += eyes(look, 158, 15)
+    drawn += f'<ellipse cx="{look + (shift or 0) * 0.3}" cy="174" rx="8" ry="6" fill="{INK}"/>'
+    drawn += f'<path d="M{look - 9},186 q9,8 18,0" fill="none" stroke="{INK}" stroke-width="3.5" stroke-linecap="round"/>'
+    scarf = "M82,206 Q120,226 158,206 L160,221 Q120,242 80,221Z"
+    drawn += f'<path d="{scarf}" fill="#4aa3c4" {LINE}/>'
+    return (
+        drawn
+        + f'<path d="M100,215 l-2,14 M120,219 v15 M140,215 l2,14" stroke="{CREAM}" stroke-width="5"/>'
+    )
+
+
+def mouse(shift, up):
+    """Small, with big round ears and a dotted red dress."""
+    look = 120 + (shift or 0) * 0.8
+    fur = "#b9b4b0"
+    drawn = f'<path d="M108,234 v16 h-11 M132,234 v16 h11" fill="none" {LINE}/>'
+    if shift is None:
+        drawn += f'<path d="M136,226 q44,8 36,-32" fill="none" {LINE}/>'
+    drawn += limbs(fur, 184, 24, up, 9)
+    drawn += f'<path d="M106,162 H134 L160,234 Q120,246 80,234Z" fill="{RED}" {LINE}/>'
+    drawn += "".join(
+        f'<circle cx="{x}" cy="{y}" r="4" fill="{CREAM}"/>'
+        for x, y in ((112, 190), (130, 196), (102, 216), (122, 220), (142, 218))
+    )
+    for side in -1, 1:
+        ear = (look + 120) / 2 + side * 33
+        drawn += f'<circle cx="{ear}" cy="110" r="23" fill="{fur}" {LINE}/>'
+        if shift is not None:
+            drawn += f'<circle cx="{ear}" cy="112" r="12" fill="#eba9a0"/>'
+    drawn += f'<ellipse cx="{(look + 120) / 2}" cy="143" rx="37" ry="31" fill="{fur}" {LINE}/>'
+    if shift is None:
+        return drawn
+    drawn += eyes(look, 140, 13, 4.5)
+    drawn += f'<circle cx="{look}" cy="152" r="5" fill="{RED}"/>'
+    return (
+        drawn
+        + f'<path d="M{look - 7},160 q7,6 14,0" fill="none" stroke="{INK}" stroke-width="3" stroke-linecap="round"/>'
+    )
+
+
+def character(name, view, pose, picture=None):
+    """One character on a 300x320 canvas. In poses 0 and 2 it dances to one side."""
+    shift = {"front": 0, "left": -12, "right": 12, "back": None}[view]
+    angle = (-9, 0, 9)[pose]
+    if picture:
+        # Pictures should look to the right, and get mirrored to look left
+        mirror = "translate(240 0) scale(-1 1)" if view == "left" else ""
+        inner = (
+            f'<image href="{picture}" x="0" y="6" width="240" height="248" '
+            f'preserveAspectRatio="xMidYMax meet" transform="{mirror}"/>'
+        )
+    else:
+        inner = globals()[name](shift, pose != 1)
+    return svg(
+        300, 320, f'<g transform="translate(30 52) rotate({angle} 120 250)">{inner}</g>'
+    )
+
+
 ### GHOSTS ###
 
 
-def ghost(settings, tone, view="front", lean=0, pose=None):
+def ghost(tone=0, pose=None):
     """A small glowing ghost with a leaf on its head, on a 200x240 canvas.
 
-    The ghosts around the fire have no arms here, because the script draws them
-    between neighbours. The ones that count typed characters get a pose instead.
+    The ones at the back have small arms, and the ones that count typed
+    characters each get a pose.
     """
-    body_color = mix(settings["ghost"], "#ffffff", 0.32 - 0.16 * tone)
-    edge = mix(settings["ghost"], settings["night"], 0.12 + 0.08 * tone)
-    dark = mix(settings["night"], settings["green"], 0.15)
+    body_color = mix(PAPER, "#a8d8d8", 0.1 + 0.14 * tone)
+    edge = mix(PAPER, SKY, 0.3 + 0.1 * tone)
+    dark = INK
+    lean = 0
     defs = "".join(
         [
             gradient(
                 "body",
-                [(0, mix(body_color, "#ffffff", 0.6), 1), (0.55, body_color, 1), (1, edge, 1)],
+                [
+                    (0, mix(body_color, "#ffffff", 0.6), 1),
+                    (0.55, body_color, 1),
+                    (1, edge, 1),
+                ],
                 extra='cx="0.5" cy="0.36" r="0.72"',
             ),
-            gradient("aura", [(0, settings["ghost"], 0.55), (0.55, settings["ghost"], 0.18), (1, settings["ghost"], 0)]),
+            gradient("aura", [(0, PAPER, 0.4), (0.55, PAPER, 0.12), (1, PAPER, 0)]),
         ]
     )
     shape = (
@@ -293,13 +647,14 @@ def ghost(settings, tone, view="front", lean=0, pose=None):
         "Q140,210 131,198 Q121,186 111,199 Q100,212 89,199 Q79,186 69,198 Q60,210 52,196Z"
     )
     leaf = (
-        f'<path d="M100,60 Q99,48 104,40" stroke="{settings["green"]}" stroke-width="4" fill="none"/>'
-        f'<path d="M104,41 Q112,18 138,24 Q130,46 104,41Z" fill="{settings["green"]}"/>'
+        f'<path d="M100,60 Q99,48 104,40" stroke="{GREEN}" stroke-width="4" fill="none"/>'
+        f'<path d="M104,41 Q112,18 138,24 Q130,46 104,41Z" fill="{GREEN}"/>'
     )
-    arms = ""
+    arms = f'<path d="M62,120 q-20,-4 -26,-22 M138,120 q20,-4 26,-22" stroke="{body_color}" stroke-width="13" stroke-linecap="round" fill="none"/>'
     lift = 0
     eyes = "open"
     if pose is not None:
+        arms = ""
         # Where the hands go, how the ghost leans, how high it jumps and its eyes
         left, right, lean, lift, eyes = [
             ((26, 70), (174, 70), 0, 0, "open"),
@@ -317,31 +672,31 @@ def ghost(settings, tone, view="front", lean=0, pose=None):
                 f'stroke="{body_color}" stroke-width="17" stroke-linecap="round" fill="none"/>'
             )
 
-    shift = {"front": 0, "left": -20, "right": 20, "back": None}[view]
     face = ""
-    if shift is not None:
-        for side in -1, 1:
-            ex = 100 + shift + side * (17 if shift == 0 else 13)
-            if eyes in ("open", "wide"):
-                size = 6 if eyes == "open" else 8
-                face += f'<ellipse cx="{ex}" cy="104" rx="{size}" ry="{size * 1.35}" fill="{dark}"/>'
-                face += f'<circle cx="{ex + 2}" cy="101" r="2.2" fill="#fff"/>'
-            else:
-                bend = -9 if eyes == "happy" else 8
-                face += (
-                    f'<path d="M{ex - 8},105 q8,{bend} 16,0" stroke="{dark}" stroke-width="4" '
-                    'stroke-linecap="round" fill="none"/>'
-                )
-            blush = ex + side * 11
-            face += f'<ellipse cx="{blush}" cy="119" rx="8" ry="5" fill="{settings["ember"]}" opacity="0.3"/>'
-        mouth = 100 + shift
-        if eyes == "wide":
-            face += f'<ellipse cx="{mouth}" cy="124" rx="5" ry="7" fill="{dark}"/>'
+    for side in -1, 1:
+        ex = 100 + side * 17
+        if eyes in ("open", "wide"):
+            size = 6 if eyes == "open" else 8
+            face += f'<ellipse cx="{ex}" cy="104" rx="{size}" ry="{size * 1.35}" fill="{dark}"/>'
+            face += f'<circle cx="{ex + 2}" cy="101" r="2.2" fill="#fff"/>'
         else:
+            bend = -9 if eyes == "happy" else 8
             face += (
-                f'<path d="M{mouth - 8},119 q8,9 16,0" stroke="{dark}" stroke-width="3.5" '
+                f'<path d="M{ex - 8},105 q8,{bend} 16,0" stroke="{dark}" stroke-width="4" '
                 'stroke-linecap="round" fill="none"/>'
             )
+        blush = ex + side * 11
+        face += (
+            f'<ellipse cx="{blush}" cy="119" rx="8" ry="5" fill="{RED}" opacity="0.3"/>'
+        )
+    mouth = 100
+    if eyes == "wide":
+        face += f'<ellipse cx="{mouth}" cy="124" rx="5" ry="7" fill="{dark}"/>'
+    else:
+        face += (
+            f'<path d="M{mouth - 8},119 q8,9 16,0" stroke="{dark}" stroke-width="3.5" '
+            'stroke-linecap="round" fill="none"/>'
+        )
     return svg(
         200,
         240,
@@ -359,7 +714,7 @@ def constellation(label, rng):
     left, top, height = STAR_NAME
     step = height / 8
     # Keep long names clear of the moon
-    step = min(step, (MOON[0] - 260 - left) / (len(label) * 5.6))
+    step = min(step, (WIDTH - 70 - left) / (len(label) * 5.6))
     stars, lines = {}, []
     for index, letter in enumerate(label.lower()):
         for stroke in LETTERS.get(letter, []):
@@ -380,68 +735,95 @@ def constellation(label, rng):
 def main():
     settings_file, svg_dir, script, template = map(Path, sys.argv[1:])
     settings = json.loads(settings_file.read_text())
-    rng = random.Random(7)  # The same forest on every build
+    rng = random.Random(7)  # The same scene on every build
 
     def save(name, content):
         (svg_dir / f"{name}.svg").write_text(content)
 
-    save("forest", background(settings, rng))
+    save("forest", background(rng))
+    save("rocks", rocks())
     for frame in range(FLAMES):
-        save(f"fire{frame}", fire(settings, frame))
-    for tone in range(3):
+        save(f"fire{frame}", fire(frame))
+    for index, name in enumerate(CHARACTERS):
         for view in "front", "left", "right", "back":
-            for lean, angle in enumerate((-9, 0, 9)):
-                save(f"ghost-{view}-{tone}-{lean}", ghost(settings, tone, view, angle))
+            for pose in range(3):
+                picture = settings["pictures"].get(name)
+                save(
+                    f"character{index}-{view}-{pose}",
+                    character(name, view, pose, picture),
+                )
+    for tone in range(3):
+        save(f"ghost{tone}", ghost(tone))
     for pose in range(8):
-        save(f"typed{pose}", ghost(settings, pose % 3, pose=pose))
+        save(f"typed{pose}", ghost(pose % 3, pose))
 
-    hand = mix(settings["ghost"], "#ffffff", 0.24)
-    save("arm", svg(24, 24, f'<circle cx="12" cy="12" r="10" fill="{hand}"/>'))
     for name, color, strength in (
-        ("light", settings["flame"], 0.42),
-        ("spark", settings["glow"], 1),
-        ("shadow", "#000000", 0.5),
+        ("light", YELLOW, 0.5),
+        ("spark", YELLOW, 1),
+        ("shadow", INK, 0.6),
     ):
-        fade = gradient("fade", [(0, color, strength), (0.4, color, strength * 0.4), (1, color, 0)])
-        width, height = {"light": (900, 420), "spark": (16, 16), "shadow": (130, 36)}[name]
+        fade = gradient(
+            "fade", [(0, color, strength), (0.4, color, strength * 0.4), (1, color, 0)]
+        )
+        width, height = {"light": (900, 420), "spark": (16, 16), "shadow": (130, 36)}[
+            name
+        ]
         shape = f'<ellipse cx="{width / 2}" cy="{height / 2}" rx="{width / 2}" ry="{height / 2}" fill="url(#fade)"/>'
         save(name, svg(width, height, f"<defs>{fade}</defs>{shape}"))
 
+    # The stars of the name look like any other, until the lines appear
     stars, lines = constellation(settings["label"], rng)
-    shine = gradient("fade", [(0, "#ffffff", 1), (0.22, "#ffffff", 0.9), (0.4, settings["moon"], 0.3), (1, settings["moon"], 0)])
+    named = len(stars)
+    while len(stars) < named + 22:
+        x, y = rng.uniform(40, WIDTH - 40), rng.uniform(30, 440)
+        if math.hypot(x - MOON[0], y - MOON[1]) > 240 and all(
+            math.hypot(x - a, y - b) > 60 for a, b in stars
+        ):
+            stars.append((x, y))
+    rng.shuffle(stars)
+    points = " ".join(
+        f"{22 + r * math.sin(math.pi * i / 5):.1f},{22 - r * math.cos(math.pi * i / 5):.1f}"
+        for i, r in enumerate([17, 7] * 5)
+    )
+    glow = gradient("fade", [(0, YELLOW, 0.45), (1, YELLOW, 0)])
     save(
         "star",
         svg(
             44,
             44,
-            f'<defs>{shine}</defs><circle cx="22" cy="22" r="16" fill="url(#fade)"/>'
-            '<path d="M22,1 L23.4,20.6 L43,22 L23.4,23.4 L22,43 L20.6,23.4 L1,22 L20.6,20.6Z" '
-            'fill="#fff" opacity="0.8"/>',
+            f'<defs>{glow}</defs><circle cx="22" cy="22" r="22" fill="url(#fade)"/>'
+            f'<polygon points="{points}" fill="{mix(YELLOW, CREAM, 0.45)}"/>',
         ),
-    )
-    strokes = "".join(
-        f'<line x1="{a[0]:.1f}" y1="{a[1]:.1f}" x2="{b[0]:.1f}" y2="{b[1]:.1f}"/>' for a, b in lines
-    )
-    right = math.ceil(max((x for x, _ in stars), default=1)) + 20
-    bottom = math.ceil(max((y for _, y in stars), default=1)) + 20
-    save("lines", svg(right, bottom, f'<g stroke="{settings["moon"]}" stroke-width="2.2">{strokes}</g>'))
-
-    tail = f'<defs>{gradient("tail", [(0, "#ffffff", 0), (1, "#ffffff", 0.95)], "linearGradient")}</defs>'
-    save(
-        "shooting",
-        svg(180, 100, tail + '<path d="M2,2 L176,93 L172,98Z" fill="url(#tail)"/>'),
     )
 
     rows = []
     for index, (x, y) in enumerate(stars):
         rows.append(f"star[{index}].x = {x:.1f}; star[{index}].y = {y:.1f};")
-    rows.append(f"star_count = {len(stars)};")
+    for index, (a, b) in enumerate(lines):
+        left, top = min(a[0], b[0]) - 6, min(a[1], b[1]) - 6
+        width, height = abs(a[0] - b[0]) + 12, abs(a[1] - b[1]) + 12
+        stroke = (
+            f'<line x1="{a[0] - left:.1f}" y1="{a[1] - top:.1f}" x2="{b[0] - left:.1f}" y2="{b[1] - top:.1f}" '
+            f'stroke="{mix(YELLOW, CREAM, 0.5)}" stroke-width="5" stroke-linecap="round"/>'
+        )
+        save(f"line{index}", svg(math.ceil(width), math.ceil(height), stroke))
+        rows.append(
+            f"line[{index}].x = {left + width / 2:.1f}; line[{index}].y = {top + height / 2:.1f};"
+        )
+    rows += [f"star_count = {len(stars)};", f"line_count = {len(lines)};"]
+
+    tail = f"<defs>{gradient('tail', [(0, YELLOW, 0), (1, CREAM, 0.95)], 'linearGradient')}</defs>"
+    save(
+        "shooting",
+        svg(180, 100, tail + '<path d="M2,2 L176,91 L170,98Z" fill="url(#tail)"/>'),
+    )
 
     values = {
         "STARS": "\n".join(rows),
-        "BACKGROUND": ", ".join(f"{c / 255:.4f}" for c in rgb(settings["night"])),
-        "TEXT": ", ".join(f"{c / 255:.4f}" for c in rgb(settings["moon"])),
+        "BACKGROUND": ", ".join(f"{c / 255:.4f}" for c in rgb(SKY)),
+        "TEXT": ", ".join(f"{c / 255:.4f}" for c in rgb(CREAM)),
         "FLAMES": str(FLAMES),
+        "CHARACTERS": str(len(CHARACTERS)),
     }
     text = template.read_text()
     for name, value in values.items():

@@ -1,4 +1,4 @@
-# Ghosts around a campfire. generate.py fills in the @...@ parts.
+# Friends around a campfire. generate.py fills in the @...@ parts.
 
 Window.SetBackgroundTopColor(@BACKGROUND@);
 Window.SetBackgroundBottomColor(@BACKGROUND@);
@@ -22,12 +22,12 @@ global.near_target = 0;
 global.dance = 0;  # Speed of the dance, from 0 to 1
 global.dance_target = 0;
 global.turn = 0;
+global.drawn = 0;  # Lines of the name in the stars that are visible
 global.shot = -1;  # Progress of a shooting star
 
 # The way they dance is different on every boot
 global.direction = 1;
 if (Math.Random() < 0.5) global.direction = -1;
-ghost_count = 5 + Math.Int(Math.Random() * 2.99);
 
 fun scaled(name, scale) {
   image = Image("campfire/" + name + ".png");
@@ -60,10 +60,13 @@ for (i = 0; i < @FLAMES@; i++) flame[i] = scaled("fire" + i, 1);
 fire.sprite = Sprite(flame[0]);
 place(fire.sprite, flame[0], fire.x, fire.y - 105, fire.y);
 
-lines.image = scaled("lines", 1);
-lines.sprite = Sprite(lines.image);
-lines.sprite.SetPosition(view.left, view.top, -90);
-for (size = 0; size < 3; size++) star_image[size] = scaled("star", 0.55 + size * 0.2);
+for (i = 0; i < line_count; i++) {
+  line[i].image = scaled("line" + i, 1);
+  line[i].sprite = Sprite(line[i].image);
+  line[i].sprite.SetOpacity(0);
+  place(line[i].sprite, line[i].image, line[i].x, line[i].y, -90);
+}
+for (size = 0; size < 3; size++) star_image[size] = scaled("star", 0.6 + size * 0.2);
 for (i = 0; i < star_count; i++) {
   star[i].sprite = Sprite(star_image[i % 3]);
   place(star[i].sprite, star_image[i % 3], star[i].x, star[i].y, -80);
@@ -80,90 +83,91 @@ for (i = 0; i < 9; i++) {
   spark[i].drift = Math.Random() * 90 - 45;
 }
 
-### GHOSTS ###
+### CHARACTERS ###
 
 views[0] = "front";
 views[1] = "left";
 views[2] = "right";
 views[3] = "back";
-depth_count = 4;  # Ghosts behind the fire are a little smaller
-for (v = 0; v < 4; v++)
-  for (tone = 0; tone < 3; tone++)
-    for (lean = 0; lean < 3; lean++)
+depth_count = 4;  # Whoever is behind the fire is a little smaller
+friend_count = @CHARACTERS@;
+for (i = 0; i < friend_count; i++)
+  for (v = 0; v < 4; v++)
+    for (pose = 0; pose < 3; pose++)
       for (depth = 0; depth < depth_count; depth++)
-        ghost_image[v][tone][lean][depth] =
-          scaled("ghost-" + views[v] + "-" + tone + "-" + lean, 0.72 + depth * 0.06);
+        friend_image[i][v][pose][depth] =
+          scaled("character" + i + "-" + views[v] + "-" + pose, 0.78 + depth * 0.06);
+shadow_image = scaled("shadow", 1.15);
 
-shadow_image = scaled("shadow", 1);
-arm_image = scaled("arm", 0.9);
-arm_parts = 10;  # Dots in one arm
+# Everyone gets another place on every boot
+first = Math.Int(Math.Random() * (friend_count - 0.01));
+for (i = 0; i < friend_count; i++) {
+  friend[i].sprite = Sprite();
+  friend[i].shadow = Sprite(shadow_image);
+  friend[i].angle = Math.Pi * 2 * (i + first + 0.62) / friend_count;
+  friend[i].phase = Math.Random() * 6;
+  friend[i].far = 1.75 + Math.Random() * 0.45;
+}
 
+fun move_friends() {
+  for (i = 0; i < friend_count; i++) {
+    angle = friend[i].angle + global.turn;
+    across = Math.Cos(angle);
+    down = Math.Sin(angle);
+    far = friend[i].far * (1 - global.near) + global.near;
+    walking = Math.Clamp(Math.Abs(global.near_target - global.near) * 6, 0, 1);
+
+    # Small steps on the way to the fire, and big hops in the dance
+    breath = Math.Sin(global.time * 2 + friend[i].phase);
+    hop = Math.Abs(Math.Sin(global.time * 8 + friend[i].phase)) * 9 * walking * (1 - global.dance);
+    hop += Math.Abs(Math.Sin(global.time * 5 + i * 0.4)) * 34 * global.dance;
+    x = fire.x + across * 250 * far;
+    ground = fire.y + 12 + down * 100 * (1 + (far - 1) * 0.12);
+    depth = Math.Clamp(Math.Int((down + 1) / 2 * depth_count), 0, depth_count - 1);
+
+    # They look at the fire
+    facing = 0;
+    if (down > 0.55) facing = 3;
+    else if (across > 0.3) facing = 1;
+    else if (across < -0.3) facing = 2;
+    pose = 1;
+    if (global.dance > 0.3) {
+      if (Math.Sin(global.time * 5 + i * 0.4) > 0) pose = 0; else pose = 2;
+    }
+
+    # The feet are at 302 of the 320 pixels in the picture
+    image = friend_image[i][facing][pose][depth];
+    friend[i].sprite.SetImage(image);
+    place(friend[i].sprite, image, x, ground - hop - breath * 1.5 - 142 * (0.78 + depth * 0.06), ground);
+    place(friend[i].shadow, shadow_image, x, ground, 2);
+  }
+}
+
+### GHOSTS AT THE BACK ###
+
+rocks.x[0] = 700;
+rocks.x[1] = 1215;
+rocks.image = scaled("rocks", 0.72);
+for (i = 0; i < 2; i++) {
+  rocks.sprite[i] = Sprite(rocks.image);
+  place(rocks.sprite[i], rocks.image, rocks.x[i], 700, -50);
+}
+
+for (i = 0; i < 3; i++) ghost_image[i] = scaled("ghost" + i, 0.5);
+ghost_count = 6;
 for (i = 0; i < ghost_count; i++) {
-  ghost[i].sprite = Sprite();
-  ghost[i].shadow = Sprite(shadow_image);
-  ghost[i].tone = i % 3;
-  ghost[i].angle = Math.Pi * 2 * (i + 0.5) / ghost_count;
+  ghost[i].sprite = Sprite(ghost_image[i % 3]);
+  ghost[i].x = rocks.x[i % 2] + (Math.Int(i / 2) - 1) * 88 + Math.Random() * 24 - 12;
   ghost[i].phase = Math.Random() * 6;
-  ghost[i].far = 1.9 + Math.Random() * 0.6;
-  ghost[i].stray = Math.Random() * 0.8 - 0.4;
-  for (k = 0; k < arm_parts * 2; k++) ghost[i].arm[k] = Sprite(arm_image);
+  ghost[i].tall = Math.Random() * 26;
 }
 
 fun move_ghosts() {
+  # They peek over the stones, and come up as the passphrase gets longer
   for (i = 0; i < ghost_count; i++) {
-    angle = ghost[i].angle + global.turn + ghost[i].stray * (1 - global.near);
-    across = Math.Cos(angle);
-    down = Math.Sin(angle);
-    far = ghost[i].far * (1 - global.near) + global.near;
-
-    # Everyone hops at the same time in the dance, and only bobs before that
-    bob = Math.Sin(global.time * 2 + ghost[i].phase);
-    hop = Math.Abs(Math.Sin(global.time * 5)) * 26 * global.dance;
-    ghost[i].x = fire.x + across * 235 * far + bob * 3 * (1 - global.dance);
-    ghost[i].ground = fire.y + 8 + down * 95 * (1 + (far - 1) * 0.12);
-    ghost[i].y = ghost[i].ground - 62 - hop - bob * 3;
-
-    # They look at the fire, or where they are going while they dance
-    facing = 0;
-    if (down > 0.35) facing = 3;
-    if (across > 0.75) facing = 1;
-    if (across < -0.75) facing = 2;
-    lean = 1;
-    if (global.dance > 0.3) {
-      if (Math.Sin(global.time * 5) > 0) lean = 0; else lean = 2;
-    } else if (global.near_target - global.near > 0.02 || global.near - global.near_target > 0.02) {
-      if (Math.Sin(global.time * 9 + ghost[i].phase) > 0) lean = 0; else lean = 2;
-    }
-    depth = Math.Clamp(Math.Int((down + 1) / 2 * depth_count), 0, depth_count - 1);
-
-    image = ghost_image[facing][ghost[i].tone][lean][depth];
-    ghost[i].sprite.SetImage(image);
-    place(ghost[i].sprite, image, ghost[i].x, ghost[i].y, ghost[i].ground);
-    place(ghost[i].shadow, shadow_image, ghost[i].x, ghost[i].ground + 6, 2);
-  }
-
-  # Arms reach for the neighbour on both sides, and meet once they are close
-  for (i = 0; i < ghost_count; i++) {
-    next = (i + 1) % ghost_count;
-    from.x = ghost[i].x;
-    from.y = ghost[i].y + 10;
-    to.x = ghost[next].x;
-    to.y = ghost[next].y + 10;
-    dx = to.x - from.x;
-    dy = to.y - from.y;
-    distance = Math.Max(1, Math.Sqrt(dx * dx + dy * dy));
-    reach = Math.Min(0.5, 50 / distance + global.near * global.near * 0.5);
-    sag = 18 * (1 - global.dance);
-    shown = Math.Clamp((global.near - 0.15) * 4, 0, 1);
-
-    for (k = 0; k < arm_parts; k++) {
-      along = reach * (k + 1) / arm_parts;
-      drop = Math.Sin(along * Math.Pi) * sag;
-      place(ghost[i].arm[k], arm_image, from.x + dx * along, from.y + dy * along + drop, ghost[i].ground - 1);
-      place(ghost[i].arm[k + arm_parts], arm_image, to.x - dx * along, to.y - dy * along + drop, ghost[next].ground - 1);
-      ghost[i].arm[k].SetOpacity(shown);
-      ghost[i].arm[k + arm_parts].SetOpacity(shown);
-    }
+    sway = Math.Sin(global.time * 1.6 + ghost[i].phase);
+    up = global.near * 46 + global.dance * 22 * Math.Abs(Math.Sin(global.time * 4 + ghost[i].phase));
+    place(ghost[i].sprite, ghost_image[i % 3], ghost[i].x + sway * 5, 690 - ghost[i].tall - up - sway * 3, -60);
   }
 }
 
@@ -203,7 +207,12 @@ fun move_typed() {
 fun move_sky() {
   for (i = 0; i < star_count; i++)
     star[i].sprite.SetOpacity(0.72 + 0.28 * Math.Sin(global.time * 1.7 + i * 2.3));
-  lines.sprite.SetOpacity(0.22 + 0.6 * global.dance);
+
+  # Connect the stars one line at a time once the passphrase is right
+  if (global.dance_target) global.drawn = Math.Min(line_count, global.drawn + line_count / 20);
+  else global.drawn = 0;
+  for (i = 0; i < line_count; i++)
+    line[i].sprite.SetOpacity(Math.Clamp(global.drawn - i, 0, 1) * 0.9);
 
   if (global.shot < 0) {
     if (Math.Random() < 0.01) {
@@ -221,7 +230,7 @@ fun move_sky() {
 
 fun move_fire() {
   fire.sprite.SetImage(flame[Math.Int(global.time * 14) % @FLAMES@]);
-  light.sprite.SetOpacity(0.7 + 0.12 * Math.Sin(global.time * 9) + 0.1 * Math.Sin(global.time * 5.3) + 0.08 * global.dance);
+  light.sprite.SetOpacity(0.6 + 0.12 * Math.Sin(global.time * 9) + 0.1 * Math.Sin(global.time * 5.3) + 0.08 * global.dance);
   for (i = 0; i < 9; i++) {
     rise = (global.time * 0.45 + spark[i].offset) % 1;
     place(spark[i].sprite, spark_image, fire.x + spark[i].drift * (0.3 + rise) + Math.Sin(global.time * 3 + i) * 8, fire.y - 90 - rise * 230, fire.y + 1);
@@ -236,11 +245,12 @@ fun refresh_callback() {
 
   step = (global.near_target - global.near) * 0.09;
   global.near += Math.Clamp(step, -0.03, 0.03);
-  # Wait for the ring to close before the dance
+  # Wait until everyone is at the fire before the dance
   if (global.near > 0.93 || global.dance_target == 0)
     global.dance += (global.dance_target - global.dance) * 0.06;
   global.turn += 0.045 * global.dance * global.direction;
 
+  move_friends();
   move_ghosts();
   move_typed();
   move_fire();
