@@ -5,6 +5,15 @@
   namespace,
   ...
 }:
+let
+  hostName = config.networking.hostName;
+  tpmCfg = config.${namespace}.tpmSshKeys;
+  # Use the TPM builder key once its .pub is in nix-secrets (just tpm-pubkeys)
+  useTpmKey = tpmCfg.enable && lib.custom.tpmPublicKey hostName "builder" != null;
+  tpmKey = tpmCfg.keys.builder;
+  # Sign locally built paths, so builders accept them without trusting us
+  signs = lib.custom.nixSigningKey hostName != null;
+in
 {
   options.${namespace}.distributed-builds.enable =
     lib.mkEnableOption "offloading nix builds to the other build hosts";
@@ -15,7 +24,12 @@
       builders-use-substitutes = true;
       fallback = true;
       connect-timeout = 5;
+    }
+    // lib.optionalAttrs signs {
+      secret-key-files = [ config.sops.secrets."keys/nix-signing".path ];
     };
+
+    ${namespace}.tpmSshKeys.keys.builder = lib.mkIf tpmCfg.enable { };
 
     nix.buildMachines =
       let
@@ -23,11 +37,15 @@
         # on oppo that pins all CPU cores, but it's only 1-2 jobs, and so it sits waiting for the
         # next lock on oppo, rather than using oedo. FIXME: Need to see if there is a way to setup
         # smarter job scheduling from nix
+        # ssh-ng lets the unprivileged builder build our derivations
+        protocol = "ssh-ng";
+        # With the TPM key, root's ssh config below selects it
+        sshKey = if useTpmKey then null else "/root/.ssh/id_builder";
         buildMachines = [
           {
             hostName = "oppo";
             sshUser = "builder";
-            sshKey = "/root/.ssh/id_builder";
+            inherit protocol sshKey;
             publicHostKey = "c3NoLWVkMjU1MTkgQUFBQUMzTnphQzFsWkRJMU5URTVBQUFBSUh2ZkIwLzNQdTZ5T0NhVG9uWXVQRGhiYW5mZG5GZ1VMOWY5TFM1cGdvNkggYWFAb3Bwbwo=";
             system = pkgs.stdenv.hostPlatform.system;
             supportedFeatures = [
@@ -41,7 +59,7 @@
           {
             hostName = "oedo";
             sshUser = "builder";
-            sshKey = "/root/.ssh/id_builder";
+            inherit protocol sshKey;
             publicHostKey = "c3NoLWVkMjU1MTkgQUFBQUMzTnphQzFsWkRJMU5URTVBQUFBSUREdG9zSHIrMDdJcjQ0Q1FRQ0h3M05RYnlVT0tTaGo1azFZNXdrd1VwelUgYWFAb2Vkbwo=";
             system = pkgs.stdenv.hostPlatform.system;
             supportedFeatures = [
@@ -71,12 +89,19 @@
       in
       lib.filter (m: m.hostName != config.networking.hostName) buildMachines;
 
-    sops.secrets = {
-      "keys/ssh/builder" = {
-        owner = "root";
-        path = "/root/.ssh/id_builder";
+    sops.secrets =
+      lib.optionalAttrs (!useTpmKey) {
+        "keys/ssh/builder" = {
+          owner = "root";
+          path = "/root/.ssh/id_builder";
+        };
+      }
+      // lib.optionalAttrs signs {
+        "keys/nix-signing" = {
+          owner = "root";
+          mode = "0400";
+        };
       };
-    };
 
     home-manager.users.root.home.file.".ssh/config".text =
       let
@@ -84,7 +109,14 @@
           Host ${hostName}
             HostName ${hostName}.${config.hostSpec.domain}
             Port ${lib.toString config.hostSpec.networking.ports.tcp.ssh}
-        '';
+        ''
+        + lib.optionalString useTpmKey (
+          lib.concatMapStrings (l: "  ${l}\n") [
+            "IdentityFile ${tpmKey.publicKey}"
+            "IdentityAgent ${tpmKey.socket}"
+            "IdentitiesOnly yes"
+          ]
+        );
         remoteMachines = lib.filter (m: m.hostName != "localhost") config.nix.buildMachines;
         hostNameList = map (machine: machine.hostName) remoteMachines;
       in

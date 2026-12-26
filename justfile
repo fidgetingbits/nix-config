@@ -110,6 +110,24 @@ sops-add-yubikey NAME FILE="":
     echo "Added {{ NAME }} to $dest. Add this to .sops.yaml keys.users as &yk_{{ NAME }}:"
     grep -o 'age1pq1[a-z0-9]*' "$src" || grep -o 'age1[a-z0-9]*' "$src" | head -1
 
+# NOTE: Builders accept paths signed by this key, so the builder user doesn't
+# need to be trusted. Rebuild the host and its builders afterwards.
+
+# Make a nix signing key for a host that offloads builds (sops + nix-secrets pub)
+[group("secrets")]
+nix-signing-key HOST:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    secrets=${NIX_SECRETS_DIR:-../nix-secrets}
+    pub="$secrets/keys/{{ HOST }}/nix-signing.pub"
+    [ -e "$pub" ] && { echo "$pub already exists" >&2; exit 1; }
+    key=$(nix key generate-secret --key-name "{{ HOST }}-1")
+    (cd "$secrets" && sops --set "$(jq -rn --arg k "$key" '"[\"keys\"][\"nix-signing\"] " + ($k | tojson)')" "sops/{{ HOST }}.yaml")
+    mkdir -p "$(dirname "$pub")"
+    echo "$key" | nix key convert-secret-to-public >"$pub"
+    git -C "$secrets" add "keys/{{ HOST }}/nix-signing.pub" "sops/{{ HOST }}.yaml"
+    echo "Wrote $pub. Commit in nix-secrets, then rebuild {{ HOST }} and its builders"
+
 # Update sops keys in nix-secrets repo
 [group("secrets")]
 sops-rekey:

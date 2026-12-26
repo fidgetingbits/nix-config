@@ -57,11 +57,13 @@ let
             declare -a accessible_builders=()
             for builder in "''${all_builders[@]}"; do
                 [[ -z "$builder" ]] && continue
-                host=$(echo "$builder" | awk '{print $1}' | sed 's|ssh://||')
-                # FIXME: Double check this is always the case?
+                host=$(echo "$builder" | awk '{print $1}' | sed -E 's|^ssh(-ng)?://||')
+                # "-" means no key file: root's ssh config picks the key (TPM agent)
                 keyFile=$(echo "$builder" | awk '{print $3}')
+                keyArgs=()
+                [ "$keyFile" != "-" ] && keyArgs=(-i "$keyFile")
 
-                if ssh -q -o ConnectTimeout=2 -o BatchMode=yes -i "$keyFile" "$host" exit 0 >/dev/null 2>&1; then
+                if ssh -q -o ConnectTimeout=2 -o BatchMode=yes "''${keyArgs[@]}" "$host" exit 0 >/dev/null 2>&1; then
                     accessible_builders+=("$builder")
                 else
                     logger -t "$LOG_TAG" "✘ builder $host is unreachable, skipping"
