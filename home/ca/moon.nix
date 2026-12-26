@@ -6,6 +6,7 @@
 }:
 {
   ${namespace} = {
+    mouseCursor = "catppuccin";
     gnome.enable = true;
     gpg.enable = true;
     ghostty.enable = true;
@@ -74,9 +75,4 @@
   #    package = lib.mkForce pkgs.breeze-hacked-cursor-theme;
   #    size = lib.mkForce 128;
   #  };
-  stylix.cursor = lib.mkForce {
-    name = lib.mkForce "catppuccin-mocha-light-cursors";
-    package = lib.mkForce pkgs.catppuccin-cursors.mochaLight;
-    size = lib.mkForce 40;
-  };
 }

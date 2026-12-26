@@ -6,6 +6,7 @@
 }:
 {
   ${namespace} = {
+    mouseCursor = "catppuccin";
     desktop.enable = true;
     ghostty.enable = true;
     media.enable = true; # Spotify
@@ -42,11 +43,5 @@
     # "MESA: warning: Support for this platform is experimental with Xe KMD, bug reports may be ignored."
     # See https://docs.mesa3d.org/envvars.html for details
     MESA_LOG_FILE = "/dev/null";
-  };
-
-  stylix.cursor = lib.mkForce {
-    name = lib.mkForce "catppuccin-mocha-light-cursors";
-    package = lib.mkForce pkgs.catppuccin-cursors.mochaLight;
-    size = lib.mkForce 40;
   };
 }
