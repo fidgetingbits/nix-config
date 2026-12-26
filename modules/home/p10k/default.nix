@@ -1,13 +1,14 @@
 {
   lib,
   config,
-  # osConfig,
+  osConfig,
   pkgs,
   namespace,
   ...
 }:
 let
   cfg = config.${namespace}.p10k;
+  flavor = if osConfig.hostSpec.theme == "catppuccin-latte" then "latte" else "mocha";
 in
 {
   options.${namespace}.p10k.enable = lib.mkEnableOption "Enable powerlevel10k for zsh";
@@ -43,7 +44,7 @@ in
         {
           name = "p10k-catppuccin-theme";
           src = ./.;
-          file = "mocha.p10k.zsh.theme"; # NOTE: Don't use .zsh because of shfmt barfs on it, and can't ignore files
+          file = "${flavor}.p10k.zsh.theme"; # NOTE: Don't use .zsh because of shfmt barfs on it, and can't ignore files
         }
       ];
     };

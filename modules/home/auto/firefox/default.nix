@@ -2,6 +2,7 @@
   lib,
   pkgs,
   config,
+  osConfig,
   inputs,
   ...
 }:
@@ -21,7 +22,7 @@ lib.mkIf config.programs.firefox.enable {
     let
       # FIXME: Make this an option elsewhere
       # theme = "catppuccin-${config.catppuccin.flavor}";
-      theme = "catppuccin-mocha";
+      inherit (osConfig.hostSpec) theme;
     in
     ''
       " Set colorscheme

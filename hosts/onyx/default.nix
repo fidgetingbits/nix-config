@@ -12,6 +12,8 @@
 
   boot.supportedFilesystems = [ "ntfs" ];
 
+  stylix.polarity = "light";
+
   ${namespace} = {
     tpmSshKeys.enable = true;
     # services.syncthing.enable = true;

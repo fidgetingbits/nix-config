@@ -37,6 +37,12 @@
     ];
   };
 
+  # introdus sets firefox up for dark pages
+  programs.firefox = {
+    profiles.default.settings."ui.systemUsesDarkTheme" = lib.mkForce 0;
+    policies.ExtensionSettings."addon@darkreader.org".installation_mode = "blocked";
+  };
+
   home.sessionVariables = {
     # This variable prevents the following from being spammed to the console constantly:
     # "MESA: warning: Support for this platform is experimental with Xe KMD, bug reports may be ignored."
@@ -45,8 +51,8 @@
   };
 
   stylix.cursor = lib.mkForce {
-    name = lib.mkForce "catppuccin-mocha-light-cursors";
-    package = lib.mkForce pkgs.catppuccin-cursors.mochaLight;
+    name = lib.mkForce "catppuccin-latte-dark-cursors";
+    package = lib.mkForce pkgs.catppuccin-cursors.latteDark;
     size = lib.mkForce 40;
   };
 }
