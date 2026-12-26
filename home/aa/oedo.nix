@@ -34,7 +34,6 @@
   ${namespace} = {
     remmina.enable = true;
     chat.enable = true;
-    reversing.enable = true;
     gnome-terminal.enable = true;
     wine.enable = true;
   };

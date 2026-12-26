@@ -74,7 +74,6 @@
   home.sessionVariables.MESA_LOG_FILE = "/dev/null";
 
   ${namespace} = {
-    reversing.enable = true;
     wine.enable = true;
     llm.cli-tools.enable = true;
     dictation.enable = true;

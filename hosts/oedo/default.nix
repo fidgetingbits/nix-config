@@ -24,8 +24,6 @@
     # binaryninja.enable = true;
     # cynthion.enable = true;
     printing.enable = true;
-    podman.enable = true;
-    wireshark.enable = true;
     saleae.enable = true;
     remote-builder.enable = true;
     services.backup = {

@@ -24,8 +24,6 @@
     # binaryninja.enable = true;
     # cynthion.enable = true; # FIXME: Temporary to work around build error on update
     printing.enable = true;
-    podman.enable = true;
-    wireshark.enable = true;
     saleae.enable = true;
     opensnitch.enable = true;
     startpage.enable = true;
