@@ -1,0 +1,165 @@
+# Plymouth script for the shards theme. generate.py fills in the @...@ parts.
+
+Window.SetBackgroundTopColor(@BACKGROUND@);
+Window.SetBackgroundBottomColor(@BACKGROUND@);
+
+@FACETS@
+
+screen.width = Window.GetWidth();
+screen.height = Window.GetHeight();
+center.x = screen.width / 2;
+center.y = screen.height * 0.4;
+gem.size = Math.Min(screen.width, screen.height) * 0.4;
+gem.scale = gem.size / 1000;  # The facets are drawn on a 1000 pixel canvas
+
+# How far the shards are from their place: 0 is a whole gem
+global.spread = 1.6;
+global.target = 0.7;
+global.time = 0;
+global.asking = 0;
+global.whole = 0;  # Fades in the light and the label once the gem is whole
+
+fun scaled(name, scale) {
+  image = Image(name);
+  return image.Scale(
+    Math.Max(1, Math.Int(image.GetWidth() * scale)),
+    Math.Max(1, Math.Int(image.GetHeight() * scale))
+  );
+}
+
+### PICTURES ###
+
+for (i = 0; i < facet_count; i++) {
+  # One pixel larger than needed, so rounding never leaves a gap
+  facet[i].sprite = Sprite(scaled("facet" + i + ".png", gem.scale * 1.01));
+  facet[i].sprite.SetZ(10);
+  facet[i].glint = Sprite(scaled("glint" + i + ".png", gem.scale * 1.01));
+  facet[i].glint.SetZ(11);
+  facet[i].glint.SetOpacity(0);
+}
+
+label.image = scaled("label.png", gem.scale);
+label.sprite = Sprite(label.image);
+label.sprite.SetPosition(center.x - label.image.GetWidth() / 2, center.y + gem.size * 0.68, 5);
+label.sprite.SetOpacity(0);
+
+spark_count = 12;
+for (i = 0; i < spark_count; i++) {
+  spark[i].sprite = Sprite(scaled("spark.png", gem.scale * (0.4 + (i % 4) * 0.2)));
+  spark[i].x = center.x + gem.size * 1.5 * (((i * 5) % spark_count) / (spark_count - 1) - 0.5);
+  spark[i].offset = ((i * 7) % spark_count) / spark_count;
+  spark[i].sprite.SetOpacity(0);
+}
+
+### ANIMATION ###
+
+fun refresh_callback() {
+  global.time += 0.02;  # Called 50 times a second
+  global.spread += (global.target - global.spread) * 0.07;
+
+  if (global.target == 0 && global.spread < 0.02)
+    global.whole = Math.Min(1, global.whole + 0.03);
+  else
+    global.whole = Math.Max(0, global.whole - 0.1);
+
+  # The light crosses the gem, then pauses
+  sweep = (global.time * 0.7) % 2.4 - 0.9;
+
+  for (i = 0; i < facet_count; i++) {
+    float = Math.Sin(global.time * 1.3 + facet[i].phase) * 0.06 * Math.Min(1, global.spread * 2);
+    x = center.x + facet[i].left * gem.scale + facet[i].dx * (global.spread + float) * gem.size * 0.4;
+    y = center.y + facet[i].top * gem.scale + (facet[i].dy * global.spread + float) * gem.size * 0.4;
+    facet[i].sprite.SetPosition(x, y, 10);
+    facet[i].sprite.SetOpacity(1 - Math.Min(0.35, global.spread * 0.3));
+
+    distance = facet[i].sweep - sweep;
+    if (distance < 0) distance = -distance;
+    facet[i].glint.SetPosition(x, y, 11);
+    facet[i].glint.SetOpacity(Math.Max(0, 1 - distance * 5) * 0.6 * global.whole);
+  }
+
+  label.sprite.SetOpacity(global.whole);
+
+  for (i = 0; i < spark_count; i++) {
+    rise = (global.time * 0.12 + spark[i].offset) % 1;
+    spark[i].sprite.SetPosition(spark[i].x, center.y + gem.size * (0.8 - 1.6 * rise), 1);
+    spark[i].sprite.SetOpacity(Math.Sin(rise * Math.Pi) * 0.5);
+  }
+}
+Plymouth.SetRefreshFunction(refresh_callback);
+
+### PASSPHRASE AND QUESTIONS ###
+
+bullet.image = scaled("bullet.png", gem.scale * 1.1);
+prompt.y = screen.height * 0.8;
+
+fun show_prompt(text) {
+  global.asking = 1;
+  prompt.image = Image.Text(text, @TEXT@);
+  prompt.sprite = Sprite(prompt.image);
+  prompt.sprite.SetPosition(center.x - prompt.image.GetWidth() / 2, prompt.y, 20);
+}
+
+fun hide_prompt() {
+  prompt.sprite = null;
+  answer.sprite = null;
+  bullets = null;
+  global.bullets = null;
+}
+
+fun password_callback(text, count) {
+  hide_prompt();
+  show_prompt(text);
+  # Every character pulls the shards closer, but never quite together
+  global.target = 0.12 + 0.58 / (1 + count * 0.25);
+
+  step = bullet.image.GetWidth() * 1.4;
+  for (i = 0; i < count; i++) {
+    global.bullets[i] = Sprite(bullet.image);
+    global.bullets[i].SetPosition(
+      center.x - step * count / 2 + step * i,
+      prompt.y + prompt.image.GetHeight() * 2,
+      20
+    );
+  }
+}
+Plymouth.SetDisplayPasswordFunction(password_callback);
+
+fun question_callback(text, entry) {
+  hide_prompt();
+  show_prompt(text);
+  answer.image = Image.Text(entry, @TEXT@);
+  answer.sprite = Sprite(answer.image);
+  answer.sprite.SetPosition(
+    center.x - answer.image.GetWidth() / 2,
+    prompt.y + prompt.image.GetHeight() * 2,
+    20
+  );
+}
+Plymouth.SetDisplayQuestionFunction(question_callback);
+
+fun normal_callback() {
+  hide_prompt();
+  if (global.asking) global.target = 0;
+}
+Plymouth.SetDisplayNormalFunction(normal_callback);
+
+# Without a passphrase, the gem comes together as the boot goes on
+fun progress_callback(time, progress) {
+  if (!global.asking && time > 6) global.target = 0;
+}
+Plymouth.SetBootProgressFunction(progress_callback);
+
+### MESSAGES ###
+
+fun message_callback(text) {
+  message.image = Image.Text(text, @TEXT@);
+  message.sprite = Sprite(message.image);
+  message.sprite.SetPosition(center.x - message.image.GetWidth() / 2, screen.height * 0.92, 20);
+}
+Plymouth.SetDisplayMessageFunction(message_callback);
+
+fun hide_message_callback(text) {
+  message.sprite = null;
+}
+Plymouth.SetHideMessageFunction(hide_message_callback);

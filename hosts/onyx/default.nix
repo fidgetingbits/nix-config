@@ -18,6 +18,7 @@
     tpmSshKeys.enable = true;
     # services.syncthing.enable = true;
     keyd.enable = true;
+    plymouth-shards.enable = true;
     luks-keyring-unlock.enable = true;
     locale.enable = true;
     gnome.enable = true;
