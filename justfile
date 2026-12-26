@@ -87,16 +87,20 @@ iso-install DRIVE HOST=`hostname`:
 # ========== Nix-Secrets manipulation recipes ==========
 #
 
-# NOTE: Without FILE, generates a new identity on the plugged-in key. The pq-safe
-# recipient it prints goes into .sops.yaml as a yk_NAME anchor under keys.users
+# NOTE: Without FILE, generates a new identity on the plugged-in key. Sets the
+# yk_NAME anchor in .sops.yaml. If NAME already exists, it rekeys every file to
+# the new identity and then drops the old one.
 
-# Add a YubiKey's age identity to nix-secrets keys/yubikeys/age-fido2.txt
+# Add or replace a YubiKey's age identity in nix-secrets keys/yubikeys/age-fido2.txt
 [group("secrets")]
 sops-add-yubikey NAME FILE="":
     #!/usr/bin/env bash
     set -euo pipefail
+    source {{ HELPERS_PATH }}
     secrets=${NIX_SECRETS_DIR:-../nix-secrets}
+    export NIX_SECRETS_DIR="$secrets" SOPS_FILE="$secrets/.sops.yaml"
     dest="$secrets/keys/yubikeys/age-fido2.txt"
+    header="# yubikey: {{ NAME }}"
     src="{{ FILE }}"
     if [ -z "$src" ]; then
         src=$(mktemp)
@@ -104,11 +108,26 @@ sops-add-yubikey NAME FILE="":
         age-plugin-fido2-hmac -g >"$src"
     fi
     grep -q '^AGE-PLUGIN-FIDO2-HMAC-' "$src" || { echo "No identity in $src" >&2; exit 1; }
+    recipient=$(grep -o 'age1pq1[a-z0-9]*' "$src" || grep -o 'age1[a-z0-9]*' "$src" | head -1)
     mkdir -p "$(dirname "$dest")"
-    { echo "# yubikey: {{ NAME }}"; cat "$src"; } >>"$dest"
-    git -C "$secrets" add "keys/yubikeys/age-fido2.txt"
-    echo "Added {{ NAME }} to $dest. Add this to .sops.yaml keys.users as &yk_{{ NAME }}:"
-    grep -o 'age1pq1[a-z0-9]*' "$src" || grep -o 'age1[a-z0-9]*' "$src" | head -1
+    touch "$dest"
+    replacing=$(grep -cxF "$header" "$dest" || true)
+    { echo "$header"; cat "$src"; } >>"$dest"
+    sops_update_age_key users "yk_{{ NAME }}" "$recipient"
+    if [ "$replacing" -gt 0 ]; then
+        # Decrypting still works with the old identity, which stays until here
+        (cd "$secrets" && shopt -s nullglob && for f in sops/*; do sops updatekeys -y "$f"; done)
+        # Drop the older blocks for NAME, keep the one just added (the last)
+        awk -v h="$header" '
+            /^# yubikey: / { n++; name[n] = $0 } { line[NR] = $0; blk[NR] = n }
+            END {
+                for (b = 1; b <= n; b++) if (name[b] == h) last = b
+                for (i = 1; i <= NR; i++) if (!(name[blk[i]] == h && blk[i] != last)) print line[i]
+            }' "$dest" >"$dest.new" && mv "$dest.new" "$dest"
+    fi
+    git -C "$secrets" add "keys/yubikeys/age-fido2.txt" .sops.yaml
+    [ "$replacing" -gt 0 ] && git -C "$secrets" add sops
+    echo "yk_{{ NAME }} is now $recipient"
 
 # Update sops keys in nix-secrets repo
 [group("secrets")]
