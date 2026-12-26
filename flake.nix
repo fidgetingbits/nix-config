@@ -229,11 +229,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    iets = {
-      url = "github:numtide/iets";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     # Modern nixos-hardware alternative
     nixos-facter-modules.url = "github:nix-community/nixos-facter-modules";
     nixos-hardware = {
@@ -332,11 +327,6 @@
 
     pwndbg = {
       url = "github:pwndbg/pwndbg";
-      inputs.nixpkgs.follows = "nixpkgs-unstable";
-    };
-
-    omp-nix = {
-      url = "github:can1357/oh-my-pi?ref=v18.13.1";
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
 

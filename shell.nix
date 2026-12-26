@@ -62,7 +62,7 @@
         }))
         # New enough to get memory management improvements
         pkgs.unstable.nixVersions.git
-        inputs.iets.packages.${pkgs.stdenv.hostPlatform.system}.default
+        pkgs.unstable.iets
       ];
 
     shellHook =
