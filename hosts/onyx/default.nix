@@ -13,7 +13,6 @@
   boot.supportedFilesystems = [ "ntfs" ];
 
   ${namespace} = {
-    tpmSshKeys.enable = true;
     # services.syncthing.enable = true;
     keyd.enable = true;
     locale.enable = true;

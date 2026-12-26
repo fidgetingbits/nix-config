@@ -6,9 +6,9 @@ inside the host's TPM instead. The private half never exists outside the TPM,
 so it can't be decrypted from nix-secrets, copied off the disk or out of a
 backup.
 
-Module: `modules/hosts/tpm-ssh-keys.nix`, enabled per host with
-`fidgetingbits.tpmSshKeys.enable = true;` (every host with a backup: oedo, onyx,
-ooze, oppo, ossa, moth, myth). A host with it off keeps using the sops key.
+Module: `modules/hosts/tpm-ssh-keys.nix`, on by default on every host with
+`fidgetingbits.services.backup.enable` (oedo, onyx, ooze, oppo, ossa, moth,
+myth). Set `fidgetingbits.tpmSshKeys.enable = false;` to keep using the sops key.
 
 ## How it works
 
@@ -40,7 +40,7 @@ first boot of the full config, after `/persist` exists.
 Paths below use `/persist`; on hosts without impermanence (onyx) the keys
 are in `/etc/ssh/tpm` instead.
 
-1. Install as usual (docs/INSTALL.md) with `fidgetingbits.tpmSshKeys.enable = true;`
+1. Install as usual (docs/INSTALL.md) with `fidgetingbits.services.backup.enable = true;`
    in the host config. The sops `keys/ssh/borg` secret is still deployed at
    this point, so backups work as before.
 2. Check the key was created:

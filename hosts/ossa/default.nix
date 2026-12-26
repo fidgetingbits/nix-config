@@ -18,7 +18,6 @@
 
   ${namespace} = {
     roles.workstation.enable = true;
-    tpmSshKeys.enable = true;
     # services.syncthing.enable = true;
     # libvirt.enable = true;
     # binaryninja.enable = true;

@@ -104,7 +104,10 @@ let
 in
 {
   options.${namespace}.tpmSshKeys = {
-    enable = lib.mkEnableOption "TPM-held SSH keys served by ssh-tpm-agent";
+    enable = lib.mkEnableOption "TPM-held SSH keys served by ssh-tpm-agent" // {
+      default = config.${namespace}.services.backup.enable;
+      defaultText = lib.literalExpression "config.${namespace}.services.backup.enable";
+    };
     keyDir = lib.mkOption {
       type = types.str;
       default = "${config.hostSpec.persistFolder}/etc/ssh/tpm";
