@@ -34,6 +34,18 @@ let
     |> lib.concatStringsSep "\n";
   startupKdl =
     niriCfg.startupCommands |> lib.concatMapStringsSep "\n" (c: "spawn-sh-at-startup ${kdlString c}");
+  # Niri only accepts one overview section
+  overviewKdl = ''
+    overview {
+        workspace-shadow {
+            off
+        }
+    ${
+      lib.optionalString (
+        niriCfg.backdropColor != null
+      ) "    backdrop-color ${kdlString niriCfg.backdropColor}\n"
+    }}
+  '';
   spawn-noctalia-settings = pkgs.writeShellApplication {
     name = "spawn-noctalia-settings";
     runtimeInputs = lib.attrValues {
@@ -160,6 +172,12 @@ in
       ];
       description = "Shell commands this user's niri session runs at startup, on top of the shared ones in config.kdl.";
     };
+    backdropColor = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      example = "#0b1230";
+      description = "Colour behind the workspaces, which is all there is to see until a wallpaper is drawn. Null keeps niri's own.";
+    };
   };
 
   config = lib.mkIf niriCfg.enable {
@@ -192,7 +210,10 @@ in
             |> lib.concatMapStringsSep "\n" lib.readFile;
           finalConfig =
             (
-              [ baseConfig ]
+              [
+                baseConfig
+                overviewKdl
+              ]
               ++ lib.optional (startupKdl != "") startupKdl
               ++ lib.optional (generatedPlacementKdl != "") generatedPlacementKdl
               ++ lib.optional (niriCfg.extraConfig != "") niriCfg.extraConfig

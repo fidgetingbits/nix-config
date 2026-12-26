@@ -8,14 +8,6 @@ animations {
     slowdown 2.4
 }
 //
-// ========== Overview screen ==========
-//
-overview {
-    workspace-shadow {
-        off
-    }
-}
-//
 // ========== Startup ==========
 //
 // NOTE: Per-user commands come from the niri.startupCommands option
