@@ -1,7 +1,6 @@
 # Asus Zenbook Flip S13 UX371E
 {
   lib,
-  config,
   namespace,
   ...
 }:
@@ -10,15 +9,6 @@
     #inputs.nixos-hardware.nixosModules.asus-zenbook-ux371
     (lib.custom.scanPaths ./.) # Load all extra host-specific *.nix files
   ];
-
-  wifi = {
-    enable = true;
-    roaming = config.hostSpec.isRoaming;
-  };
-
-  # Just set the console font, don't mess with the font settings
-  #console.font = lib.mkDefault "${pkgs.terminus_font}/share/consolefonts/ter-v32n.psf.gz";
-  console.earlySetup = lib.mkDefault true;
 
   boot.supportedFilesystems = [ "ntfs" ];
 
@@ -31,7 +21,6 @@
     icons.enable = true;
     resolved.enable = true;
     fonts.enable = true;
-    logind.enable = true;
     services.nginx.enable = false; # On by default, but nothing here needs it
     services.backup = {
       enable = true;
@@ -57,7 +46,4 @@
     echo never > /sys/kernel/mm/transparent_hugepage/defrag
     echo 0 > /sys/kernel/mm/transparent_hugepage/khugepaged/defrag
   '';
-
-  # Bluetooth
-  services.blueman.enable = true;
 }

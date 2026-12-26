@@ -13,16 +13,6 @@
     (lib.custom.scanPaths ./.) # Load all extra host-specific *.nix files
   ];
 
-  # FIXME: Does this need to be name spaced?
-  wifi = {
-    enable = true;
-    roaming = config.hostSpec.isRoaming;
-  };
-
-  # Just set the console font, don't mess with the font settings
-  #console.font = lib.mkDefault "${pkgs.terminus_font}/share/consolefonts/ter-v32n.psf.gz";
-  console.earlySetup = lib.mkDefault true;
-
   # Enable swap on luks
   boot.supportedFilesystems = [ "ntfs" ];
 
@@ -41,7 +31,6 @@
     startpage.enable = true;
     gaming.enable = true;
     distributed-builds.enable = true;
-    logind.enable = true;
     iphone-backup.enable = true;
     hardening.memoryDebugChecks = true;
     modules.hardware.radeon.enable = true;
@@ -91,9 +80,6 @@
   #    enable = true;
   #    user = config.hostSpec.primaryUsername;
   #  };
-
-  # Bluetooth
-  services.blueman.enable = true;
 
   # FIXME: Move this to a ccache module
   programs.ccache.enable = true;

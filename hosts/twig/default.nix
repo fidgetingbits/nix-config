@@ -12,20 +12,9 @@
     (lib.custom.scanPaths ./.) # Load all extra host-specific *.nix files
   ];
 
-  # FIXME: Does this need to be name spaced?
-  wifi = {
-    enable = true;
-    roaming = config.hostSpec.isRoaming;
-  };
-
-  # Just set the console font, don't mess with the font settings
-  #console.font = lib.mkDefault "${pkgs.terminus_font}/share/consolefonts/ter-v32n.psf.gz";
-  console.earlySetup = lib.mkDefault true;
-
   ${namespace} = {
     roles.workstation.enable = true;
     opensnitch.enable = true;
-    logind.enable = true;
     modules.hardware.radeon.enable = true;
     services.backup.enable = false;
     #    networking.granularFirewall.enable = true;
@@ -44,9 +33,6 @@
 
   # FIXME: need to add key
   services.remoteLuksUnlock.enable = false;
-
-  # Bluetooth
-  services.blueman.enable = true;
 
   systemd.user.services.xdg-desktop-portal = {
     overrideStrategy = "asDropin";
