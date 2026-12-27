@@ -28,7 +28,6 @@
     };
 
     ${namespace} = {
-      tpmSshKeys.enable = lib.mkDefault true;
       resolved.enable = lib.mkDefault true;
       logind.enable = lib.mkDefault true;
       # Admin access goes through ooze

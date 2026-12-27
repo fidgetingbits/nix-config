@@ -112,7 +112,6 @@ in
 
   ${namespace} = {
     roles.workstation.enable = true;
-    tpmSshKeys.enable = true;
     # libvirt.enable = true;
     gaming.enable = true;
     remote-builder.enable = true;

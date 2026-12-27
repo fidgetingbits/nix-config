@@ -15,7 +15,6 @@
   stylix.polarity = "light";
 
   ${namespace} = {
-    tpmSshKeys.enable = true;
     # services.syncthing.enable = true;
     keyd.enable = true;
     plymouth-shards.enable = true;

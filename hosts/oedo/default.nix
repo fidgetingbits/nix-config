@@ -17,7 +17,6 @@
 
   ${namespace} = {
     roles.workstation.enable = true;
-    tpmSshKeys.enable = true;
     gns3.enable = true;
     services.syncthing.enable = true;
     # libvirt.enable = true;

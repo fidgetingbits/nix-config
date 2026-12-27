@@ -26,7 +26,6 @@ in
 
   services.docuseal.enable = true; # Settings in module
   ${namespace} = {
-    tpmSshKeys.enable = true;
     keyd.enable = true;
     remote-builder.enable = true;
     services.anki-sync-server.enable = true;
