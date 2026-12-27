@@ -111,3 +111,16 @@ Once every TPM host has its `.pub` committed and deployed, `keys/ssh/borg` is
 no longer needed: remove it from each host's sops file. Remove the hosts' old
 public keys from oath's `authorized_keys` (outside the `just oath-keys` block)
 and from `backup-target.clients` where they're listed.
+
+## Builder key
+
+Hosts with `distributed-builds` also get a `builder` key. After
+`just tpm-pubkeys <host>` (which fetches it with the backup key), the host
+offloads builds with it over `ssh-ng`, and builders authorize it in place of
+the old file key (`remote-builder.legacyKeys`).
+
+Builders only drop `builder` from `trusted-users` once every client in
+`remote-builder.clients` has a signing key: run `just nix-signing-key <host>`,
+commit in nix-secrets, then rebuild the client and the builders. The client
+signs what it builds locally, and builders accept only paths signed by a
+client key or substituted from a trusted cache.
