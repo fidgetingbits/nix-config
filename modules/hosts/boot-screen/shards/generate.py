@@ -113,7 +113,8 @@ def main():
     text = text.replace("@FACETS@", "\n".join(lines))
     for name in "background", "text":
         text = text.replace(
-            f"@{name.upper()}@", ", ".join(f"{c / 255:.4f}" for c in rgb(settings[name]))
+            f"@{name.upper()}@",
+            ", ".join(f"{c / 255:.4f}" for c in rgb(settings[name])),
         )
     script.write_text(text)
 

@@ -17,7 +17,10 @@
   ${namespace} = {
     # services.syncthing.enable = true;
     keyd.enable = true;
-    plymouth-shards.enable = true;
+    boot-screen = {
+      enable = true;
+      scenes = [ "campfire" ];
+    };
     luks-keyring-unlock.enable = true;
     locale.enable = true;
     gnome.enable = true;

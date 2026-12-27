@@ -1,4 +1,4 @@
-# Plymouth script for the shards theme. generate.py fills in the @...@ parts.
+# Plymouth script for the shards scene. generate.py fills in the @...@ parts.
 
 Window.SetBackgroundTopColor(@BACKGROUND@);
 Window.SetBackgroundBottomColor(@BACKGROUND@);
@@ -20,7 +20,7 @@ global.asking = 0;
 global.whole = 0;  # Fades in the light and the label once the gem is whole
 
 fun scaled(name, scale) {
-  image = Image(name);
+  image = Image("shards/" + name);
   return image.Scale(
     Math.Max(1, Math.Int(image.GetWidth() * scale)),
     Math.Max(1, Math.Int(image.GetHeight() * scale))
@@ -90,6 +90,10 @@ Plymouth.SetRefreshFunction(refresh_callback);
 
 ### PASSPHRASE AND QUESTIONS ###
 
+# Set here, because a variable that is new in a function is gone when it returns
+answer.sprite = null;
+message.sprite = null;
+
 bullet.image = scaled("bullet.png", gem.scale * 1.1);
 prompt.y = screen.height * 0.8;
 
@@ -103,7 +107,6 @@ fun show_prompt(text) {
 fun hide_prompt() {
   prompt.sprite = null;
   answer.sprite = null;
-  bullets = null;
   global.bullets = null;
 }
 
