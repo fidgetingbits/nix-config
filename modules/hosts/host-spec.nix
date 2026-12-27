@@ -1,4 +1,7 @@
 # Specifications For Differentiating Hosts
+#
+# These add to the hostSpec options that introdus declares for its own modules, see
+# modules/nixos/host-spec.nix there.
 {
   config,
   lib,
@@ -12,10 +15,6 @@
 
       options = {
         # Data variables that don't dictate configuration settings
-        primaryUsername = lib.mkOption {
-          type = lib.types.str;
-          description = "The primary administrative username of the host";
-        };
         primaryDesktopUsername = lib.mkOption {
           type = lib.types.str;
           description = "The primary desktop user on the host";
@@ -24,21 +23,6 @@
         hostName = lib.mkOption {
           type = lib.types.str;
           description = "The hostname of the host";
-        };
-        email = lib.mkOption {
-          type =
-            with lib.types;
-            let
-              leafType = oneOf [
-                (listOf str)
-                str
-                int
-              ];
-              # Allow any amount of nested attrs
-              nestedAttrs = either leafType (attrsOf nestedAttrs);
-            in
-            nestedAttrs;
-          description = "The email of the user";
         };
         work = lib.mkOption {
           default = { };
@@ -60,44 +44,13 @@
           default = "local"; # Need a default for the installer
           description = "The domain of the host";
         };
-        userFullName = lib.mkOption {
-          type = lib.types.str;
-          description = "The full name of the user";
-        };
-        handle = lib.mkOption {
-          type = lib.types.str;
-          description = "The handle of the user (eg: github user)";
-        };
         # FIXME: This isn't great for multi-user systems
         home = lib.mkOption {
           type = lib.types.str;
           description = "The home directory of the user";
           default = "/home/${config.hostSpec.primaryUsername}";
         };
-        persistFolder = lib.mkOption {
-          type = lib.types.nullOr lib.types.str;
-          description = "The folder to persist data if impermanence is enabled";
-          # "" (not null) when not impermanent: many modules interpolate it into
-          # paths, e.g. "${persistFolder}/etc/ssh/..." in hosts/common/core/sops.nix
-          default = if config.hostSpec.isImpermanent then "/persist" else "";
-          defaultText = lib.literalExpression ''if config.hostSpec.isImpermanent then "/persist" else ""'';
-        };
         # Configuration Settings
-        users = lib.mkOption {
-          type = lib.types.listOf lib.types.str;
-          description = "An attribute set of all users on the host";
-          default = [ config.hostSpec.primaryUsername ];
-        };
-        isMinimal = lib.mkOption {
-          type = lib.types.bool;
-          default = false;
-          description = "Indicate a minimal host";
-        };
-        isImpermanent = lib.mkOption {
-          type = lib.types.bool;
-          default = false;
-          description = "Indicate a host uses impermanence";
-        };
         isProduction = lib.mkOption {
           type = lib.types.bool;
           default = true;
@@ -112,16 +65,6 @@
           type = lib.types.bool;
           default = !config.hostSpec.isServer;
           description = "Indicate a systeming using a desktop environment";
-        };
-        isWork = lib.mkOption {
-          type = lib.types.bool;
-          default = false;
-          description = "Indicate a host that uses work resources";
-        };
-        isDevelopment = lib.mkOption {
-          type = lib.types.bool;
-          default = false;
-          description = "Indicate a host used for development";
         };
         useAgents = lib.mkOption {
           type = lib.types.bool;
@@ -154,20 +97,10 @@
           default = false;
           description = "Used to indicate a host that is used to admin other systems";
         };
-        useYubikey = lib.mkOption {
-          type = lib.types.bool;
-          default = false;
-          description = "Indicate if the host uses a yubikey";
-        };
         voiceCoding = lib.mkOption {
           type = lib.types.bool;
           default = false;
           description = "Indicate a host that uses voice coding";
-        };
-        isAutoStyled = lib.mkOption {
-          type = lib.types.bool;
-          default = false;
-          description = "Indicate a host that wants auto styling like stylix";
         };
         theme = lib.mkOption {
           type = lib.types.str;
@@ -175,30 +108,10 @@
           default = "catppuccin-mocha";
           description = "The theme to use for the host (stylix, vscode, neovim, etc)";
         };
-        useNeovimTerminal = lib.mkOption {
-          type = lib.types.bool;
-          default = false;
-          description = "Indicate a host that uses neovim for terminals";
-        };
-        useWindowManager = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Indicate a host that uses a window manager";
-        };
         useAtticCache = lib.mkOption {
           type = lib.types.bool;
           default = false;
           description = "Indicate a host that uses LAN atticd for caching";
-        };
-        hdr = lib.mkOption {
-          type = lib.types.bool;
-          default = false;
-          description = "Indicate a host that uses HDR";
-        };
-        scaling = lib.mkOption {
-          type = lib.types.str;
-          default = "1";
-          description = "Indicate what scaling to use. Floating point number";
         };
         wallpaper = lib.mkOption {
           type = lib.types.path;
@@ -209,16 +122,6 @@
           type = lib.types.bool;
           default = false;
           description = "Indicate a host that uses Wayland";
-        };
-        defaultBrowser = lib.mkOption {
-          type = lib.types.str;
-          default = "firefox";
-          description = "The default browser to use on the host";
-        };
-        defaultEditor = lib.mkOption {
-          type = lib.types.str;
-          default = "nvim";
-          description = "The default editor command to use on the host";
         };
         defaultMediaPlayer = lib.mkOption {
           type = lib.types.str;
@@ -268,39 +171,11 @@
 
   config = {
     # FIXME: Add an assertion that the wifi category has a corresponding wifi.<cat>.yaml file in nix-secrets/sops/
-    assertions =
-      let
-        isImpermanent = config.introdus.impermanence.enable;
-      in
-      [
-        {
-          assertion =
-            !config.hostSpec.isWork || (config.hostSpec.isWork && !builtins.isNull config.hostSpec.work);
-          message = "isWork is true but no work attribute set is provided";
-        }
-        {
-          assertion =
-            !isImpermanent
-            || (
-              isImpermanent
-              && (config.hostSpec.persistFolder != null)
-              && ("${config.hostSpec.persistFolder}" != "")
-            );
-          message = "config.introdus.impermanence.enable is true but no persistFolder path is provided";
-        }
-        {
-          assertion =
-            isImpermanent
-            || (
-              !isImpermanent
-              && (config.hostSpec.persistFolder == null || "${config.hostSpec.persistFolder}" == "")
-            );
-          message = "config.introdus.impermanence.enable is ${toString config.introdus.impermanence.enable} but a persistFolder path is provided: ${config.hostSpec.persistFolder}";
-        }
-        {
-          assertion = lib.elem config.hostSpec.primaryUsername config.hostSpec.users;
-          message = "primaryUsername doesn't exist in list of users";
-        }
-      ];
+    assertions = [
+      {
+        assertion = config.hostSpec.isWork -> config.hostSpec.work != null;
+        message = "isWork is true but no work attribute set is provided";
+      }
+    ];
   };
 }
