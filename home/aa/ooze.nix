@@ -1,7 +1,6 @@
 {
   pkgs,
   lib,
-  osConfig,
   namespace,
   ...
 }:
@@ -10,25 +9,16 @@
     sops.enable = true;
     helper-scripts.enable = true;
     gpg.enable = true;
+    long-rsync.enable = true;
     atuin = {
       enable = true;
       sync.enable = true;
     };
   };
 
-  home.packages =
-    (lib.attrValues {
-      inherit (pkgs)
-        screen # Needed for serial console attached to server
-        ;
-    })
-    # FIXME: Define this once in a file each system imports, with other backup utilities
-    ++ [
-      (pkgs.long-rsync.overrideAttrs (_: {
-        recipients = osConfig.hostSpec.email.olanAdmins;
-        deliverer = osConfig.hostSpec.email.notifier;
-        sshPort = osConfig.hostSpec.networking.ports.tcp.ssh;
-      }))
-    ];
-
+  home.packages = lib.attrValues {
+    inherit (pkgs)
+      screen # Needed for serial console attached to server
+      ;
+  };
 }
