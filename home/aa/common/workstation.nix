@@ -3,7 +3,6 @@
 {
   config,
   pkgs,
-  lib,
   osConfig,
   namespace,
   ...
@@ -74,19 +73,14 @@
   home.sessionVariables.MESA_LOG_FILE = "/dev/null";
 
   ${namespace} = {
+    mouseCursor = "catppuccin";
+    long-rsync.enable = true;
     wine.enable = true;
     llm.cli-tools.enable = true;
     dictation.enable = true;
   };
 
-  stylix = {
-    cursor = lib.mkForce {
-      name = lib.mkForce "catppuccin-mocha-light-cursors";
-      package = lib.mkForce pkgs.catppuccin-cursors.mochaLight;
-      size = lib.mkForce 40;
-    };
-    targets.neovide.enable = true;
-  };
+  stylix.targets.neovide.enable = true;
 
   programs.firefox.package = pkgs.unstable.firefox;
 }
