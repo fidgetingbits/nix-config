@@ -1,8 +1,8 @@
 # Accepts nix builds from other hosts as the unprivileged `builder` user.
 #
-# Each client signs what it builds locally (distributed-builds generates the
-# signing key), and builders only accept inputs signed by a client's key. Until
-# every client has a signing key, `builder` stays a trusted user.
+# Clients log in with their TPM builder key and sign what they build locally
+# (see distributed-builds); builders only accept inputs signed by a client's
+# key. A client without both keys in nix-secrets is left out.
 # NOTE: Adding a new client key here requires rebuilding the build machines.
 {
   config,
@@ -13,17 +13,9 @@
 let
   cfg = config.${namespace}.remote-builder;
   builderName = "builder";
-  # The client's TPM builder key once fetched (just tpm-pubkeys), else its
-  # older file key
-  clientSshKey =
-    host:
-    let
-      tpmKey = lib.custom.tpmPublicKey host "builder";
-    in
-    if tpmKey != null then tpmKey else cfg.legacyKeys.${host} or null;
-  sshKeys = lib.filter (k: k != null) (map clientSshKey cfg.clients);
-  signingKeys = lib.filter (k: k != null) (map lib.custom.nixSigningKey cfg.clients);
-  allSign = lib.length signingKeys == lib.length cfg.clients;
+  ready =
+    host: lib.custom.tpmPublicKey host "builder" != null && lib.custom.nixSigningKey host != null;
+  clients = lib.filter ready cfg.clients;
 in
 {
   options.${namespace}.remote-builder = {
@@ -32,13 +24,6 @@ in
       type = lib.types.listOf lib.types.str;
       default = [ "ossa" ];
       description = "Hosts that offload builds here";
-    };
-    legacyKeys = lib.mkOption {
-      type = lib.types.attrsOf lib.types.str;
-      default = {
-        ossa = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFYjvsmKfKgABXqfbOSooKbRt6f3fHyfIJFLuIkFSmyz ossa";
-      };
-      description = "File-based builder keys, used for a client until its TPM key is fetched";
     };
   };
 
@@ -49,18 +34,14 @@ in
       useDefaultShell = true;
       group = builderName;
       description = "Remote Nix Build User";
-      openssh.authorizedKeys.keys = sshKeys;
+      openssh.authorizedKeys.keys = map (host: lib.custom.tpmPublicKey host "builder") clients;
     };
 
     users.groups.${builderName} = { };
-    nix.settings =
-      if allSign then
-        {
-          extra-trusted-public-keys = signingKeys;
-          # allowed-users is limited to @users, which builder isn't in
-          allowed-users = [ builderName ];
-        }
-      else
-        { trusted-users = [ builderName ]; };
+    nix.settings = {
+      extra-trusted-public-keys = map lib.custom.nixSigningKey clients;
+      # allowed-users is limited to @users, which builder isn't in
+      allowed-users = [ builderName ];
+    };
   };
 }

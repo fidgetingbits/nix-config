@@ -114,13 +114,15 @@ and from `backup-target.clients` where they're listed.
 
 ## Builder key
 
-Hosts with `distributed-builds` also get a `builder` key. After
-`just tpm-pubkeys <host>` (which fetches it with the backup key), the host
-offloads builds with it over `ssh-ng`, and builders authorize it in place of
-the old file key (`remote-builder.legacyKeys`).
+Hosts with `distributed-builds` also get a `builder` key. A host only offloads
+builds once both of its keys are in nix-secrets, and until then it builds
+locally (with an evaluation warning):
 
-Builders only drop `builder` from `trusted-users` once every client in
-`remote-builder.clients` has a signing key: run `just nix-signing-key <host>`,
-commit in nix-secrets, then rebuild the client and the builders. The client
-signs what it builds locally, and builders accept only paths signed by a
-client key or substituted from a trusted cache.
+1. `just tpm-pubkeys <host>` fetches the TPM builder key (with the backup key).
+2. `just nix-signing-key <host>` creates the signing key.
+3. Commit in nix-secrets, rebuild the builders, then rebuild the client.
+
+The client logs in over `ssh-ng` as the unprivileged `builder` user and signs
+what it builds locally. Builders only accept paths signed by a client key or
+substituted from a trusted cache. Builders ignore a host in
+`remote-builder.clients` until both of its keys are committed.
