@@ -1,0 +1,306 @@
+# The sushi party. generate.py fills in the @...@ parts.
+
+Window.SetBackgroundTopColor(1, 1, 1);
+Window.SetBackgroundBottomColor(1, 1, 1);
+
+@PARTS@
+
+# The scene is laid out on a 1920x1080 canvas, and covers the whole screen
+view.scale = Math.Max(Window.GetWidth() / 1920, Window.GetHeight() / 1080);
+view.left = (Window.GetWidth() - 1920 * view.scale) / 2;
+view.top = (Window.GetHeight() - 1080 * view.scale) / 2;
+
+global.time = 0;
+global.frame = 0;
+global.asking = 0;
+global.count = 0;  # Characters in the passphrase so far
+global.party = 0;  # 1 once the disk is unlocked
+global.cheer = 0;  # Jumps to 1 with every character, then fades
+
+# The pictures are already as large as on the host's own screen. Scaling is slow,
+# so only do it when that is needed.
+fun scaled(name) {
+  image = Image("sumikko/" + name);
+  scale = view.scale / @ZOOM@;
+  if (Math.Abs(scale - 1) < 0.001) return image;
+  return image.Scale(
+    Math.Max(1, Math.Int(image.GetWidth() * scale)),
+    Math.Max(1, Math.Int(image.GetHeight() * scale))
+  );
+}
+
+# Put the middle of a picture on a point of the canvas
+fun place(sprite, image, x, y, z) {
+  sprite.SetPosition(
+    Math.Int(view.left + x * view.scale - image.GetWidth() / 2),
+    Math.Int(view.top + y * view.scale - image.GetHeight() / 2),
+    z
+  );
+}
+
+# Text starts below the logo
+fun write(sprite, text, y) {
+  image = Image.Text(text, @TEXT@, 1, "Sans " + Math.Int(15 * view.scale));
+  sprite.SetImage(image);
+  sprite.SetOpacity(1);
+  sprite.SetPosition(
+    Math.Int(view.left + 170 * view.scale),
+    Math.Int(view.top + y * view.scale - image.GetHeight() / 2),
+    50
+  );
+}
+
+background.image = scaled("background.bmp");
+background.sprite = Sprite(background.image);
+place(background.sprite, background.image, 960, 540, -100);
+
+### EVERYONE WITH A PLATE ON THEIR HEAD ###
+
+fun balance(who, name) {
+  for (i = 0; i < 3; i++) who.image[i] = scaled(name + i + ".png");
+  who.sprite = Sprite(who.image[1]);
+  who.shown = 1;
+  who.phase = Math.Random() * 6;
+}
+
+sparrow.image[0] = null;
+mint.image[0] = null;
+pink.image[0] = null;
+balance(sparrow, "sparrow");
+balance(mint, "mint");
+balance(pink, "pink");
+
+fun show_lines(lines, name) {
+  lines.image = scaled(name + "_lines.png");
+  lines.sprite = Sprite(lines.image);
+  place(lines.sprite, lines.image, lines.x, lines.y, 5);
+}
+sparrow_lines.image = null;
+mint_lines.image = null;
+pink_lines.image = null;
+show_lines(sparrow_lines, "sparrow");
+show_lines(mint_lines, "mint");
+show_lines(pink_lines, "pink");
+
+# Lean from side to side, and show the lines at one of them
+fun lean(who, lines, speed, lift) {
+  swing = Math.Sin(global.time * speed + who.phase);
+  frame = 1;
+  if (swing > 0.45) frame = 0;
+  else if (swing < -0.45) frame = 2;
+  if (frame != who.shown) {
+    who.sprite.SetImage(who.image[frame]);
+    who.shown = frame;
+    if (frame == 0) lines.sprite.SetOpacity(1);
+    else lines.sprite.SetOpacity(0);
+  }
+  place(who.sprite, who.image[frame], who.x, who.y - lift, 10);
+}
+
+fun move_friends() {
+  speed = 3 + global.party * 4;
+  jump = global.cheer * 16;
+  bounce = Math.Abs(Math.Sin(global.time * 6)) * global.party;
+  other = Math.Abs(Math.Cos(global.time * 6)) * global.party;
+
+  # The mint one stands on the edge of the screen, so it can't come far up
+  lean(sparrow, sparrow_lines, speed + 1, Math.Sin(global.time * 2.2) * 7 + jump + bounce * 45);
+  lean(mint, mint_lines, speed, jump * 0.4 + other * 6 - 8);
+  lean(pink, pink_lines, speed, jump + bounce * 40);
+}
+
+### THE TABLE ###
+
+for (i = 0; i < blink_count; i++) {
+  blink[i].image = scaled("blink" + i + ".png");
+  blink[i].sprite = Sprite(blink[i].image);
+  blink[i].sprite.SetOpacity(0);
+  blink[i].next = 1 + Math.Random() * 4;
+  place(blink[i].sprite, blink[i].image, blink[i].x, blink[i].y, 5);
+}
+
+fun move_eyes() {
+  for (i = 0; i < blink_count; i++) {
+    if (global.time > blink[i].next + 0.16) {
+      blink[i].sprite.SetOpacity(0);
+      blink[i].next = global.time + 1.5 + Math.Random() * 5;
+    } else if (global.time > blink[i].next) blink[i].sprite.SetOpacity(1);
+  }
+}
+
+# One note bobs next to the cat. More of them rise from the table at the party.
+note.image = scaled("note.png");
+note.sprite = Sprite(note.image);
+note_count = 9;
+for (i = 0; i < note_count; i++) {
+  rising[i].sprite = Sprite(note.image);
+  rising[i].sprite.SetOpacity(0);
+  rising[i].x = 860 + i * 118;
+  rising[i].offset = ((i * 5) % note_count) / note_count;
+}
+
+fun move_notes() {
+  place(note.sprite, note.image, note.x + Math.Sin(global.time * 2.5) * 4, note.y - Math.Abs(Math.Sin(global.time * 2.5)) * 8, 6);
+  for (i = 0; i < note_count; i++) {
+    rise = (global.time * 0.4 + rising[i].offset) % 1;
+    place(rising[i].sprite, note.image, rising[i].x + Math.Sin(global.time * 4 + i) * 14, 520 - rise * 330, 6);
+    rising[i].sprite.SetOpacity(Math.Sin(rise * Math.Pi) * global.party);
+  }
+}
+
+### PASSPHRASE ###
+
+dots.left = 185;
+dots.width = 560;
+dots.y = 500;
+dot_image = scaled("dot.png");
+dot[0].sprite = null;  # A list that is new in a function is gone when it returns
+
+# The nigiri from the logo hops along with the dots
+nigiri.image[0] = scaled("nigiri.png");
+nigiri.image[1] = scaled("nigiri_stretched.png");
+nigiri.image[2] = scaled("nigiri_squashed.png");
+nigiri.sprite = Sprite(nigiri.image[0]);
+nigiri.shown = 0;
+hop.from_x = nigiri.x;
+hop.from_y = nigiri.y;
+hop.to_x = nigiri.x;
+hop.to_y = nigiri.y;
+hop.now_x = nigiri.x;
+hop.now_y = nigiri.y;
+hop.start = -9;
+hop.length = 0.24;
+hop.height = 0;
+hop.rest = 4;  # Seconds until it hops on the spot
+
+fun hop_to(x, y, length, height) {
+  hop.from_x = hop.now_x;
+  hop.from_y = hop.now_y;
+  hop.to_x = x;
+  hop.to_y = y;
+  hop.length = length;
+  hop.height = height;
+  hop.start = global.time;
+}
+
+fun dot_step(count) {
+  return Math.Min(56, dots.width / Math.Max(1, count - 1));
+}
+
+fun show_dots(count) {
+  if (count == global.count) return;
+  if (count > global.count) global.cheer = 1;
+  for (i = global.count; i < count; i++) {
+    dot[i].sprite = Sprite(dot_image);
+    dot[i].born = global.time;
+  }
+  for (i = count; i < global.count; i++) dot[i].sprite = Sprite();
+  global.count = count;
+
+  # Stand on the last dot, or go back to the logo
+  if (count > 0) hop_to(dots.left + dot_step(count) * (count - 1), dots.y - 42, 0.24, 46);
+  else hop_to(nigiri.x, nigiri.y, 0.5, 70);
+}
+
+fun move_dots() {
+  step = dot_step(global.count);
+  for (i = 0; i < global.count; i++) {
+    # A new dot appears under the feet, and gives way when it is landed on
+    age = (global.time - dot[i].born) * 4;
+    sink = 0;
+    if (age > 1 && age < 2) sink = Math.Sin((age - 1) * Math.Pi) * 7;
+    dot[i].sprite.SetOpacity(Math.Min(1, age + 0.3));
+    place(dot[i].sprite, dot_image, dots.left + step * i, dots.y + sink, 30);
+  }
+}
+
+fun move_nigiri() {
+  done = (global.time - hop.start) / hop.length;
+  pose = 0;
+  if (done < 1) {
+    hop.now_x = hop.from_x + (hop.to_x - hop.from_x) * done;
+    hop.now_y = hop.from_y + (hop.to_y - hop.from_y) * done - Math.Sin(done * Math.Pi) * hop.height;
+    pose = 1;
+  } else {
+    hop.now_x = hop.to_x;
+    hop.now_y = hop.to_y;
+    since = global.time - hop.start - hop.length;
+    if (since < 0.12) {
+      pose = 2;
+      hop.now_y += 7;
+    }
+    if (since > hop.rest || (global.party && since > 0.12)) {
+      hop.rest = 2.5 + Math.Random() * 3;
+      hop_to(hop.to_x, hop.to_y, 0.3, 22 + global.party * 30);
+    }
+  }
+  if (pose != nigiri.shown) {
+    nigiri.sprite.SetImage(nigiri.image[pose]);
+    nigiri.shown = pose;
+  }
+  place(nigiri.sprite, nigiri.image[pose], hop.now_x, hop.now_y, 40);
+}
+
+### ANIMATION ###
+
+fun refresh_callback() {
+  global.frame++;
+  if (global.frame % 2) return;  # 25 frames a second is enough here
+  global.time += 0.04;
+  global.cheer = Math.Max(0, global.cheer - 0.14);
+
+  move_friends();
+  move_eyes();
+  move_notes();
+  move_dots();
+  move_nigiri();
+}
+Plymouth.SetRefreshFunction(refresh_callback);
+
+### PROMPTS AND MESSAGES ###
+
+prompt.sprite = Sprite();
+answer.sprite = Sprite();
+message.sprite = Sprite();
+
+fun password_callback(text, count) {
+  global.asking = 1;
+  global.party = 0;
+  answer.sprite.SetOpacity(0);
+  write(prompt.sprite, text, 360);
+  show_dots(count);
+}
+Plymouth.SetDisplayPasswordFunction(password_callback);
+
+fun question_callback(text, entry) {
+  global.asking = 1;
+  global.party = 0;
+  show_dots(0);
+  write(prompt.sprite, text, 360);
+  write(answer.sprite, entry, 410);
+}
+Plymouth.SetDisplayQuestionFunction(question_callback);
+
+fun normal_callback() {
+  prompt.sprite.SetOpacity(0);
+  answer.sprite.SetOpacity(0);
+  show_dots(0);
+  if (global.asking) global.party = 1;
+}
+Plymouth.SetDisplayNormalFunction(normal_callback);
+
+# Without a passphrase, the party starts by itself
+fun progress_callback(time, progress) {
+  if (!global.asking && time > 6) global.party = 1;
+}
+Plymouth.SetBootProgressFunction(progress_callback);
+
+fun message_callback(text) {
+  write(message.sprite, text, 580);
+}
+Plymouth.SetDisplayMessageFunction(message_callback);
+
+fun hide_message_callback(text) {
+  message.sprite.SetOpacity(0);
+}
+Plymouth.SetHideMessageFunction(hide_message_callback);

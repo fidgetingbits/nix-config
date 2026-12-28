@@ -5,6 +5,8 @@
 #   connect into the host's name.
 # shards: a cut gem in stylix's colours floats in loose shards, which snap
 #   together on unlock.
+# sumikko: a wallpaper of the Sumikko Gurashi characters making sushi comes to
+#   life. A nigiri hops onto a new dot with every character of the passphrase.
 #
 # With more than one scene, every boot picks one at random.
 {
@@ -47,6 +49,10 @@ let
       ];
       font = font.name;
     };
+    sumikko = {
+      inherit zoom;
+      picture = "${cfg.wallpaper}";
+    };
   };
 
   drawScene =
@@ -54,7 +60,10 @@ let
     pkgs.runCommand "boot-screen-${scene}"
       {
         nativeBuildInputs = [
-          pkgs.python3
+          (pkgs.python3.withPackages (ps: [
+            ps.numpy
+            ps.pillow
+          ]))
           pkgs.imagemagick
           pkgs.resvg
         ];
@@ -129,6 +138,15 @@ in
         background, and should look to the right.
       '';
     };
+    wallpaper = lib.mkOption {
+      type = lib.types.nullOr lib.types.path;
+      default = null;
+      example = lib.literalExpression "./sushi-party.jpg";
+      description = ''
+        The 1920x1080 "hand-rolled sushi party" wallpaper that the sumikko scene
+        is cut from.
+      '';
+    };
     label = lib.mkOption {
       type = lib.types.str;
       default = config.networking.hostName;
@@ -142,6 +160,10 @@ in
       {
         assertion = config.stylix.enable;
         message = "${namespace}.boot-screen replaces stylix's boot screen, so it needs hostSpec.isAutoStyled.";
+      }
+      {
+        assertion = lib.elem "sumikko" cfg.scenes -> cfg.wallpaper != null && lib.pathExists cfg.wallpaper;
+        message = "The sumikko boot screen needs its picture: ${namespace}.boot-screen.wallpaper is not set or doesn't exist.";
       }
     ];
 

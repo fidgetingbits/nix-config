@@ -116,6 +116,11 @@ in
     gaming.enable = true;
     remote-builder.enable = true;
     nzxt.enable = true;
+    boot-screen = {
+      enable = true;
+      scenes = [ "sumikko" ];
+      wallpaper = lib.custom.relativeToRoot "secrets/sumikko.jpg";
+    };
     iphone-backup.enable = true;
     networking.granularFirewall.enable = true;
     services.backup = {
