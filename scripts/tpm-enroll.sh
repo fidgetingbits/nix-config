@@ -116,6 +116,14 @@ fi
 
 if [ "$(fact .sopsKey)" = true ]; then
     [ "$had_sops_pub" = 1 ] && yellow "$host already had a sops TPM key; repeating the rekey is safe"
+    # The sops key only exists once the host runs a config with tpmSopsKey,
+    # which may have been the rebuild above
+    if [ ! -e "$secrets/keys/$host/tpm/sops-age.pub" ] &&
+        yes_or_no "No sops-age.pub for $host yet. Fetch it now (just tpm-pubkeys)?"; then
+        just tpm-pubkeys "$host"
+        commit_secrets "feat: sops TPM key for $host"
+        rebuild
+    fi
     if yes_or_no "Make $host's TPM key its sops recipient and rekey (YubiKey)?"; then
         just sops-tpm-recipient "$host"
     fi
