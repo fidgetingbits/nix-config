@@ -1,7 +1,7 @@
 { namespace, ... }: {
   # LG Electronics LG TV SSCR2
   ${namespace}.monitors = {
-    "HDMI-1" = {
+    "HDMI-A-1" = {
       width = 3840;
       height = 2160;
       refreshRate = 120.00;
