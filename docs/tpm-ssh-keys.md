@@ -129,7 +129,7 @@ substituted from a trusted cache. Builders ignore a host in
 
 Builders sign what they build too, once they have their own signing key
 (`just nix-signing-key <builder>`, then rebuild every builder), and trust each
-other's keys (`remote-builder.peers`). Without that, an output one builder
+other's keys (`remote-builder.peers`: oedo and oppo). Without that, an output one builder
 sent back can't be passed to another builder as an input. Paths already in a
 client's store from before can be signed once with
 `sudo nix store sign --all -k /run/secrets/keys/nix-signing`.

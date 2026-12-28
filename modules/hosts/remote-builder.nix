@@ -38,7 +38,6 @@ in
       default = [
         "oedo"
         "oppo"
-        "ooze"
       ];
       description = "Build hosts whose signed outputs are accepted here";
     };
