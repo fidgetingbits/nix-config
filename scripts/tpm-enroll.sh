@@ -1,0 +1,125 @@
+#!/usr/bin/env bash
+# Enroll a host's TPM-held keys once its full config is running.
+#
+# 1. Waits for the keygen units, then copies the public keys into nix-secrets
+#    (just tpm-pubkeys) and creates the nix signing key if the host offloads
+#    builds and doesn't have one yet.
+# 2. Commits nix-secrets and rebuilds the host, so it uses those keys.
+# 3. Names the hosts that must be rebuilt to accept them, and offers
+#    just oath-keys when the host backs up to oath.
+# 4. With tpmSopsKey, makes the TPM key the host's sops recipient
+#    (just sops-tpm-recipient), commits, and rebuilds the host again.
+#
+# Every step asks first, so it can be re-run after a failure.
+#
+# usage: scripts/tpm-enroll.sh HOST
+# env:   NIX_SECRETS_DIR (../nix-secrets), HELPERS_PATH (introdus helpers.sh)
+set -euo pipefail
+
+host=${1:?usage: $0 HOST}
+secrets=${NIX_SECRETS_DIR:-../nix-secrets}
+# shellcheck disable=SC1090
+source "${HELPERS_PATH:?HELPERS_PATH must point to introdus helpers.sh}"
+
+# Facts about the host's config, from its own lock
+function host_facts() {
+    nix eval --json --impure --reference-lock-file "locks/$host.lock" \
+        ".#nixosConfigurations.$host.config" --apply '
+        c: let ns = c.fidgetingbits; in {
+          sshKeys = ns.tpmSshKeys.enable;
+          sopsKey = ns.tpmSopsKey.enable or false;
+          offloads = ns.distributed-builds.enable or false;
+          builders = map (m: m.hostName) c.nix.buildMachines;
+          borgServer = if ns.services.backup.enable then ns.services.backup.borgServer else null;
+        }'
+}
+
+function fact() {
+    jq -r "$1" <<<"$facts"
+}
+
+function commit_secrets() {
+    if git -C "$secrets" diff --cached --quiet; then
+        return
+    fi
+    git -C "$secrets" commit -qm "$1"
+    if yes_or_no "Push nix-secrets?"; then
+        git -C "$secrets" push -q
+    fi
+}
+
+function rebuild() {
+    just update-nix-secrets "$host"
+    if yes_or_no "Rebuild $host now?"; then
+        just rebuild "$host"
+    else
+        yellow "Rebuild $host before going on: just rebuild $host"
+        exit 0
+    fi
+}
+
+green "Reading $host's config"
+facts=$(host_facts)
+if [ "$(fact .sshKeys)" != true ] && [ "$(fact .sopsKey)" != true ]; then
+    red "$host enables neither tpmSshKeys nor tpmSopsKey, nothing to enroll"
+    exit 1
+fi
+
+# shellcheck disable=SC2029
+if ! ssh "$host" test -e /dev/tpmrm0; then
+    red "$host has no /dev/tpmrm0. Check that the TPM is enabled in its firmware"
+    exit 1
+fi
+
+green "Checking $host's keygen units"
+# shellcheck disable=SC2016
+failed=$(ssh "$host" 'for u in $(systemctl list-units --all --plain --no-legend "tpm-ssh-keygen-*" sops-tpm-keygen.service | cut -d" " -f1); do systemctl is-active -q "$u" || echo "$u"; done')
+if [ -n "$failed" ]; then
+    red "Not finished on $host: $failed"
+    echo "See: ssh $host journalctl -b -u '${failed%% *}'"
+    exit 1
+fi
+
+had_sops_pub=0
+[ -e "$secrets/keys/$host/tpm/sops-age.pub" ] && had_sops_pub=1
+
+just tpm-pubkeys "$host"
+if [ "$(fact .offloads)" = true ] && [ ! -e "$secrets/keys/$host/nix-signing.pub" ]; then
+    just nix-signing-key "$host"
+fi
+commit_secrets "feat: TPM keys for $host"
+rebuild
+facts=$(host_facts)
+
+# Hosts that only accept the new keys once they're rebuilt
+others=()
+server=$(fact '.borgServer // empty')
+if [ -n "$server" ]; then
+    if [ "$server" = oath ]; then
+        if yes_or_no "Write the new backup key to oath (just oath-keys)?"; then
+            just oath-keys
+        fi
+    else
+        others+=("$server")
+    fi
+fi
+mapfile -t builders < <(fact '.builders[]')
+others+=("${builders[@]}")
+if [ "${#others[@]}" -gt 0 ]; then
+    yellow "Rebuild these so they accept $host's keys: ${others[*]}"
+    echo "  for h in ${others[*]}; do just update-nix-secrets \$h && just rebuild \$h; done"
+fi
+
+if [ "$(fact .sopsKey)" = true ]; then
+    if [ "$had_sops_pub" = 1 ] && ! yes_or_no "$host already had a sops TPM key. Rekey its secrets to it again?"; then
+        exit 0
+    fi
+    if yes_or_no "Make $host's TPM key its sops recipient and rekey (YubiKey)?"; then
+        just sops-tpm-recipient "$host"
+        git -C "$secrets" add -u
+        commit_secrets "chore: $host sops recipient is its TPM key"
+        rebuild
+    fi
+fi
+
+green "$host is enrolled"

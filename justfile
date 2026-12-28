@@ -306,6 +306,18 @@ tpm-pubkeys HOST:
     git -C "$secrets" add "keys/{{ HOST }}/tpm"
     echo "Commit them in nix-secrets, then run just update-nix-secrets for this host and its backup servers"
 
+# NOTE: Run once the host's full config is running. Asks before each step, so
+# it can be re-run. See docs/tpm-ssh-keys.md
+
+# Enroll a host's TPM keys: pubkeys, signing key, sops recipient, rebuilds
+[group("admin")]
+tpm-enroll HOST:
+    scripts/tpm-enroll.sh {{ HOST }}
+
+# Run by bootstrap-nixos after the first full rebuild
+[group("admin")]
+post-bootstrap HOST: (tpm-enroll HOST)
+
 # NOTE: Each host may only run borg serve on its own repo; lines outside the
 # marked block are kept. See scripts/oath-keys.sh
 

@@ -34,6 +34,10 @@ TPM firmware or ssh-tpm-agent adds ML-DSA.
 
 ## New host bring-up
 
+`just tpm-enroll <host>` runs the steps below in one go once the host's full
+config is running (bootstrap-nixos offers it after the first rebuild, as
+`just post-bootstrap`). It asks before each step, so it can be re-run.
+
 Nothing changes in the minimal/bootstrap install: the key is created on the
 first boot of the full config, after `/persist` exists.
 
