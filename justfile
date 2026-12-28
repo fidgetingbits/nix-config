@@ -87,6 +87,27 @@ iso-install DRIVE HOST=`hostname`:
 # ========== Nix-Secrets manipulation recipes ==========
 #
 
+# NOTE: Run after `just tpm-pubkeys HOST` is committed and HOST was rebuilt
+# with it, so the host already reads the TPM key. See docs/tpm-ssh-keys.md
+
+# Make HOST's TPM-sealed age key its sops recipient and rekey every file
+[group("secrets")]
+sops-tpm-recipient HOST:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    source {{ HELPERS_PATH }}
+    secrets=${NIX_SECRETS_DIR:-../nix-secrets}
+    export NIX_SECRETS_DIR="$secrets" SOPS_FILE="$secrets/.sops.yaml"
+    pub="$secrets/keys/{{ HOST }}/tpm/sops-age.pub"
+    [ -s "$pub" ] || { echo "No $pub, run just tpm-pubkeys {{ HOST }} first" >&2; exit 1; }
+    ssh {{ HOST }} sudo test -s /run/sops-age/key || {
+        echo "{{ HOST }} has no unsealed key in /run/sops-age, rebuild it first" >&2
+        exit 1
+    }
+    sops_update_age_key hosts "{{ HOST }}" "$(cat "$pub")"
+    (cd "$secrets" && shopt -s nullglob && for f in sops/*; do sops updatekeys -y "$f"; done)
+    echo "Commit nix-secrets, then rebuild {{ HOST }} and check that its secrets are still in /run/secrets"
+
 # NOTE: Without FILE, generates a new identity on the plugged-in key. Sets the
 # yk_NAME anchor in .sops.yaml. If NAME already exists, it rekeys every file to
 # the new identity and then drops the old one.
@@ -265,7 +286,7 @@ facter HOST:
 
 # NOTE: Modules start using a TPM key (and servers authorize it) once its .pub
 # is committed. See docs/tpm-ssh-keys.md
-# Copy the public halves of a host's TPM-held SSH keys into nix-secrets keys/HOST/tpm/
+# Copy the public halves of a host's TPM-held keys into nix-secrets keys/HOST/tpm/
 [group("admin")]
 tpm-pubkeys HOST:
     #!/usr/bin/env bash
@@ -273,7 +294,7 @@ tpm-pubkeys HOST:
     secrets=../nix-secrets
     dest=$secrets/keys/{{ HOST }}/tpm
     mkdir -p "$dest"
-    keys=$(ssh {{ HOST }} "sudo sh -c 'for f in /persist/etc/ssh/tpm/*/key.pub /etc/ssh/tpm/*/key.pub; do [ -e \"\$f\" ] && echo \"\$(basename \$(dirname \$f)) \$(cat \$f)\"; done; true'")
+    keys=$(ssh {{ HOST }} "sudo sh -c 'for f in /persist/etc/ssh/tpm/*/key.pub /etc/ssh/tpm/*/key.pub; do [ -e \"\$f\" ] && echo \"\$(basename \$(dirname \$f)) \$(cat \$f)\"; done; for f in /persist/etc/sops/tpm/age.pub /etc/sops/tpm/age.pub; do [ -e \"\$f\" ] && echo \"sops-age \$(cat \$f)\"; done; true'")
     if [ -z "$keys" ]; then
         echo "No TPM keys on {{ HOST }} yet. Check: ssh {{ HOST }} systemctl status 'tpm-ssh-keygen-*'"
         exit 1

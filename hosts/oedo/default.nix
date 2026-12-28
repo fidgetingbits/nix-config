@@ -16,6 +16,7 @@
   ];
 
   ${namespace} = {
+    tpmSopsKey.enable = true;
     roles.workstation.enable = true;
     gns3.enable = true;
     services.syncthing.enable = true;

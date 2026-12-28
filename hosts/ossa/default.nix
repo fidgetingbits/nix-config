@@ -17,6 +17,7 @@
   boot.supportedFilesystems = [ "ntfs" ];
 
   ${namespace} = {
+    tpmSopsKey.enable = true;
     roles.workstation.enable = true;
     # services.syncthing.enable = true;
     # libvirt.enable = true;

@@ -110,6 +110,7 @@ in
   };
 
   ${namespace} = {
+    tpmSopsKey.enable = true;
     roles.workstation.enable = true;
     # libvirt.enable = true;
     gaming.enable = true;

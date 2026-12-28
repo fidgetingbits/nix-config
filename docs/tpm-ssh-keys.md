@@ -133,3 +133,27 @@ other's keys (`remote-builder.peers`: oedo and oppo). Without that, an output on
 sent back can't be passed to another builder as an input. Paths already in a
 client's store from before can be signed once with
 `sudo nix store sign --all -k /run/secrets/keys/nix-signing`.
+
+## Sops host key
+
+Hosts with `tpmSopsKey.enable` get a post-quantum age key sealed by their TPM
+(`systemd-creds`, no PCRs) in `<persist>/etc/sops/tpm/age.cred`. Activation
+unseals it to `/run/sops-age/key` for sops-nix. The ssh host key stays a
+decryption key too, so the switch is in two steps:
+
+1. Rebuild the host. `sops-tpm-keygen` creates the key on first start.
+2. `just tpm-pubkeys <host>` fetches `sops-age.pub` too. Commit in
+   nix-secrets, then rebuild the host, so it reads the TPM key.
+3. `just sops-tpm-recipient <host>` makes the TPM key the host's `.sops.yaml`
+   recipient in place of the ssh host key and rekeys every file (YubiKey).
+   Commit, then rebuild the host.
+
+After step 3 a copy of the disk, including the ssh host key, no longer
+decrypts the host's secrets.
+
+If the credential can't be opened (TPM cleared, or a reinstall that wiped
+`/persist`), the host still boots, but without its sops secrets.
+`sops-tpm-keygen` creates a new key on the next boot. You can still log in
+with your YubiKey, and sudo should work over `ssh -A` through pam_rssh. Then
+re-enroll with steps 2 and 3. For a reinstall, bootstrap sets the host
+back to its ssh host key, so start again from step 1.
