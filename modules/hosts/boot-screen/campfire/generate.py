@@ -239,6 +239,7 @@ def background(rng):
                 down,
             ),
             gradient("warm", [(0, YELLOW, 0.75), (0.3, ORANGE, 0.36), (1, ORANGE, 0)]),
+            gradient("light", [(0, YELLOW, 0.26), (0.4, YELLOW, 0.1), (1, YELLOW, 0)]),
             gradient("lamp", [(0, YELLOW, 0.5), (1, YELLOW, 0)]),
             rough("brush", 22, 0.022),
             rough("edge", 9, 0.045),
@@ -346,6 +347,10 @@ def background(rng):
         body.append(
             f'<ellipse cx="{sx:.0f}" cy="{sy:.0f}" rx="{rng.uniform(12, 17):.0f}" ry="9" fill="{mix(INK, SKY, 0.35)}"/>'
         )
+
+    body.append(
+        f'<ellipse cx="{fx}" cy="{fy + 10}" rx="450" ry="210" fill="url(#light)"/>'
+    )
 
     # Hills and big plants in front
     front = [
@@ -742,7 +747,7 @@ def main():
     def save(name, content):
         (svg_dir / f"{name}.svg").write_text(content)
 
-    save("forest", background(rng))
+    save("background", background(rng))
     save("rocks", rocks())
     for frame in range(FLAMES):
         save(f"fire{frame}", fire(frame))
@@ -767,7 +772,7 @@ def main():
         fade = gradient(
             "fade", [(0, color, strength), (0.4, color, strength * 0.4), (1, color, 0)]
         )
-        width, height = {"light": (900, 420), "spark": (16, 16), "shadow": (130, 36)}[
+        width, height = {"light": (420, 200), "spark": (16, 16), "shadow": (130, 36)}[
             name
         ]
         shape = f'<ellipse cx="{width / 2}" cy="{height / 2}" rx="{width / 2}" ry="{height / 2}" fill="url(#fade)"/>'
@@ -824,6 +829,7 @@ def main():
         "STARS": "\n".join(rows),
         "BACKGROUND": ", ".join(f"{c / 255:.4f}" for c in rgb(SKY)),
         "TEXT": ", ".join(f"{c / 255:.4f}" for c in rgb(CREAM)),
+        "ZOOM": str(settings["zoom"]),
         "FLAMES": str(FLAMES),
         "CHARACTERS": str(len(CHARACTERS)),
     }

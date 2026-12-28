@@ -20,9 +20,17 @@ let
   font = config.stylix.fonts.sansSerif;
   isLight = config.stylix.polarity == "light";
 
+  # Draw at the resolution of the screen, since Plymouth is slow at scaling. The
+  # scenes are laid out for 1080p.
+  zoom =
+    config.${namespace}.monitors
+    |> lib.mapAttrsToList (_: monitor: monitor.height / 1080.0)
+    |> lib.foldl' lib.max 1.0;
+
   settings = {
     campfire = {
       inherit (cfg) label;
+      inherit zoom;
       pictures = lib.mapAttrs (_: picture: "${picture}") cfg.pictures;
     };
     shards = {
@@ -47,18 +55,27 @@ let
       {
         nativeBuildInputs = [
           pkgs.python3
+          pkgs.imagemagick
           pkgs.resvg
         ];
         settings = lib.toJSON settings.${scene};
         passAsFile = [ "settings" ];
       }
       ''
-        mkdir -p $out/${scene} svg
-        python3 ${./${scene}/generate.py} $settingsPath svg $out/scene.script ${./${scene}/scene.script}
-        for svg in svg/*.svg; do
-          resvg --skip-system-fonts --use-fonts-dir ${font.package}/share/fonts \
-            "$svg" "$out/${scene}/$(basename "$svg" .svg).png"
+        mkdir -p $out/${scene}
+        python3 ${./${scene}/generate.py} $settingsPath $out/${scene} $out/scene.script ${./${scene}/scene.script}
+        cd $out/${scene}
+        shopt -s nullglob
+        for svg in *.svg; do
+          resvg --zoom ${if scene == "shards" then "1" else toString zoom} \
+            --skip-system-fonts --use-fonts-dir ${font.package}/share/fonts "$svg" "''${svg%.svg}.png"
+          rm "$svg"
         done
+        # Plymouth copies a BMP to the screen, but blends every pixel of a PNG
+        if [[ -e background.png ]]; then
+          magick background.png -alpha off -type truecolor BMP3:background.bmp
+          rm background.png
+        fi
       '';
 
   # A Plymouth theme has a single script, so the scenes become its branches
@@ -84,6 +101,9 @@ let
     [script]
     ImageDir=$dir
     ScriptFile=$dir/boot-screen.script
+    MonospaceFont=monospace ${toString (lib.floor (16 * zoom))}
+    ConsoleLogTextColor=0x${config.lib.stylix.colors.base05}ff
+    ConsoleLogBackgroundColor=0x${config.lib.stylix.colors.base00}
     EOF
   '';
 in
@@ -92,8 +112,10 @@ in
     enable = lib.mkEnableOption "our own animated boot screen";
     scenes = lib.mkOption {
       type = lib.types.nonEmptyListOf (lib.types.enum (lib.attrNames settings));
-      default = lib.attrNames settings;
-      defaultText = lib.literalExpression ''[ "campfire" "shards" ]'';
+      default = [
+        "campfire"
+        "shards"
+      ];
       example = [ "campfire" ];
       description = "Scenes to show. Every boot picks one of them at random.";
     };
@@ -128,6 +150,8 @@ in
     boot.plymouth = {
       theme = "boot-screen";
       themePackages = [ theme ];
+      # Its own guess of 2 for a small 4K screen makes it scale every picture up
+      extraConfig = "DeviceScale=1";
     };
   };
 }

@@ -27,6 +27,10 @@ fun scaled(name, scale) {
   );
 }
 
+fun written(text) {
+  return Image.Text(text, @TEXT@, 1, "Sans " + Math.Int(12 * screen.height / 1080));
+}
+
 ### PICTURES ###
 
 for (i = 0; i < facet_count; i++) {
@@ -99,7 +103,7 @@ prompt.y = screen.height * 0.8;
 
 fun show_prompt(text) {
   global.asking = 1;
-  prompt.image = Image.Text(text, @TEXT@);
+  prompt.image = written(text);
   prompt.sprite = Sprite(prompt.image);
   prompt.sprite.SetPosition(center.x - prompt.image.GetWidth() / 2, prompt.y, 20);
 }
@@ -131,7 +135,7 @@ Plymouth.SetDisplayPasswordFunction(password_callback);
 fun question_callback(text, entry) {
   hide_prompt();
   show_prompt(text);
-  answer.image = Image.Text(entry, @TEXT@);
+  answer.image = written(entry);
   answer.sprite = Sprite(answer.image);
   answer.sprite.SetPosition(
     center.x - answer.image.GetWidth() / 2,
@@ -156,7 +160,7 @@ Plymouth.SetBootProgressFunction(progress_callback);
 ### MESSAGES ###
 
 fun message_callback(text) {
-  message.image = Image.Text(text, @TEXT@);
+  message.image = written(text);
   message.sprite = Sprite(message.image);
   message.sprite.SetPosition(center.x - message.image.GetWidth() / 2, screen.height * 0.92, 20);
 }

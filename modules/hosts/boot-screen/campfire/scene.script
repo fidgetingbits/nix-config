@@ -29,11 +29,15 @@ global.shot = -1;  # Progress of a shooting star
 global.direction = 1;
 if (Math.Random() < 0.5) global.direction = -1;
 
+# The pictures are already as large as on the host's own screen. Scaling is slow,
+# so only do it when that is needed.
 fun scaled(name, scale) {
-  image = Image("campfire/" + name + ".png");
+  image = Image("campfire/" + name);
+  scale *= view.scale / @ZOOM@;
+  if (Math.Abs(scale - 1) < 0.001) return image;
   return image.Scale(
-    Math.Max(1, Math.Int(image.GetWidth() * scale * view.scale)),
-    Math.Max(1, Math.Int(image.GetHeight() * scale * view.scale))
+    Math.Max(1, Math.Int(image.GetWidth() * scale)),
+    Math.Max(1, Math.Int(image.GetHeight() * scale))
   );
 }
 
@@ -46,37 +50,41 @@ fun place(sprite, image, x, y, z) {
   );
 }
 
+fun written(text) {
+  return Image.Text(text, @TEXT@, 1, "Sans " + Math.Int(12 * view.scale));
+}
+
 ### FOREST, FIRE AND SKY ###
 
-forest.image = scaled("forest", 1);
+forest.image = scaled("background.bmp", 1);
 forest.sprite = Sprite(forest.image);
 place(forest.sprite, forest.image, 960, 540, -100);
 
-light.image = scaled("light", 1);
+light.image = scaled("light.png", 1);
 light.sprite = Sprite(light.image);
 place(light.sprite, light.image, fire.x, fire.y - 5, 1);
 
-for (i = 0; i < @FLAMES@; i++) flame[i] = scaled("fire" + i, 1);
+for (i = 0; i < @FLAMES@; i++) flame[i] = scaled("fire" + i + ".png", 1);
 fire.sprite = Sprite(flame[0]);
 place(fire.sprite, flame[0], fire.x, fire.y - 105, fire.y);
 
 for (i = 0; i < line_count; i++) {
-  line[i].image = scaled("line" + i, 1);
+  line[i].image = scaled("line" + i + ".png", 1);
   line[i].sprite = Sprite(line[i].image);
   line[i].sprite.SetOpacity(0);
   place(line[i].sprite, line[i].image, line[i].x, line[i].y, -90);
 }
-for (size = 0; size < 3; size++) star_image[size] = scaled("star", 0.6 + size * 0.2);
+for (size = 0; size < 3; size++) star_image[size] = scaled("star.png", 0.6 + size * 0.2);
 for (i = 0; i < star_count; i++) {
   star[i].sprite = Sprite(star_image[i % 3]);
   place(star[i].sprite, star_image[i % 3], star[i].x, star[i].y, -80);
 }
 
-shooting.image = scaled("shooting", 1);
+shooting.image = scaled("shooting.png", 1);
 shooting.sprite = Sprite(shooting.image);
 shooting.sprite.SetOpacity(0);
 
-spark_image = scaled("spark", 0.8);
+spark_image = scaled("spark.png", 0.8);
 for (i = 0; i < 9; i++) {
   spark[i].sprite = Sprite(spark_image);
   spark[i].offset = ((i * 4) % 9) / 9;
@@ -95,9 +103,8 @@ for (i = 0; i < friend_count; i++)
   for (v = 0; v < 4; v++)
     for (pose = 0; pose < 3; pose++)
       for (depth = 0; depth < depth_count; depth++)
-        friend_image[i][v][pose][depth] =
-          scaled("character" + i + "-" + views[v] + "-" + pose, 0.78 + depth * 0.06);
-shadow_image = scaled("shadow", 1.15);
+        friend_image[i][v][pose][depth] = null;  # Loaded when it is first needed
+shadow_image = scaled("shadow.png", 1.15);
 
 # Everyone gets another place on every boot
 first = Math.Int(Math.Random() * (friend_count - 0.01));
@@ -106,6 +113,8 @@ for (i = 0; i < friend_count; i++) {
   friend[i].shadow = Sprite(shadow_image);
   friend[i].angle = Math.Pi * 2 * (i + first + 0.62) / friend_count;
   friend[i].phase = Math.Random() * 6;
+  friend[i].image = null;
+  friend[i].shown = -1;
   friend[i].far = 1.75 + Math.Random() * 0.45;
 }
 
@@ -136,9 +145,16 @@ fun move_friends() {
     }
 
     # The feet are at 302 of the 320 pixels in the picture
-    image = friend_image[i][facing][pose][depth];
-    friend[i].sprite.SetImage(image);
-    place(friend[i].sprite, image, x, ground - hop - breath * 1.5 - 142 * (0.78 + depth * 0.06), ground);
+    shown = (facing * 3 + pose) * depth_count + depth;
+    if (shown != friend[i].shown) {
+      if (!friend_image[i][facing][pose][depth])
+        friend_image[i][facing][pose][depth] =
+          scaled("character" + i + "-" + views[facing] + "-" + pose + ".png", 0.78 + depth * 0.06);
+      friend[i].image = friend_image[i][facing][pose][depth];
+      friend[i].sprite.SetImage(friend[i].image);
+      friend[i].shown = shown;
+    }
+    place(friend[i].sprite, friend[i].image, x, ground - hop - breath * 1.5 - 142 * (0.78 + depth * 0.06), ground);
     place(friend[i].shadow, shadow_image, x, ground, 2);
   }
 }
@@ -147,13 +163,13 @@ fun move_friends() {
 
 rocks.x[0] = 700;
 rocks.x[1] = 1215;
-rocks.image = scaled("rocks", 0.72);
+rocks.image = scaled("rocks.png", 0.72);
 for (i = 0; i < 2; i++) {
   rocks.sprite[i] = Sprite(rocks.image);
   place(rocks.sprite[i], rocks.image, rocks.x[i], 700, -50);
 }
 
-for (i = 0; i < 3; i++) ghost_image[i] = scaled("ghost" + i, 0.5);
+for (i = 0; i < 3; i++) ghost_image[i] = scaled("ghost" + i + ".png", 0.5);
 ghost_count = 6;
 for (i = 0; i < ghost_count; i++) {
   ghost[i].sprite = Sprite(ghost_image[i % 3]);
@@ -175,7 +191,7 @@ fun move_ghosts() {
 
 typed_poses = 8;
 typed[0].pose = 0;  # A list that is new in a function is gone when it returns
-for (i = 0; i < typed_poses; i++) typed_image[i] = scaled("typed" + i, 0.34);
+for (i = 0; i < typed_poses; i++) typed_image[i] = scaled("typed" + i + ".png", 0.34);
 
 fun show_typed(count) {
   # New ghosts get a random pose, and never the same one as their neighbour
@@ -205,7 +221,8 @@ fun move_typed() {
 ### ANIMATION ###
 
 fun move_sky() {
-  for (i = 0; i < star_count; i++)
+  # A third of the stars at a time
+  for (i = Math.Int(global.frame / 4) % 3; i < star_count; i += 3)
     star[i].sprite.SetOpacity(0.72 + 0.28 * Math.Sin(global.time * 1.7 + i * 2.3));
 
   # Connect the stars one line at a time once the passphrase is right
@@ -267,7 +284,7 @@ message.sprite = null;
 
 fun show_prompt(text) {
   global.asking = 1;
-  prompt.image = Image.Text(text, @TEXT@);
+  prompt.image = written(text);
   prompt.sprite = Sprite(prompt.image);
   place(prompt.sprite, prompt.image, 960, 975, 3000);
 }
@@ -284,7 +301,7 @@ Plymouth.SetDisplayPasswordFunction(password_callback);
 fun question_callback(text, entry) {
   show_prompt(text);
   show_typed(0);
-  answer.image = Image.Text(entry, @TEXT@);
+  answer.image = written(entry);
   answer.sprite = Sprite(answer.image);
   place(answer.sprite, answer.image, 960, 1020, 3000);
 }
@@ -312,7 +329,7 @@ Plymouth.SetBootProgressFunction(progress_callback);
 ### MESSAGES ###
 
 fun message_callback(text) {
-  message.image = Image.Text(text, @TEXT@);
+  message.image = written(text);
   message.sprite = Sprite(message.image);
   place(message.sprite, message.image, 960, 40, 3000);
 }
