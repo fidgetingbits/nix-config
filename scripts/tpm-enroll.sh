@@ -10,7 +10,8 @@
 # 4. With tpmSopsKey, makes the TPM key the host's sops recipient
 #    (just sops-tpm-recipient), commits, and rebuilds the host again.
 #
-# Every step asks first, so it can be re-run after a failure.
+# Every step asks first and can be skipped, so after a failure re-run it and
+# skip what already worked.
 #
 # usage: scripts/tpm-enroll.sh HOST
 # env:   NIX_SECRETS_DIR (../nix-secrets), HELPERS_PATH (introdus helpers.sh)
@@ -20,6 +21,10 @@ host=${1:?usage: $0 HOST}
 secrets=${NIX_SECRETS_DIR:-../nix-secrets}
 # shellcheck disable=SC1090
 source "${HELPERS_PATH:?HELPERS_PATH must point to introdus helpers.sh}"
+if [ -z "${SOPS_AGE_KEY_CMD:-}" ] && command -v sops-age-identity >/dev/null; then
+    SOPS_AGE_KEY_CMD=$(command -v sops-age-identity)
+    export SOPS_AGE_KEY_CMD
+fi
 
 # Facts about the host's config, from its own lock
 function host_facts() {
@@ -39,22 +44,18 @@ function fact() {
 }
 
 function commit_secrets() {
-    if git -C "$secrets" diff --cached --quiet; then
-        return
+    if ! git -C "$secrets" diff --cached --quiet && yes_or_no "Commit nix-secrets ($1)?"; then
+        git -C "$secrets" commit -qm "$1"
     fi
-    git -C "$secrets" commit -qm "$1"
-    if yes_or_no "Push nix-secrets?"; then
+    if [ -n "$(git -C "$secrets" log --oneline '@{u}..' 2>/dev/null)" ] && yes_or_no "Push nix-secrets?"; then
         git -C "$secrets" push -q
     fi
 }
 
 function rebuild() {
-    just update-nix-secrets "$host"
-    if yes_or_no "Rebuild $host now?"; then
+    if yes_or_no "Update nix-secrets in $host's lock and rebuild $host?"; then
+        just update-nix-secrets "$host"
         just rebuild "$host"
-    else
-        yellow "Rebuild $host before going on: just rebuild $host"
-        exit 0
     fi
 }
 
@@ -83,8 +84,11 @@ fi
 had_sops_pub=0
 [ -e "$secrets/keys/$host/tpm/sops-age.pub" ] && had_sops_pub=1
 
-just tpm-pubkeys "$host"
-if [ "$(fact .offloads)" = true ] && [ ! -e "$secrets/keys/$host/nix-signing.pub" ]; then
+if yes_or_no "Copy $host's TPM public keys into nix-secrets (just tpm-pubkeys)?"; then
+    just tpm-pubkeys "$host"
+fi
+if [ "$(fact .offloads)" = true ] && [ ! -e "$secrets/keys/$host/nix-signing.pub" ] &&
+    yes_or_no "Create $host's nix signing key (just nix-signing-key)?"; then
     just nix-signing-key "$host"
 fi
 commit_secrets "feat: TPM keys for $host"
@@ -111,15 +115,13 @@ if [ "${#others[@]}" -gt 0 ]; then
 fi
 
 if [ "$(fact .sopsKey)" = true ]; then
-    if [ "$had_sops_pub" = 1 ] && ! yes_or_no "$host already had a sops TPM key. Rekey its secrets to it again?"; then
-        exit 0
-    fi
+    [ "$had_sops_pub" = 1 ] && yellow "$host already had a sops TPM key; repeating the rekey is safe"
     if yes_or_no "Make $host's TPM key its sops recipient and rekey (YubiKey)?"; then
         just sops-tpm-recipient "$host"
-        git -C "$secrets" add -u
-        commit_secrets "chore: $host sops recipient is its TPM key"
-        rebuild
     fi
+    git -C "$secrets" add -u
+    commit_secrets "chore: $host sops recipient is its TPM key"
+    rebuild
 fi
 
 green "$host is enrolled"

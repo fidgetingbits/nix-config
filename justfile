@@ -98,14 +98,32 @@ sops-tpm-recipient HOST:
     source {{ HELPERS_PATH }}
     secrets=${NIX_SECRETS_DIR:-../nix-secrets}
     export NIX_SECRETS_DIR="$secrets" SOPS_FILE="$secrets/.sops.yaml"
+    if [ -z "${SOPS_AGE_KEY_CMD:-}" ] && command -v sops-age-identity >/dev/null; then
+        SOPS_AGE_KEY_CMD=$(command -v sops-age-identity)
+        export SOPS_AGE_KEY_CMD
+    fi
     pub="$secrets/keys/{{ HOST }}/tpm/sops-age.pub"
     [ -s "$pub" ] || { echo "No $pub, run just tpm-pubkeys {{ HOST }} first" >&2; exit 1; }
     ssh {{ HOST }} sudo test -s /run/sops-age/key || {
         echo "{{ HOST }} has no unsealed key in /run/sops-age, rebuild it first" >&2
         exit 1
     }
+    # Check that this machine can rekey before changing .sops.yaml
+    (cd "$secrets" && sops -d "sops/{{ HOST }}.yaml" >/dev/null) || {
+        echo "Can't decrypt sops/{{ HOST }}.yaml here (YubiKey plugged in? SOPS_AGE_KEY_CMD set?)" >&2
+        exit 1
+    }
     sops_update_age_key hosts "{{ HOST }}" "$(cat "$pub")"
-    (cd "$secrets" && shopt -s nullglob && for f in sops/*; do sops updatekeys -y "$f"; done)
+    failed=()
+    cd "$secrets"
+    shopt -s nullglob
+    for f in sops/*; do
+        sops updatekeys -y "$f" || failed+=("$f")
+    done
+    if [ "${#failed[@]}" -gt 0 ]; then
+        echo "Not rekeyed: ${failed[*]}. Fix and run this again (it's safe to repeat)" >&2
+        exit 1
+    fi
     echo "Commit nix-secrets, then rebuild {{ HOST }} and check that its secrets are still in /run/secrets"
 
 # NOTE: Without FILE, generates a new identity on the plugged-in key. Sets the
