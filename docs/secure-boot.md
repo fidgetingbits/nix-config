@@ -21,8 +21,12 @@ host's sops file under `keys/secureboot`.
 
 ## Things to know
 
-- systemd-boot's `extraEntries` (the pinned boot entry from `just pin`) don't
-  apply; older generations are still in the boot menu.
+- systemd-boot's `extraEntries` don't apply, so `just pin` writes the pinned
+  generation as one signed file, `/boot/EFI/Linux/pinned-stable.efi`, through
+  the host's `pin-boot-entry`. It holds the initrd from the store without its
+  secrets, so a host booted from it is unlocked at the keyboard. Pinning again
+  replaces it; to drop it, delete the file and run
+  `sbctl remove-file /boot/EFI/Linux/pinned-stable.efi`.
 - A firmware update can reset the Secure Boot keys to the factory ones. The
   host then won't boot its own files until Secure Boot is turned off or the
   keys are enrolled again (step 3 onwards).
