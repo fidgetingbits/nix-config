@@ -45,6 +45,7 @@ in
     in
     {
       enable = true;
+      user = config.hostSpec.primaryDesktopUsername;
       inherit (ogle) ip;
       mac = lib.elemAt ogle.mac 0;
     };
@@ -124,6 +125,7 @@ in
       borgExcludes = [
         "${config.hostSpec.home}/movies"
         "${config.hostSpec.home}/.local/share/Steam"
+        "/home/media/.local/share/Steam"
       ];
     };
     modules.hardware.radeon.enable = true;

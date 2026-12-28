@@ -9,7 +9,8 @@
     #   enable = true;
     #   sync.enable = true;
     # };
-    ghostty.enable = true;
+    mouseCursor = "catppuccin";
+    roles.simple-desktop.enable = true;
   };
   # ${namespace}.nix.withSecrets = lib.mkForce false;
 }

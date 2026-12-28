@@ -5,6 +5,7 @@
     # Read current directory to get the host name
     hostName = "oppo";
     primaryUsername = "aa";
+    primaryDesktopUsername = "media"; # Logged in automatically
     isWork = false;
     useYubikey = true;
     isAutoStyled = true;
