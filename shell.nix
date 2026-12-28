@@ -69,6 +69,10 @@
       (checks.pre-commit-check.shellHook or "")
       # bash
       + ''
+        if [ -z "''${SOPS_AGE_KEY_CMD:-}" ] && command -v sops-age-identity >/dev/null; then
+            SOPS_AGE_KEY_CMD=$(command -v sops-age-identity)
+            export SOPS_AGE_KEY_CMD
+        fi
         # FIXME: This has a chicken and egg problem now because the lock file is encrypted, so we can't use it to
         # get git-crypt
           # If we don't already have a .git-crypt.key file and have a git-crypt
