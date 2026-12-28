@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 SIZE = 1920, 1080
 BROWN = 124, 94, 72
@@ -163,6 +163,13 @@ def main():
     ImageDraw.Draw(dot).ellipse((2, 2, 93, 93), BROWN)
     size = round(18 * zoom)
     save("dot", dot.resize((size, size), Image.Resampling.LANCZOS))
+
+    if settings["prompt"]:
+        font = ImageFont.truetype(settings["font"], round(38 * zoom))
+        prompt = Image.new("RGBA", font.getbbox(settings["prompt"])[2:], (*BROWN, 0))
+        ImageDraw.Draw(prompt).text((0, 0), settings["prompt"], BROWN, font)
+        save("prompt", prompt)
+    values.append(f"prompt.drawn = {int(bool(settings['prompt']))};")
 
     text = template.read_text()
     for name, value in {

@@ -52,6 +52,12 @@ let
     sumikko = {
       inherit zoom;
       picture = "${cfg.wallpaper}";
+      inherit (cfg) prompt;
+      # Rounded like the logo, and made for Traditional Chinese
+      font = "${pkgs.fetchurl {
+        url = "https://github.com/justfont/open-huninn-font/releases/download/v2.1/jf-openhuninn-2.1.ttf";
+        hash = "sha256-nVv0ky0x/pTBjNjP3cmLwbFM4Q9ONUxoIXnbKQqZyCU=";
+      }}";
     };
   };
 
@@ -145,6 +151,15 @@ in
       description = ''
         The 1920x1080 "hand-rolled sushi party" wallpaper that the sumikko scene
         is cut from.
+      '';
+    };
+    prompt = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      example = "請輸入磁碟密碼";
+      description = ''
+        What the sumikko scene shows instead of "Please enter passphrase for
+        disk ...". It is drawn at build time, so it needs no font in the initrd.
       '';
     };
     label = lib.mkOption {

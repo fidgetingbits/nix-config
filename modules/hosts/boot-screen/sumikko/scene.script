@@ -40,7 +40,10 @@ fun place(sprite, image, x, y, z) {
 
 # Text starts below the logo
 fun write(sprite, text, y) {
-  image = Image.Text(text, @TEXT@, 1, "Sans " + Math.Int(15 * view.scale));
+  show(sprite, Image.Text(text, @TEXT@, 1, "Sans " + Math.Int(15 * view.scale)), y);
+}
+
+fun show(sprite, image, y) {
   sprite.SetImage(image);
   sprite.SetOpacity(1);
   sprite.SetPosition(
@@ -260,6 +263,7 @@ Plymouth.SetRefreshFunction(refresh_callback);
 ### PROMPTS AND MESSAGES ###
 
 prompt.sprite = Sprite();
+if (prompt.drawn) prompt.image = scaled("prompt.png");
 answer.sprite = Sprite();
 message.sprite = Sprite();
 
@@ -267,7 +271,9 @@ fun password_callback(text, count) {
   global.asking = 1;
   global.party = 0;
   answer.sprite.SetOpacity(0);
-  write(prompt.sprite, text, 360);
+  # Anything else, such as a question for a PIN, stays as it is
+  if (prompt.drawn && String(text).SubString(0, 23) == "Please enter passphrase") show(prompt.sprite, prompt.image, 360);
+  else write(prompt.sprite, text, 360);
   show_dots(count);
 }
 Plymouth.SetDisplayPasswordFunction(password_callback);

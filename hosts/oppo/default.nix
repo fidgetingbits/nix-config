@@ -120,6 +120,7 @@ in
       enable = true;
       scenes = [ "sumikko" ];
       wallpaper = lib.custom.relativeToRoot "secrets/sumikko.jpg";
+      prompt = "請輸入磁碟密碼";
     };
     iphone-backup.enable = true;
     networking.granularFirewall.enable = true;
