@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # See https://github.com/PerchunPak/ghcherry
 
-set -u
+set -euo pipefail
 
 HOST="${1?Missing host argument}"
 
@@ -14,18 +14,28 @@ nixpkgs_rev=$(
 
 mapfile -t prs < <(jq -r '.[] | "NixOS/nixpkgs#\(.number)"' "$(dirname -- "${BASH_SOURCE[0]}")"/tracked-prs.json)
 
+GITHUB_TOKEN=$(cat ~/.config/sops-nix/secrets/tokens/ghcherry)
+
 if [ ${#prs[@]} -eq 0 ]; then
-    echo "No tracked PRs to cherry pick"
+    # ghcherry needs at least one PR, so move the branch ourselves. Otherwise it
+    # stays on whatever nixpkgs the last tracked PR was applied to.
+    echo "No tracked PRs, resetting patched to $nixpkgs_rev"
+    curl --silent --show-error --fail-with-body --output /dev/null \
+        --request PATCH \
+        --header @- \
+        --data "{\"sha\": \"$nixpkgs_rev\", \"force\": true}" \
+        https://api.github.com/repos/fidgetingbits/nixpkgs/git/refs/heads/patched \
+        <<<"Authorization: Bearer $GITHUB_TOKEN"
 else
-    GITHUB_TOKEN=$(cat ~/.config/sops-nix/secrets/tokens/ghcherry) \
+    GITHUB_TOKEN="$GITHUB_TOKEN" \
         nix run github:NixOS/nixpkgs/nixpkgs-unstable#ghcherry -- \
         --target fidgetingbits/nixpkgs@patched \
         --first-hard-reset-to "NixOS/nixpkgs/$nixpkgs_rev" \
         "${prs[@]}"
-
-    nix flake update \
-        --reference-lock-file locks/"$HOST".lock \
-        --timeout 5 \
-        --output-lock-file locks/"$HOST".lock \
-        nixpkgs-unstable
 fi
+
+nix flake update \
+    --reference-lock-file locks/"$HOST".lock \
+    --timeout 5 \
+    --output-lock-file locks/"$HOST".lock \
+    nixpkgs-unstable
