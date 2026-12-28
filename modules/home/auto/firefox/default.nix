@@ -6,6 +6,9 @@
   inputs,
   ...
 }:
+let
+  isLight = config.stylix.polarity == "light";
+in
 # See introdus for main shared settings
 lib.mkIf config.programs.firefox.enable {
   introdus.firefox = {
@@ -77,6 +80,15 @@ lib.mkIf config.programs.firefox.enable {
       " ---
       " bindurl ^https://duckduckgo.com f hint -Jc [data-testid="result-title-a"], [data-testid="result-extras-url-link"]
     '';
-  programs.firefox.nativeMessagingHosts = [ pkgs.tridactyl-native ];
+  programs.firefox = {
+    nativeMessagingHosts = [ pkgs.tridactyl-native ];
 
+    # introdus sets firefox up for dark pages, so undo that on a light theme
+    profiles.default.settings = lib.mkIf isLight {
+      "ui.systemUsesDarkTheme" = lib.mkForce 0;
+    };
+    policies.ExtensionSettings = lib.mkIf isLight {
+      "addon@darkreader.org".installation_mode = "blocked";
+    };
+  };
 }

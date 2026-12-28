@@ -32,6 +32,7 @@
         enableReleaseChecks = false;
         autoEnable = true;
         opacity.terminal = 1.0;
+        polarity = lib.mkIf (lib.hasSuffix "-latte" config.hostSpec.theme) (lib.mkDefault "light");
         base16Scheme = "${pkgs.base16-schemes}/share/themes/${config.hostSpec.theme}.yaml";
         # FIXME: This needs to be synchronized with fonts.nix
         fonts = rec {

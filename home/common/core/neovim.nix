@@ -90,46 +90,51 @@ in
 
     # We need some sops-secret-based environment variables on development boxes, and
     # won't inherit them from zsh since we are typically running neovide
-    env = lib.optionalAttrs osConfig.hostSpec.isDevelopment (
-      let
-        # FIXME: This is now duplicated 3 places.. it should be templated somewhere?
-        keys = {
-          ANTHROPIC_API_KEY = "anthropic";
-          OPENAI_API_KEY = "openai";
-          GEMINI_API_KEY = "google";
-          OPENROUTER_API_KEY = "openrouter";
-          DEEPSEEK_API_KEY = "deepseek";
-          NVIDIA_API_KEY = "nvidia";
-        };
-      in
-      (
-        keys
-        |> lib.attrNames
-        |> map (k: {
-          ${k} = {
-            data = ''"$(cat ${config.sops.secrets."tokens/${keys.${k}}".path})"'';
-            esc-fn = v: v;
+    env =
+      lib.optionalAttrs osConfig.hostSpec.isDevelopment (
+        let
+          # FIXME: This is now duplicated 3 places.. it should be templated somewhere?
+          keys = {
+            ANTHROPIC_API_KEY = "anthropic";
+            OPENAI_API_KEY = "openai";
+            GEMINI_API_KEY = "google";
+            OPENROUTER_API_KEY = "openrouter";
+            DEEPSEEK_API_KEY = "deepseek";
+            NVIDIA_API_KEY = "nvidia";
           };
-        })
-        |> lib.mergeAttrsList
-        |> lib.optionalAttrs osConfig.hostSpec.useAgents
+        in
+        (
+          keys
+          |> lib.attrNames
+          |> map (k: {
+            ${k} = {
+              data = ''"$(cat ${config.sops.secrets."tokens/${keys.${k}}".path})"'';
+              esc-fn = v: v;
+            };
+          })
+          |> lib.mergeAttrsList
+          |> lib.optionalAttrs osConfig.hostSpec.useAgents
+        )
+        // {
+          # FIXME: Some of this could be passed in nixInfo I think?
+          LLAMA_SWAP_API_KEY = {
+            data = "foo";
+          };
+          LLAMA_SWAP_PORT = {
+            data = "${toString osConfig.hostSpec.networking.ports.tcp.llama-swap}";
+          };
+          OEDO = {
+            data = "oedo.${osConfig.hostSpec.domain}";
+          };
+          OSSA = {
+            data = "ossa.${osConfig.hostSpec.domain}";
+          };
+        }
       )
-      // {
-        # FIXME: Some of this could be passed in nixInfo I think?
-        LLAMA_SWAP_API_KEY = {
-          data = "foo";
-        };
-        LLAMA_SWAP_PORT = {
-          data = "${toString osConfig.hostSpec.networking.ports.tcp.llama-swap}";
-        };
-        OEDO = {
-          data = "oedo.${osConfig.hostSpec.domain}";
-        };
-        OSSA = {
-          data = "ossa.${osConfig.hostSpec.domain}";
-        };
-      }
-    );
+      # neovide can't detect the background, so the config needs to be told
+      // lib.optionalAttrs (lib.hasSuffix "-latte" osConfig.hostSpec.theme) {
+        NVIM_BACKGROUND.data = "light";
+      };
 
     settings =
       if osConfig.hostSpec.isIntrodusDev then

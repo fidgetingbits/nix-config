@@ -12,8 +12,6 @@
 
   boot.supportedFilesystems = [ "ntfs" ];
 
-  stylix.polarity = "light";
-
   ${namespace} = {
     # services.syncthing.enable = true;
     keyd.enable = true;

@@ -35,7 +35,7 @@ in
 
       };
       showMenubar = false;
-      themeVariant = "dark";
+      themeVariant = if config.stylix.polarity == "light" then "light" else "dark";
     };
   };
 }

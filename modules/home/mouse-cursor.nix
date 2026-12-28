@@ -13,11 +13,20 @@ let
       package = pkgs.breeze-hacked-cursor-theme;
       size = 30;
     };
-    catppuccin = {
-      name = "catppuccin-mocha-light-cursors";
-      package = pkgs.catppuccin-cursors.mochaLight;
-      size = 40;
-    };
+    catppuccin =
+      # A light cursor gets lost on a light theme
+      if config.stylix.polarity == "light" then
+        {
+          name = "catppuccin-latte-dark-cursors";
+          package = pkgs.catppuccin-cursors.latteDark;
+          size = 40;
+        }
+      else
+        {
+          name = "catppuccin-mocha-light-cursors";
+          package = pkgs.catppuccin-cursors.mochaLight;
+          size = 40;
+        };
   };
 in
 {
