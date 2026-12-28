@@ -143,6 +143,20 @@ in
         };
       };
 
+      hot_corners = {
+        # Every open window side by side
+        top_left = {
+          enabled = true;
+          delay_ms = 250;
+          action = "overview-toggle spread";
+        };
+        top_right = {
+          enabled = true;
+          delay_ms = 250;
+          action = "spawn noctalia msg panel-toggle launcher";
+        };
+      };
+
       input = {
         keyboard = {
           repeat_delay = 250;
