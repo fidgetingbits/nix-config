@@ -100,6 +100,6 @@
 
   introdus.xdg = {
     enable = true;
-    editors = [ "nvim-neovide.desktop" ];
+    editors = lib.mkDefault [ "nvim-neovide.desktop" ];
   };
 }

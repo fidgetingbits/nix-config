@@ -7,9 +7,7 @@
 {
   ${namespace} = {
     mouseCursor = "catppuccin";
-    desktop.enable = true;
-    ghostty.enable = true;
-    media.enable = true; # Spotify
+    roles.simple-desktop.enable = true;
     chat.enable = true; # Signal
     # Shown until noctalia draws the wallpaper. Same sky as the boot screen
     umbriel.settings.colors.backdrop = "#3c8096";
@@ -19,24 +17,6 @@
     inherit (pkgs)
       libreoffice
       ;
-  };
-
-  # Drop the voxtype and yubikey plugins, and their bar widgets
-  programs.noctalia.settings = {
-    plugins = {
-      enabled = lib.mkForce [ ];
-      source = lib.mkForce [ ];
-    };
-    bar.widgets.end = lib.mkForce [
-      "tray"
-      "notifications"
-      "clipboard"
-      "bluetooth"
-      "volume"
-      "brightness"
-      "battery"
-      "network"
-    ];
   };
 
   home.sessionVariables = {
