@@ -18,6 +18,7 @@ in
       (lib.attrValues {
         inherit (pkgs)
           # Development
+          devenv # nixpkgs-unstable's fails to build with libgit2 2.0
           direnv
           act # github workflow runner
           gh # github cli
@@ -52,7 +53,6 @@ in
           ;
         inherit (pkgs.unstable)
           # Development
-          devenv
           imhex
           ;
       })
