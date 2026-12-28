@@ -81,6 +81,9 @@
   # per-interface useDHCP (eg: from facter) would still start dhcpcd next to it,
   # so turn dhcpcd off outright on NetworkManager hosts.
   networking.dhcpcd.enable = lib.mkDefault (!config.networking.networkmanager.enable);
+  # Otherwise NetworkManager finds an interface that the initrd set up, treats it
+  # as managed by something else, and prefers wifi over it
+  boot.initrd.network.flushBeforeStage2 = lib.mkDefault config.networking.networkmanager.enable;
   # don't wait for dhcpd on boot
   networking.dhcpcd.wait = "background";
   # Stop blocking on network interfaces not needed for boot
