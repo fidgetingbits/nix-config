@@ -19,7 +19,7 @@
     isIntrodusDev = false;
     isImpermanent = true;
 
-    defaultDesktop = "niri-uwsm";
+    defaultDesktop = "umbriel";
     useWayland = true;
     users = [
       "aa"
