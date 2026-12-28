@@ -10,8 +10,8 @@
   imports = lib.custom.scanPaths ./.;
 
   options.${namespace}.gnome.enable = lib.mkEnableOption "GNOME settings and shell extensions" // {
-    default = config.${namespace}.desktop.enable;
-    defaultText = lib.literalExpression "config.${namespace}.desktop.enable";
+    default = config.${namespace}.desktop.enable && osConfig.${namespace}.gnome.enable;
+    defaultText = lib.literalExpression "config.${namespace}.desktop.enable && osConfig.${namespace}.gnome.enable";
   };
 
   config = lib.mkIf config.${namespace}.gnome.enable {
