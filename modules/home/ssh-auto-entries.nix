@@ -171,7 +171,13 @@ in
           lib.readDir dir
           |> lib.attrNames
           |> lib.filter (f: lib.hasPrefix "initrd" f && lib.hasSuffix ".pub" f)
-          |> map (f: lib.trim (lib.readFile (dir + "/${f}")))
+          |> map (
+            f:
+            let
+              key = lib.trim (lib.readFile (dir + "/${f}"));
+            in
+            lib.throwIf (key == "") "nix-secrets keys/${host}/${f} is empty" key
+          )
         else
           [ ];
       knownUnlockHostsFile = ".ssh/known_hosts_unlock";
