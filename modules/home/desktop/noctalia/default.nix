@@ -26,20 +26,12 @@ in
 {
   config = lib.mkIf config.${namespace}.desktop.enable {
 
-    # programs.luciole = {
-    #   enable = true;
-    #   settings = {
-    #     browser = {
-    #       view_mode = "grid";
-    #       show_hidden = false;
-    #     };
-    #   };
-    # };
-
     home.packages = [
       pkgs.adwaita-icon-theme
-      # pkgs.unstable.luciole
     ];
+
+    # A stuck noctalia would hold up logout and shutdown for the default 90s
+    systemd.user.services.noctalia.Service.TimeoutStopSec = 5;
 
     # Testing why styling doesn't work
     # stylix.targets.noctalia-shell.disable = true;
