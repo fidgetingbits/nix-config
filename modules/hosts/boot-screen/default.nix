@@ -8,7 +8,8 @@
 # sumikko: a wallpaper of the Sumikko Gurashi characters making sushi comes to
 #   life. A nigiri hops onto a new dot with every character of the passphrase.
 #
-# With more than one scene, every boot picks one at random.
+# With more than one scene, every boot picks one at random. menu.enable also
+# themes the boot menu to match sumikko.
 {
   config,
   lib,
@@ -61,15 +62,23 @@ let
     };
   };
 
+  python = pkgs.python3.withPackages (ps: [
+    ps.numpy
+    ps.pillow
+  ]);
+
+  menuWidth = toString (lib.floor (1920 * zoom));
+  menuHeight = toString (lib.floor (1080 * zoom));
+  menuWallpaper = pkgs.runCommand "boot-menu.png" { nativeBuildInputs = [ python ]; } ''
+    python3 ${./sumikko/menu.py} ${cfg.wallpaper} $out ${menuWidth} ${menuHeight}
+  '';
+
   drawScene =
     scene:
     pkgs.runCommand "boot-screen-${scene}"
       {
         nativeBuildInputs = [
-          (pkgs.python3.withPackages (ps: [
-            ps.numpy
-            ps.pillow
-          ]))
+          python
           pkgs.imagemagick
           pkgs.resvg
         ];
@@ -153,6 +162,7 @@ in
         is cut from.
       '';
     };
+    menu.enable = lib.mkEnableOption "Limine instead of systemd-boot, with a menu that matches the sumikko scene";
     prompt = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
       default = null;
@@ -177,18 +187,68 @@ in
         message = "${namespace}.boot-screen replaces stylix's boot screen, so it needs hostSpec.isAutoStyled.";
       }
       {
-        assertion = lib.elem "sumikko" cfg.scenes -> cfg.wallpaper != null && lib.pathExists cfg.wallpaper;
+        assertion =
+          (lib.elem "sumikko" cfg.scenes || cfg.menu.enable)
+          -> cfg.wallpaper != null && lib.pathExists cfg.wallpaper;
         message = "The sumikko boot screen needs its picture: ${namespace}.boot-screen.wallpaper is not set or doesn't exist.";
       }
     ];
 
     introdus.plymouth.enable = true;
-    stylix.targets.plymouth.enable = false;
+    stylix.targets = {
+      plymouth.enable = false;
+      limine.enable = !cfg.menu.enable;
+    };
     boot.plymouth = {
       theme = "boot-screen";
       themePackages = [ theme ];
       # Its own guess of 2 for a small 4K screen makes it scale every picture up
       extraConfig = "DeviceScale=1";
+    };
+
+    # systemd-boot can't show a picture
+    boot.loader = lib.mkIf cfg.menu.enable {
+      systemd-boot.enable = lib.mkForce false;
+      limine = {
+        enable = true;
+        maxGenerations = config.boot.loader.systemd-boot.configurationLimit;
+        style =
+          let
+            white = "ffffff";
+            brown = "7c5e48";
+            red = "ef7058";
+            # Eight terminal colors, of which the menu uses the first two
+            palette = lib.concatStringsSep ";" (
+              [
+                brown
+                red
+              ]
+              ++ lib.genList (_: brown) 6
+            );
+            fontScale = toString (lib.floor (1.5 * zoom));
+          in
+          {
+            wallpapers = [ menuWallpaper ];
+            interface = {
+              resolution = "${menuWidth}x${menuHeight}";
+              brandingColor = white; # Hidden, the wallpaper has a logo
+              helpHidden = true;
+              helpColor = brown;
+              helpColorBright = red;
+            };
+            graphicalTerminal = {
+              font.scale = "${fontScale}x${fontScale}";
+              foreground = brown;
+              brightForeground = brown;
+              background = "ff${white}"; # Transparent
+              brightBackground = white;
+              inherit palette;
+              brightPalette = palette;
+              margin = lib.floor (60 * zoom);
+              marginGradient = 0;
+            };
+          };
+      };
     };
   };
 }
