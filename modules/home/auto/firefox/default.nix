@@ -83,8 +83,12 @@ lib.mkIf config.programs.firefox.enable {
   programs.firefox = {
     nativeMessagingHosts = [ pkgs.tridactyl-native ];
 
-    # introdus sets firefox up for dark pages, so undo that on a light theme
-    profiles.default.settings = lib.mkIf isLight {
+    profiles.default.settings = {
+      # Use the desktop's file dialogs
+      "widget.use-xdg-desktop-portal.file-picker" = 1;
+    }
+    // lib.optionalAttrs isLight {
+      # introdus sets firefox up for dark pages, so undo that on a light theme
       "ui.systemUsesDarkTheme" = lib.mkForce 0;
     };
     policies.ExtensionSettings = lib.mkIf isLight {

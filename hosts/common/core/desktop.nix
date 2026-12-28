@@ -12,9 +12,22 @@ lib.mkMerge [
   (lib.mkIf useWindowManager {
     introdus.plymouth.enable = lib.mkDefault true;
     services.fwupd.enable = lib.mkDefault true;
+    # File manager, and the open and save dialogs of the portal
+    xdg.portal.extraPortals = [ pkgs.unstable.luciole ];
   })
   (lib.mkIf (lib.hasPrefix "niri" defaultDesktop) {
     introdus.niri.enable = lib.mkDefault true;
+    # Replaces the file from the niri package, so keep its other choices
+    xdg.portal.config.niri = {
+      default = [
+        "gnome"
+        "gtk"
+      ];
+      "org.freedesktop.impl.portal.Access" = "gtk";
+      "org.freedesktop.impl.portal.FileChooser" = "luciole";
+      "org.freedesktop.impl.portal.Notification" = "gtk";
+      "org.freedesktop.impl.portal.Secret" = "gnome-keyring";
+    };
   })
   (lib.mkIf (defaultDesktop == "umbriel") {
     programs.umbriel = {
