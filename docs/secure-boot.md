@@ -1,0 +1,42 @@
+# Secure Boot
+
+`fidgetingbits.secureBoot.enable` replaces systemd-boot with lanzaboote, which
+signs the kernel and initrd with the host's own keys. The keys live in
+`/var/lib/sbctl` (persisted on impermanent hosts) and are backed up in the
+host's sops file under `keys/secureboot`.
+
+## Turning it on for a host
+
+1. `just secure-boot-keys <host>` creates the keys on the host and backs them
+   up. Commit nix-secrets.
+2. Set `secureBoot.enable = true;` in the host's `${namespace}` block and
+   rebuild. `sbctl verify` on the host should list the boot files as signed.
+3. Reboot into the firmware setup and put Secure Boot into setup mode (reset
+   or erase the keys, but keep the DBX if the firmware offers that).
+4. Boot normally and run `just secure-boot-enroll <host>`. sbctl reads the TPM
+   event log and refuses if option ROMs (GPU, NIC firmware) need Microsoft's
+   keys. In that case run `just secure-boot-enroll <host> 1`.
+5. Reboot into the firmware, turn Secure Boot on, and set a firmware password.
+   `bootctl status` should show `Secure Boot: enabled (user)`.
+
+## Things to know
+
+- systemd-boot's `extraEntries` (the pinned boot entry from `just pin`) don't
+  apply; older generations are still in the boot menu.
+- A firmware update can reset the Secure Boot keys to the factory ones. The
+  host then won't boot its own files until Secure Boot is turned off or the
+  keys are enrolled again (step 3 onwards).
+- To go back, turn Secure Boot off in the firmware; the host keeps booting.
+- Restoring lost keys from the backup:
+  `sops -d --extract '["keys"]["secureboot"]' sops/<host>.yaml | base64 -d | sudo tar -xz -C /var/lib/sbctl`
+
+# Setting up a host's machine keys
+
+The commands, in order, for a host with a TPM. Each asks before it changes
+anything and can be re-run.
+
+1. `just tpm-enroll <host>`: TPM ssh keys (backup, builder), the nix signing
+   key, and the TPM-sealed sops key. Follow what it prints about other hosts
+   to rebuild and `just oath-keys`.
+2. `just secure-boot-keys <host>`, then the steps under "Turning it on for a
+   host" above.

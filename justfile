@@ -324,6 +324,55 @@ tpm-pubkeys HOST:
     git -C "$secrets" add "keys/{{ HOST }}/tpm"
     echo "Commit them in nix-secrets, then run just update-nix-secrets for this host and its backup servers"
 
+# NOTE: Run before enabling secureBoot on HOST. Keeps existing keys and only
+# refreshes the backup in sops/HOST.yaml (keys/secureboot). See docs/secure-boot.md
+
+# Create HOST's Secure Boot keys and back them up to sops
+[group("admin")]
+secure-boot-keys HOST:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    source {{ HELPERS_PATH }}
+    secrets=${NIX_SECRETS_DIR:-../nix-secrets}
+    if [ -z "${SOPS_AGE_KEY_CMD:-}" ] && command -v sops-age-identity >/dev/null; then
+        SOPS_AGE_KEY_CMD=$(command -v sops-age-identity)
+        export SOPS_AGE_KEY_CMD
+    fi
+    if ssh {{ HOST }} sudo test -d /var/lib/sbctl/keys; then
+        green "{{ HOST }} already has Secure Boot keys, keeping them"
+    elif yes_or_no "Create Secure Boot keys on {{ HOST }}?"; then
+        ssh {{ HOST }} 'sudo nix shell nixpkgs#sbctl -c sbctl create-keys'
+    else
+        exit 1
+    fi
+    # On impermanent hosts /var/lib/sbctl only persists once secureBoot is
+    # enabled, so also put the keys where that bind mount will come from
+    ssh {{ HOST }} 'if [ -d /persist ] && ! mountpoint -q /var/lib/sbctl; then
+        sudo install -d -m 0700 /persist/var/lib/sbctl &&
+        sudo cp -a /var/lib/sbctl/. /persist/var/lib/sbctl/
+    fi'
+    if yes_or_no "Back up {{ HOST }}'s Secure Boot keys to sops/{{ HOST }}.yaml?"; then
+        ssh {{ HOST }} 'sudo tar -C /var/lib/sbctl -czf - . | base64 -w0' |
+            jq -Rs . |
+            (cd "$secrets" && sops set --value-stdin "sops/{{ HOST }}.yaml" '["keys"]["secureboot"]')
+        git -C "$secrets" add "sops/{{ HOST }}.yaml"
+        green "Commit nix-secrets. Restore with: sops -d --extract '[\"keys\"][\"secureboot\"]' sops/{{ HOST }}.yaml | base64 -d | tar -tz"
+    fi
+
+# NOTE: The firmware must be in Secure Boot setup mode. Without MICROSOFT=1,
+# sbctl refuses if the TPM event log shows option ROMs that need Microsoft's keys
+
+# Enroll HOST's Secure Boot keys in its firmware
+[group("admin")]
+secure-boot-enroll HOST MICROSOFT="0":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    ssh -t {{ HOST }} 'sudo sbctl status && sudo sbctl verify'
+    flags=""
+    [ "{{ MICROSOFT }}" = 1 ] && flags="--microsoft"
+    ssh -t {{ HOST }} "sudo sbctl enroll-keys $flags"
+    echo "Now reboot {{ HOST }}, turn on Secure Boot in its firmware, then check: bootctl status"
+
 # NOTE: Run once the host's full config is running. Asks before each step, so
 # it can be re-run. See docs/tpm-ssh-keys.md
 

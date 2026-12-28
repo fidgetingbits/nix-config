@@ -224,6 +224,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Only the NixOS module; the tool comes from nixpkgs-unstable-upstream
+    lanzaboote = {
+      url = "github:nix-community/lanzaboote/v1.2.0";
+      flake = false;
+    };
+
     disko = {
       url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";

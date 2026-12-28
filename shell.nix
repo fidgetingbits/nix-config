@@ -10,7 +10,6 @@
   default = pkgs.mkShell {
     # Nix utility settings
     NIX_CONFIG = "extra-experimental-features = nix-command flakes pipe-operators";
-    NIXPKGS_ALLOW_BROKEN = "1";
 
     # Bootstrap script settings
     BOOTSTRAP_USER = "aa";
