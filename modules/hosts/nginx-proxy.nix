@@ -19,6 +19,18 @@
       example = [ "all" ];
       description = "List of denied hosts for all virtualhosts";
     };
+
+    extraAllowLists = lib.mkOption {
+      type = lib.types.attrsOf (lib.types.listOf lib.types.str);
+      default = { };
+      example = {
+        rss = [ "10.0.0.5" ];
+      };
+      description = ''
+        Hosts that may use a single service, on top of defaultAllowList. Keyed
+        by the service's subDomain, and also covers its extraDomains.
+      '';
+    };
     services = lib.mkOption {
       type = lib.types.listOf (
         lib.types.submodule {
@@ -72,9 +84,21 @@
   config =
     let
       cfg = config.${namespace}.services.nginxProxy;
+      subDomains = map (service: service.subDomain) cfg.services;
       isAcmeDomain = domain: lib.hasSuffix ".${config.hostSpec.domain}" domain;
     in
     {
+      assertions = [
+        {
+          assertion = lib.all (name: lib.elem name subDomains) (lib.attrNames cfg.extraAllowLists);
+          message = "nginxProxy.extraAllowLists names a subDomain that no service here uses. Known: ${lib.concatStringsSep ", " subDomains}";
+        }
+        {
+          assertion = cfg.extraAllowLists == { } || cfg.defaultDenyList != null;
+          message = "nginxProxy.extraAllowLists has no effect without a defaultDenyList.";
+        }
+      ];
+
       services.nginx.virtualHosts = lib.mkMerge (
         lib.concatMap (
           service:
@@ -83,6 +107,9 @@
               "${service.subDomain}.${config.hostSpec.hostName}.${config.hostSpec.domain}"
             ]
             ++ service.extraDomains;
+            allowList =
+              lib.optionals (cfg.defaultAllowList != null) cfg.defaultAllowList
+              ++ cfg.extraAllowLists.${service.subDomain} or [ ];
             uri = if service.ssl then "https" else "http";
           in
           map (domain: {
@@ -97,12 +124,7 @@
                   # Add optional white/black listing
                   extraConfig = lib.mkAfter (
                     lib.optionalString (cfg.defaultAllowList != null || cfg.defaultDenyList != null) ''
-                      ${
-                        if cfg.defaultAllowList != null then
-                          lib.concatStringsSep "\n" (map (host: "allow ${host};") cfg.defaultAllowList)
-                        else
-                          ""
-                      }
+                      ${lib.concatStringsSep "\n" (map (host: "allow ${host};") allowList)}
                       ${
                         if cfg.defaultDenyList != null then
                           lib.concatStringsSep "\n" (map (host: "deny ${host};") cfg.defaultDenyList)

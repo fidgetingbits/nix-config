@@ -98,9 +98,13 @@ in
       defaultAllowList = [
         olan.cidr
         olan.wg-subnet.hosts.ossa.ip
-        olan.wg-subnet.hosts.onyx.ip
         olan.wg-subnet.hosts.opia.ip
         olan.wg-subnet.hosts.twig.ip
+      ];
+      extraAllowLists.immich = [
+        olan.wg-subnet.hosts.moon.ip
+        olan.wg-subnet.hosts.moxy.ip
+        olan.wg-subnet.hosts.onyx.ip
       ];
       defaultDenyList = [ "all" ];
     };
@@ -202,14 +206,6 @@ in
           '';
       };
   };
-
-  # Enable immich service with ML offload to oedo
-
-  services.nginx.virtualHosts."photos.${config.hostSpec.domain}".locations."/".extraConfig =
-    lib.mkBefore ''
-      allow ${olan.wg-subnet.hosts.moon.ip};
-      allow ${olan.wg-subnet.hosts.moxy.ip};
-    '';
 
   # FIXME: prefer global, but breaks other systems (2026-10-13)
   # This also causes cuda rebuilds that fail on the builders :/
