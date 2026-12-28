@@ -27,6 +27,7 @@
     fcitx5.enable = true;
     gnome-terminal.enable = true;
     language-learning.enable = true;
+    llm.assistants.enable = true;
     text-editor.enable = true;
   };
   introdus.firefox.autoRestart = true;

@@ -14,6 +14,7 @@
       desktop.enable = lib.mkDefault true;
       fcitx5.enable = lib.mkDefault true; # Chewing, toggled with Alt+Space
       ghostty.enable = lib.mkDefault true;
+      llm.assistants.enable = lib.mkDefault true; # Antigravity and Codex
       media.enable = lib.mkDefault true; # Spotify
       niri.startupCommands = lib.mkDefault [ ];
       text-editor = {
