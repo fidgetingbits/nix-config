@@ -94,6 +94,9 @@ in
     # Apps that draw their own title bar only show a close button by default
     dconf.settings."org/gnome/desktop/wm/preferences".button-layout = "appmenu:minimize,maximize,close";
 
+    # Keep the taskbar in view, so minimized windows are easy to find
+    programs.noctalia.settings.bar.tasks.smart_auto_hide = lib.mkForce false;
+
     # Check it here, since umbriel falls back to its default config on an error
     xdg.configFile."umbriel/config.toml".source =
       let
@@ -144,16 +147,22 @@ in
       };
 
       hot_corners = {
-        # Every open window side by side
+        # Alt+Tab for the mouse: stays open until a window is clicked
         top_left = {
           enabled = true;
           delay_ms = 250;
-          action = "overview-toggle spread";
+          action = "spawn noctalia msg window-switcher";
         };
         top_right = {
           enabled = true;
           delay_ms = 250;
           action = "spawn noctalia msg panel-toggle launcher";
+        };
+        # Every open window side by side, with the workspaces above
+        bottom_right = {
+          enabled = true;
+          delay_ms = 250;
+          action = "overview-toggle spread";
         };
       };
 
