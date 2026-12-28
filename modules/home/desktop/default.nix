@@ -9,7 +9,7 @@
   imports = lib.custom.scanPaths ./.;
 
   options.${namespace}.desktop.enable =
-    lib.mkEnableOption "the graphical desktop (also turns on niri, and gnome on hosts that have it, by default)";
+    lib.mkEnableOption "the graphical desktop (also turns on gnome, and niri or umbriel, by default)";
 
   config = lib.mkIf config.${namespace}.desktop.enable {
     home.packages = lib.attrValues {

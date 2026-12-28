@@ -1,4 +1,0 @@
-output "eDP-1" {
-    mode "3840x2160@60"
-    scale 2.0
-}

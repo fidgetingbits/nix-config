@@ -11,11 +11,8 @@
     ghostty.enable = true;
     media.enable = true; # Spotify
     chat.enable = true; # Signal
-    niri = {
-      startupCommands = [ ];
-      # Shown until noctalia draws the wallpaper. Same sky as the boot screen
-      backdropColor = "#3c8096";
-    };
+    # Shown until noctalia draws the wallpaper. Same sky as the boot screen
+    umbriel.settings.colors.backdrop = "#3c8096";
   };
 
   home.packages = lib.attrValues {

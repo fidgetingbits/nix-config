@@ -161,8 +161,8 @@ in
 
   options.${namespace}.niri = {
     enable = lib.mkEnableOption "niri config and helper scripts" // {
-      default = config.${namespace}.desktop.enable;
-      defaultText = lib.literalExpression "config.${namespace}.desktop.enable";
+      default = config.${namespace}.desktop.enable && !config.${namespace}.umbriel.enable;
+      defaultText = lib.literalExpression "desktop.enable && !umbriel.enable";
     };
     startupCommands = lib.mkOption {
       type = lib.types.listOf lib.types.str;

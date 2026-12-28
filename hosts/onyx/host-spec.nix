@@ -31,6 +31,6 @@
     hdr = true;
     scaling = "2";
     wallpaper = "${inputs.nix-assets}/images/wallpapers/astronaut.webp";
-    defaultDesktop = "niri-uwsm";
+    defaultDesktop = "umbriel";
   };
 }
