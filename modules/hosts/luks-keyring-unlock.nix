@@ -19,7 +19,14 @@ let
 in
 {
   options.${namespace}.luks-keyring-unlock.enable =
-    lib.mkEnableOption "unlocking the GNOME keyring with the LUKS passphrase on autologin";
+    lib.mkEnableOption "unlocking the GNOME keyring with the LUKS passphrase on autologin"
+    // {
+      default =
+        config.services.displayManager.sddm.enable
+        && config.services.displayManager.autoLogin.enable
+        && config.boot.initrd.luks.devices != { };
+      defaultText = lib.literalMD "on hosts with SDDM, autologin and LUKS";
+    };
 
   config = lib.mkIf config.${namespace}.luks-keyring-unlock.enable {
     assertions = [
