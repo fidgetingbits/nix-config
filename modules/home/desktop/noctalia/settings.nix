@@ -180,6 +180,8 @@
     builtin = "Catppuccin";
     # mode = "dark";
     # source = "builtin";
+    # Luciole stays dark without a palette file, so give it noctalia's
+    templates.builtin_ids = [ "luciole" ];
   };
   wallpaper = {
     default = {
