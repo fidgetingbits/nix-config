@@ -16,7 +16,6 @@ let
     hostAuthorizedKeys = [
       subnets.o-lan.hosts.${config.networking.hostName}.sshPubKey
       subnets.o-lan.hosts."ossa".sshPubKey
-      subnets.o-lan.hosts."onyx".sshPubKey
     ];
     inherit (vm-lan.hosts.pico) ip;
     name = "pico";
