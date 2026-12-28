@@ -131,6 +131,8 @@
     ];
   };
   shell = {
+    # Otherwise apps opened from noctalia close when a rebuild restarts it
+    launch_apps_as_systemd_services = true;
     external_ip_enabled = true;
     niri_overview_type_to_launch_enabled = true;
     session = {
