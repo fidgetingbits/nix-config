@@ -9,8 +9,6 @@
     mouseCursor = "catppuccin";
     roles.simple-desktop.enable = true;
     chat.enable = true; # Signal
-    # Shown until noctalia draws the wallpaper. Same sky as the boot screen
-    umbriel.settings.colors.backdrop = "#3c8096";
   };
 
   home.packages = lib.attrValues {
