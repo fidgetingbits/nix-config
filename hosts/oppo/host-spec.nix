@@ -8,6 +8,7 @@
     isWork = false;
     useYubikey = true;
     isAutoStyled = true;
+    theme = "catppuccin-latte";
     wifi = false;
     useNeovimTerminal = true;
     hdr = true;
