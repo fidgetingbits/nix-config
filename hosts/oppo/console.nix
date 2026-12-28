@@ -10,7 +10,8 @@ in
 {
   systemd.services = {
     "getty@".serviceConfig.ExecStartPre = setFont "%I";
-    # SDDM takes tty1, so it has no getty
+    # SDDM takes tty1, so it has no getty. Fonts can only change in text mode,
+    # which ends when SDDM starts.
     console-font = {
       description = "Large font on tty1";
       wantedBy = [ "multi-user.target" ];
@@ -18,6 +19,7 @@ in
         "systemd-vconsole-setup.service"
         "plymouth-quit.service"
       ];
+      before = [ "display-manager.service" ];
       serviceConfig = {
         Type = "oneshot";
         ExecStart = setFont "tty1";
