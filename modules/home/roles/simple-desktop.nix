@@ -12,6 +12,7 @@
   config = lib.mkIf config.${namespace}.roles.simple-desktop.enable {
     ${namespace} = {
       desktop.enable = lib.mkDefault true;
+      fcitx5.enable = lib.mkDefault true; # Chewing, toggled with Alt+Space
       ghostty.enable = lib.mkDefault true;
       media.enable = lib.mkDefault true; # Spotify
       niri.startupCommands = lib.mkDefault [ ];

@@ -9,7 +9,6 @@
     mouseCursor = "catppuccin";
     roles.simple-desktop.enable = true;
     chat.enable = true; # Signal
-    fcitx5.enable = true; # Chewing, toggled with Alt+Space
     # Shown until noctalia draws the wallpaper. Same sky as the boot screen
     umbriel.settings.colors.backdrop = "#3c8096";
   };
