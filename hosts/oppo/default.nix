@@ -113,7 +113,10 @@ in
     #   ;
   };
 
+  boot.loader.systemd-boot.configurationLimit = lib.mkForce 2; # Because of graphics I guess
+
   ${namespace} = {
+    secureBoot.enable = true;
     tpmSopsKey.enable = true;
     roles.workstation.enable = true;
     # libvirt.enable = true;

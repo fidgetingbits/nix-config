@@ -13,6 +13,7 @@
   boot.supportedFilesystems = [ "ntfs" ];
 
   ${namespace} = {
+    secureBoot.enable = true;
     tpmSopsKey.enable = true;
     # services.syncthing.enable = true;
     keyd.enable = true;

@@ -13,6 +13,7 @@
   ];
 
   ${namespace} = {
+    secureBoot.enable = true;
     roles.workstation.enable = true;
     opensnitch.enable = true;
     modules.hardware.radeon.enable = true;
