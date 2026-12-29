@@ -17,6 +17,7 @@
 
   ${namespace} = {
     secureBoot.enable = true;
+    luksAbsentKey.enable = true;
     tpmSopsKey.enable = true;
     roles.workstation.enable = true;
     gns3.enable = true;
