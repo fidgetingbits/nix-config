@@ -29,6 +29,18 @@ in
     secureBoot.enable = true;
     keyd.enable = true;
     remote-builder.enable = true;
+    logHub = {
+      enable = true;
+      watchedClients = [
+        "ooze"
+        "oath"
+        "onus"
+      ];
+    };
+    connectionLog = {
+      enable = true;
+      hubUrl = "http://127.0.0.1:${toString config.${namespace}.logHub.port}";
+    };
     services.anki-sync-server.enable = true;
     services.atticd.enable = true;
     services.atuin.enable = true;
