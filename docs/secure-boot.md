@@ -8,7 +8,9 @@ host's sops file under `keys/secureboot`.
 ## Turning it on for a host
 
 1. `just secure-boot-keys <host>` creates the keys on the host and backs them
-   up. Commit nix-secrets.
+   up. Commit nix-secrets. On impermanent hosts the keys are also copied to
+   the persist folder, which lanzaboote reads them from, so a reboot before
+   step 2 doesn't lose them.
 2. Set `secureBoot.enable = true;` in the host's `${namespace}` block and
    rebuild. `sbctl verify` on the host should list the boot files as signed.
 3. Reboot into the firmware setup and put Secure Boot into setup mode (reset

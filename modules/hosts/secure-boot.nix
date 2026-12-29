@@ -80,7 +80,13 @@ in
           config = { };
           overlays = [ ];
         }).lanzaboote-tool;
-      inherit (cfg) pkiBundle;
+      # The bootloader is installed before activation sets up the
+      # impermanence bind mount, so read the keys from where they persist
+      pkiBundle =
+        if config.introdus.impermanence.enable then
+          "${config.hostSpec.persistFolder}${cfg.pkiBundle}"
+        else
+          cfg.pkiBundle;
     };
 
     environment.systemPackages = [
