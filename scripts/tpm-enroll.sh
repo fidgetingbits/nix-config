@@ -28,7 +28,9 @@ fi
 
 # Facts about the host's config, from its own lock
 function host_facts() {
-    nix eval --json --impure --reference-lock-file "locks/$host.lock" \
+    lock=()
+    [ -e "locks/$host.lock" ] && lock=(--reference-lock-file "locks/$host.lock")
+    nix eval --json --impure "${lock[@]}" \
         ".#nixosConfigurations.$host.config" --apply '
         c: let ns = c.fidgetingbits; in {
           sshKeys = ns.tpmSshKeys.enable;

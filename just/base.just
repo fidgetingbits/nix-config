@@ -1,5 +1,15 @@
-# Shared recipes
+# Shared recipes. Configs that use nix-config as a library import this file;
+# it pulls in the other files in this folder
+import 'secrets.just'
+import 'tpm.just'
+import 'boot.just'
+
 private_hosts := ""
+
+export HELPERS_PATH := justfile_directory() + "/../introdus/pkgs/introdus-helpers/helpers.sh"
+
+# nix-config's own files (scripts/), wherever the importing justfile lives
+nix_config_dir := source_directory() + "/.."
 
 # Imported recipes don't count as the first recipe, so mark it explicitly
 [private]
