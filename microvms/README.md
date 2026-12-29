@@ -48,7 +48,7 @@ Quick structural overview:
 
 `hosts/<host>/microvms/` - One or more microvms to run on <host>
 `modules/hosts/microvms` - Functionality for managing microvms on the host (secrets, network, vpn, etc)
-`modules/home//auto/microvms.nix` - Automatic home-level helpers for microvm management, like zsh aliases, etc.
+`modules/home/auto/microvms.nix` - Automatic home-level helpers for microvm management, like zsh aliases, etc.
 `microvms/` - Configuration for host/home level on the microvm itself
 
 The design tries to mimic the idea of isolated "hosts" and "home"
@@ -82,7 +82,7 @@ as optional behavior like agents software, etc.
 
 ## Networking
 
-This is handled by `modules/hosts/mcirovms/network.nix` which is automatically
+This is handled by `modules/hosts/microvms/network.nix` which is automatically
 imported for a given microvm.
 
 microvms are placed onto an isolated network managed by the host using a `vbr-microvms` bridge.

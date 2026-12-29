@@ -30,7 +30,6 @@
     ${namespace} = {
       resolved.enable = lib.mkDefault true;
       logind.enable = lib.mkDefault true;
-      # Admin access goes through ooze
       wireguard = {
         enable = lib.mkDefault true;
         role = lib.mkDefault "client";

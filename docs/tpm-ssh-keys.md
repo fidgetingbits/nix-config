@@ -1,14 +1,13 @@
 # TPM-held SSH keys
 
-Machine keys that used to be private key files deployed from sops (for now
-the borg backup key, `keys/ssh/borg` -> `/root/.ssh/id_borg`) are created
-inside the host's TPM instead. The private half never exists outside the TPM,
-so it can't be decrypted from nix-secrets, copied off the disk or out of a
-backup.
+Machine keys, such as the borg backup key, are created inside the host's TPM.
+The private half never exists outside the TPM, so it can't be decrypted from
+nix-secrets, copied off the disk or out of a backup.
 
 Module: `modules/hosts/tpm-ssh-keys.nix`, on by default on every host with
 `fidgetingbits.services.backup.enable` (oedo, onyx, ooze, oppo, ossa, moth,
-myth). Set `fidgetingbits.tpmSshKeys.enable = false;` to keep using the sops key.
+myth). Set `fidgetingbits.tpmSshKeys.enable = false;` to use the sops key
+(`keys/ssh/borg` -> `/root/.ssh/id_borg`) instead.
 
 ## How it works
 
@@ -21,7 +20,7 @@ For each key (`fidgetingbits.tpmSshKeys.keys.<name>`, e.g. `backup`):
 - `ssh-tpm-agent-<name>.service` serves only that key on
   `/run/ssh-tpm-agent-<name>/agent.sock`.
 - The key is only *used* once its public half is committed as
-  `keys/<host>/tpm/<name>.pub` in nix-secrets. Until then the host keeps using the old
+  `keys/<host>/tpm/<name>.pub` in nix-secrets. Until then the host uses the
   sops key. That way the client switch and the server-side authorization
   (moth/myth pick up their peer's key from that file) land in one commit.
 
@@ -38,15 +37,15 @@ TPM firmware or ssh-tpm-agent adds ML-DSA.
 config is running (bootstrap-nixos offers it after the first rebuild, as
 `just post-bootstrap`). It asks before each step, so it can be re-run.
 
-Nothing changes in the minimal/bootstrap install: the key is created on the
-first boot of the full config, after `/persist` exists.
+The key is created on the first boot of the full config, after `/persist`
+exists, so the minimal/bootstrap install doesn't have it.
 
-Paths below use `/persist`; on hosts without impermanence (onyx) the keys
-are in `/etc/ssh/tpm` instead.
+Paths below use `/persist`; on hosts without impermanence the keys are
+in `/etc/ssh/tpm` instead.
 
 1. Install as usual (docs/INSTALL.md) with `fidgetingbits.services.backup.enable = true;`
-   in the host config. The sops `keys/ssh/borg` secret is still deployed at
-   this point, so backups work as before.
+   in the host config. The sops `keys/ssh/borg` secret is deployed until
+   step 5, so backups already work.
 2. Check the key was created:
    ```sh
    ssh <host> systemctl status tpm-ssh-keygen-backup ssh-tpm-agent-backup
@@ -64,9 +63,8 @@ are in `/etc/ssh/tpm` instead.
    - oath (Synology, not managed here): after step 5's nix-secrets commit, run
      `just oath-keys` (`--dry-run` first to see the block). It writes every
      `keys/*/tpm/backup.pub` into a marked block of borg's `authorized_keys`,
-     each limited to `borg serve` on its own repo (ossa: any repo; ooze: no
-     limit, as `mirror-oath-backups` runs a script there). Lines outside the
-     block are kept, and the old file is saved as `authorized_keys.bak.<time>`.
+     by default limited to `borg serve` on its own repo. Lines outside the block
+     are kept, and the old file is saved as `authorized_keys.bak.<time>`.
 5. Commit in nix-secrets and run `just update-nix-secrets <host>` for the host
    and for moth/myth, then deploy the **servers first** and the host afterwards. The
    host stops deploying `/root/.ssh/id_borg` in the same switch; delete the
@@ -109,12 +107,12 @@ sudo ssh -o IdentityAgent=/run/ssh-tpm-agent-backup/agent.sock -o IdentitiesOnly
 `mirror-oath-backups` on ooze forwards its agent to oath, so oath can rsync
 to moth with ooze's key without the key being copied there.
 
-## Retiring the sops key
+## Removing the sops key
 
-Once every TPM host has its `.pub` committed and deployed, `keys/ssh/borg` is
-no longer needed: remove it from each host's sops file. Remove the hosts' old
-public keys from oath's `authorized_keys` (outside the `just oath-keys` block)
-and from `backup-target.clients` where they're listed.
+A host with its `.pub` committed and deployed doesn't need `keys/ssh/borg` in
+its sops file. When removing it, also remove its public key from oath's
+`authorized_keys` (outside the `just oath-keys` block) and from
+`backup-target.clients` if it's listed there.
 
 ## Builder key
 
@@ -134,8 +132,8 @@ substituted from a trusted cache. Builders ignore a host in
 Builders sign what they build too, once they have their own signing key
 (`just nix-signing-key <builder>`, then rebuild every builder), and trust each
 other's keys (`remote-builder.peers`: oedo and oppo). Without that, an output one builder
-sent back can't be passed to another builder as an input. Paths already in a
-client's store from before can be signed once with
+sent back can't be passed to another builder as an input. Paths a client
+built before it had a signing key can be signed with
 `sudo nix store sign --all -k /run/secrets/keys/nix-signing`.
 
 ## Sops host key
@@ -151,9 +149,6 @@ decryption key too, so the switch is in two steps:
 3. `just sops-tpm-recipient <host>` makes the TPM key the host's `.sops.yaml`
    recipient in place of the ssh host key and rekeys every file (YubiKey).
    Commit, then rebuild the host.
-
-After step 3 a copy of the disk, including the ssh host key, no longer
-decrypts the host's secrets.
 
 If the credential can't be opened (TPM cleared, or a reinstall that wiped
 `/persist`), the host still boots, but without its sops secrets.

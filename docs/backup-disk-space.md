@@ -52,11 +52,3 @@ steps:
    compact are the usual causes.
 4. For a client whose prune isn't running, check its `borg-backup` service
    and `BORG_EXPIRY`.
-
-## Append-only (not enabled)
-
-`backup-target.appendOnly = true` makes `borg serve` refuse to really delete
-anything, so a compromised client can't destroy its own history. Client prunes
-then only take effect after a server-side compact, which `borg-compact`
-already does, but you'd want to look over the repo's transaction log
-before compacting. See the borg docs on append-only mode.

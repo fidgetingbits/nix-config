@@ -46,7 +46,7 @@
         "ooze"
         "opia"
       ];
-      # See models set in modules/hosts/llama-swap.nix for full list
+      # See models set in modules/hosts/llm/llama-swap.nix for full list
       # Keep default ("all") for now, since everything should run on this box
       # FIXME: We should probably trim stuff that is "weak" and only for Strix Point
       # models = [

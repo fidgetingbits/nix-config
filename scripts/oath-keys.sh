@@ -7,15 +7,13 @@
 # copied to authorized_keys.bak.<time> first.
 #
 # By default an entry may only run `borg serve` on that host's own repo. Hosts
-# in OATH_ALL_REPOS may serve any repo under OATH_REPOS (admin). Hosts in
-# OATH_FULL_ACCESS get a plain entry: ooze drives mirror-oath-backups, which
-# runs a script on oath and forwards its agent.
+# in OATH_ALL_REPOS may serve any repo under OATH_REPOS, hosts in
+# OATH_FULL_ACCESS get a plain entry, and hosts in OATH_SKIP get none.
 #
 # usage: scripts/oath-keys.sh [--dry-run]
 # env:   SECRETS_DIR (../nix-secrets), OATH_SSH (oath), OATH_USER (borg),
 #        OATH_REPOS (/volume1/backups), OATH_BORG (/usr/local/bin/borg),
-#        OATH_SKIP ("moth myth": they back up to each other, not oath),
-#        OATH_ALL_REPOS ("ossa"), OATH_FULL_ACCESS ("ooze")
+#        OATH_SKIP, OATH_ALL_REPOS, OATH_FULL_ACCESS (space-separated hosts)
 set -euo pipefail
 
 secrets=${SECRETS_DIR:-../nix-secrets}

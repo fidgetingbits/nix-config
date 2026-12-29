@@ -69,7 +69,7 @@ in
         wg-subnet.hosts.onyx
         wg-subnet.hosts.moon
         wg-subnet.hosts.twig
-        # Remote-site storage servers, see hosts/common/optional/wireguard-remote-server.nix
+        # Remote-site storage servers, see modules/hosts/roles/storage-server.nix
         wg-subnet.hosts.moth
         wg-subnet.hosts.myth
       ];

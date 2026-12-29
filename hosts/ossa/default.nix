@@ -45,7 +45,7 @@
         "Qwen 2.5 Coder 1.5B (Ultra Light)"
       ];
       # Limit models to those that suit local Strix Point use
-      # See models set in modules/hosts/llama-swap.nix for full list
+      # See models set in modules/hosts/llm/llama-swap.nix for full list
       # models = [
       #   "fim:qwen-1.5b"
       #   "gemma-4:26b-a4b-q6"

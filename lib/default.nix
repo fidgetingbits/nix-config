@@ -7,8 +7,7 @@ in
   inherit relativeToRoot;
 
   # Public half of a TPM-held SSH key, as fetched with `just tpm-pubkeys <host>`
-  # into nix-secrets keys/<host>/tpm/<name>.pub. null until it has been fetched,
-  # so callers can fall back to the old key during the switch-over.
+  # into nix-secrets keys/<host>/tpm/<name>.pub. null if none.
   tpmPublicKey =
     host: name:
     let

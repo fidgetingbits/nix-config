@@ -21,8 +21,6 @@
         collections = [ "aa" ];
       };
     };
-
-    # moth's TPM key is added by backup-server as the peer
   };
 
   systemd.tmpfiles.rules = [
