@@ -351,12 +351,36 @@ secure-boot-keys HOST:
         sudo install -d -m 0700 /persist/var/lib/sbctl &&
         sudo cp -a /var/lib/sbctl/. /persist/var/lib/sbctl/
     fi'
-    if yes_or_no "Back up {{ HOST }}'s Secure Boot keys to sops/{{ HOST }}.yaml?"; then
+    owner_keys_here=0
+    ssh {{ HOST }} sudo test -e /var/lib/sbctl/keys/PK/PK.key && owner_keys_here=1
+    if [ "$owner_keys_here" = 0 ]; then
+        yellow "{{ HOST }} has no PK/KEK private keys, so the sops backup (which has them) is left as it is"
+    elif yes_or_no "Back up {{ HOST }}'s Secure Boot keys to sops/{{ HOST }}.yaml?"; then
         ssh {{ HOST }} 'sudo tar -C /var/lib/sbctl -czf - . | base64 -w0' |
             jq -Rs . |
             (cd "$secrets" && sops set --value-stdin "sops/{{ HOST }}.yaml" '["keys"]["secureboot"]')
         git -C "$secrets" add "sops/{{ HOST }}.yaml"
         green "Commit nix-secrets. Restore with: sops -d --extract '[\"keys\"][\"secureboot\"]' sops/{{ HOST }}.yaml | base64 -d | tar -tz"
+    fi
+    # Only the db key is needed to sign rebuilds. PK and KEK change what the
+    # firmware trusts, so they stay in sops and secure-boot-enroll brings them
+    # back while it runs
+    if [ "$owner_keys_here" = 1 ] &&
+        yes_or_no "Remove the PK and KEK private keys from {{ HOST }} (kept in sops)?"; then
+        for k in PK/PK.key KEK/KEK.key; do
+            backed_up=$(cd "$secrets" &&
+                sops -d --extract '["keys"]["secureboot"]' "sops/{{ HOST }}.yaml" |
+                base64 -d | tar -xzO "./keys/$k" | sha256sum)
+            on_host=$(ssh {{ HOST }} sudo cat "/var/lib/sbctl/keys/$k" | sha256sum)
+            if [ "$backed_up" != "$on_host" ]; then
+                red "sops/{{ HOST }}.yaml doesn't hold the same keys/$k as {{ HOST }}, keeping it. Back up again first"
+                exit 1
+            fi
+        done
+        ssh {{ HOST }} 'for d in /var/lib/sbctl /persist/var/lib/sbctl; do
+            sudo rm -f "$d/keys/PK/PK.key" "$d/keys/KEK/KEK.key"
+        done'
+        green "Removed. Restore them from sops with: just secure-boot-enroll {{ HOST }}"
     fi
 
 # NOTE: The firmware must be in Secure Boot setup mode. Without MICROSOFT=1,
@@ -367,7 +391,20 @@ secure-boot-keys HOST:
 secure-boot-enroll HOST MICROSOFT="0":
     #!/usr/bin/env bash
     set -euo pipefail
+    source {{ HELPERS_PATH }}
+    secrets=${NIX_SECRETS_DIR:-../nix-secrets}
+    if [ -z "${SOPS_AGE_KEY_CMD:-}" ] && command -v sops-age-identity >/dev/null; then
+        SOPS_AGE_KEY_CMD=$(command -v sops-age-identity)
+        export SOPS_AGE_KEY_CMD
+    fi
     ssh -t {{ HOST }} 'sudo sbctl status && sudo sbctl verify'
+    if ! ssh {{ HOST }} sudo test -e /var/lib/sbctl/keys/PK/PK.key; then
+        green "Putting the PK and KEK private keys back on {{ HOST }} from sops while enrolling"
+        (cd "$secrets" && sops -d --extract '["keys"]["secureboot"]' "sops/{{ HOST }}.yaml") |
+            base64 -d |
+            ssh {{ HOST }} sudo tar -xz -C /var/lib/sbctl ./keys/PK/PK.key ./keys/KEK/KEK.key
+        trap 'ssh {{ HOST }} sudo rm -f /var/lib/sbctl/keys/PK/PK.key /var/lib/sbctl/keys/KEK/KEK.key' EXIT
+    fi
     flags=""
     [ "{{ MICROSOFT }}" = 1 ] && flags="--microsoft"
     ssh -t {{ HOST }} "sudo sbctl enroll-keys $flags"

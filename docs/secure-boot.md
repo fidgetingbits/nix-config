@@ -27,6 +27,10 @@ host's sops file under `keys/secureboot`.
   secrets, so a host booted from it is unlocked at the keyboard. Pinning again
   replaces it; to drop it, delete the file and run
   `sbctl remove-file /boot/EFI/Linux/pinned-stable.efi`.
+- `just secure-boot-keys` offers to remove the PK and KEK private keys from
+  the host once it has checked they match the sops backup. Only the db key is
+  needed to sign rebuilds; `just secure-boot-enroll` puts PK and KEK back from
+  sops while it runs and removes them again afterwards.
 - A firmware update can reset the Secure Boot keys to the factory ones. The
   host then won't boot its own files until Secure Boot is turned off or the
   keys are enrolled again (step 3 onwards).
