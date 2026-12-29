@@ -149,7 +149,7 @@ in
               "butterfs" = "btrfs";
               "intradis" = "introdus";
               "intradist" = "introdus";
-
+              "lux" = "luks";
             };
 
           };
