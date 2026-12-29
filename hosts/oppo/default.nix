@@ -65,10 +65,6 @@ in
       "amdgpu.dcdebugmask=0x400" # Allegedly might help with some crashes
       "split_lock_detect=off" # Alleged gaming perf increase
     ];
-    # Keep kernel messages of any level off the screen until Plymouth is up. The
-    # sysctl takes over later in the boot
-    consoleLogLevel = 0;
-    kernel.sysctl."kernel.printk" = 4;
     # Fix for XBox controller disconnects
     extraModprobeConfig = "options bluetooth disable_ertm=1 ";
   };

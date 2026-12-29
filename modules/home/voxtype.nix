@@ -147,6 +147,9 @@ in
               "Rosen has" = "rosenpass";
               "sim link" = "symlink";
               "butterfs" = "btrfs";
+              "intradis" = "introdus";
+              "intradist" = "introdus";
+
             };
 
           };
