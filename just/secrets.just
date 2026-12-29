@@ -16,28 +16,30 @@ update-nix-secrets HOST=`hostname`:
 
 # Make HOST's TPM-sealed age key its sops recipient and rekey every file
 [group("secrets")]
-sops-tpm-recipient HOST:
+sops-tpm-recipient HOST="":
     #!/usr/bin/env bash
     set -euo pipefail
     source {{ HELPERS_PATH }}
+    source {{ nix_config_dir }}/scripts/host-run.sh
+    target_host "{{ HOST }}"
     secrets=${NIX_SECRETS_DIR:-../nix-secrets}
     export NIX_SECRETS_DIR="$secrets" SOPS_FILE="$secrets/.sops.yaml"
     if [ -z "${SOPS_AGE_KEY_CMD:-}" ] && command -v sops-age-identity >/dev/null; then
         SOPS_AGE_KEY_CMD=$(command -v sops-age-identity)
         export SOPS_AGE_KEY_CMD
     fi
-    pub="$secrets/keys/{{ HOST }}/tpm/sops-age.pub"
-    [ -s "$pub" ] || { echo "No $pub, run just tpm-pubkeys {{ HOST }} first" >&2; exit 1; }
-    ssh {{ HOST }} sudo test -s /run/sops-age/key || {
-        echo "{{ HOST }} has no unsealed key in /run/sops-age, rebuild it first" >&2
+    pub="$secrets/keys/$host/tpm/sops-age.pub"
+    [ -s "$pub" ] || { echo "No $pub, run just tpm-pubkeys $host first" >&2; exit 1; }
+    host_run sudo test -s /run/sops-age/key || {
+        echo "$host has no unsealed key in /run/sops-age, rebuild it first" >&2
         exit 1
     }
     # Check that this machine can rekey before changing .sops.yaml
-    (cd "$secrets" && sops -d "sops/{{ HOST }}.yaml" >/dev/null) || {
-        echo "Can't decrypt sops/{{ HOST }}.yaml here (YubiKey plugged in? SOPS_AGE_KEY_CMD set?)" >&2
+    (cd "$secrets" && sops -d "sops/$host.yaml" >/dev/null) || {
+        echo "Can't decrypt sops/$host.yaml here (YubiKey plugged in? SOPS_AGE_KEY_CMD set?)" >&2
         exit 1
     }
-    sops_update_age_key hosts "{{ HOST }}" "$(cat "$pub")"
+    sops_update_age_key hosts "$host" "$(cat "$pub")"
     failed=()
     cd "$secrets"
     shopt -s nullglob
@@ -48,7 +50,7 @@ sops-tpm-recipient HOST:
         echo "Not rekeyed: ${failed[*]}. Fix and run this again (it's safe to repeat)" >&2
         exit 1
     fi
-    echo "Commit nix-secrets, then rebuild {{ HOST }} and check that its secrets are still in /run/secrets"
+    echo "Commit nix-secrets, then rebuild $host and check that its secrets are still in /run/secrets"
 
 # NOTE: Without FILE, generates a new identity on the plugged-in key. Sets the
 # yk_NAME anchor in .sops.yaml. If NAME already exists, it rekeys every file to
@@ -97,18 +99,21 @@ sops-add-yubikey NAME FILE="":
 
 # Make a nix signing key for a host that offloads builds (sops + nix-secrets pub)
 [group("secrets")]
-nix-signing-key HOST:
+nix-signing-key HOST="":
     #!/usr/bin/env bash
     set -euo pipefail
+    source {{ HELPERS_PATH }}
+    source {{ nix_config_dir }}/scripts/host-run.sh
+    target_host "{{ HOST }}"
     secrets=${NIX_SECRETS_DIR:-../nix-secrets}
-    pub="$secrets/keys/{{ HOST }}/nix-signing.pub"
+    pub="$secrets/keys/$host/nix-signing.pub"
     [ -e "$pub" ] && { echo "$pub already exists" >&2; exit 1; }
-    key=$(nix key generate-secret --key-name "{{ HOST }}-1")
-    (cd "$secrets" && sops --set "$(jq -rn --arg k "$key" '"[\"keys\"][\"nix-signing\"] " + ($k | tojson)')" "sops/{{ HOST }}.yaml")
+    key=$(nix key generate-secret --key-name "$host-1")
+    (cd "$secrets" && sops --set "$(jq -rn --arg k "$key" '"[\"keys\"][\"nix-signing\"] " + ($k | tojson)')" "sops/$host.yaml")
     mkdir -p "$(dirname "$pub")"
     echo "$key" | nix key convert-secret-to-public >"$pub"
-    git -C "$secrets" add "keys/{{ HOST }}/nix-signing.pub" "sops/{{ HOST }}.yaml"
-    echo "Wrote $pub. Commit in nix-secrets, then rebuild {{ HOST }} and its builders"
+    git -C "$secrets" add "keys/$host/nix-signing.pub" "sops/$host.yaml"
+    echo "Wrote $pub. Commit in nix-secrets, then rebuild $host and its builders"
 
 # Update sops keys in nix-secrets repo
 [group("secrets")]

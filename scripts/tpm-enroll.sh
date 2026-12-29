@@ -13,14 +13,16 @@
 # Every step asks first and can be skipped, so after a failure re-run it and
 # skip what already worked.
 #
-# usage: scripts/tpm-enroll.sh HOST
+# usage: scripts/tpm-enroll.sh [HOST]  (asks before using this machine)
 # env:   NIX_SECRETS_DIR (../nix-secrets), HELPERS_PATH (introdus helpers.sh)
 set -euo pipefail
 
-host=${1:?usage: $0 HOST}
 secrets=${NIX_SECRETS_DIR:-../nix-secrets}
 # shellcheck disable=SC1090
 source "${HELPERS_PATH:?HELPERS_PATH must point to introdus helpers.sh}"
+# shellcheck source=scripts/host-run.sh
+source "$(dirname "$0")/host-run.sh"
+target_host "${1:-}"
 if [ -z "${SOPS_AGE_KEY_CMD:-}" ] && command -v sops-age-identity >/dev/null; then
     SOPS_AGE_KEY_CMD=$(command -v sops-age-identity)
     export SOPS_AGE_KEY_CMD
@@ -69,17 +71,17 @@ if [ "$(fact .sshKeys)" != true ] && [ "$(fact .sopsKey)" != true ]; then
 fi
 
 # shellcheck disable=SC2029
-if ! ssh "$host" test -e /dev/tpmrm0; then
+if ! host_run test -e /dev/tpmrm0; then
     red "$host has no /dev/tpmrm0. Check that the TPM is enabled in its firmware"
     exit 1
 fi
 
 green "Checking $host's keygen units"
 # shellcheck disable=SC2016
-failed=$(ssh "$host" 'for u in $(systemctl list-units --all --plain --no-legend "tpm-ssh-keygen-*" sops-tpm-keygen.service | cut -d" " -f1); do systemctl is-active -q "$u" || echo "$u"; done')
+failed=$(host_run 'for u in $(systemctl list-units --all --plain --no-legend "tpm-ssh-keygen-*" sops-tpm-keygen.service | cut -d" " -f1); do systemctl is-active -q "$u" || echo "$u"; done')
 if [ -n "$failed" ]; then
     red "Not finished on $host: $failed"
-    echo "See: ssh $host journalctl -b -u '${failed%% *}'"
+    echo "See on $host: journalctl -b -u '${failed%% *}'"
     exit 1
 fi
 
