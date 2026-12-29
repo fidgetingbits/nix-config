@@ -1,0 +1,59 @@
+// Prints one line for each new kind of outgoing connection, repeated at most hourly.
+// The unit is read from the cgroup in the kernel, so it's right for short-lived
+// processes and containers too.
+config = { max_map_keys = 65536; missing_probes = "warn"; }
+
+macro report(@seen, proto, dst, port) {
+  $dst = dst;
+  $port = port;
+  $cg = curtask->cgroups->dfl_cgrp;
+  if (!has_key(@seen, ($cg->kn->id, uid, comm, proto, $dst, $port))) {
+    @seen[$cg->kn->id, uid, comm, proto, $dst, $port] = 1;
+    // system.slice/foo.service, or user.slice/user-1000.slice/user@1000.service
+    $unit = $cg->level >= 2 ? str($cg->ancestors[2]->kn->name, 128) : "";
+    $sub = $cg->level >= 3 ? str($cg->ancestors[3]->kn->name, 128) : "";
+    // comm goes last because a process can put anything in it
+    printf("new-connection proto=%s dst=%s port=%d uid=%d unit=%s/%s comm=%s\n",
+      proto, $dst, $port, uid, $unit, $sub, comm);
+  }
+}
+
+tracepoint:sock:inet_sock_set_state
+/args.newstate == 2/ // TCP_SYN_SENT
+{
+  if (args.family == 2) {
+    report(@seen, "tcp", ntop(2, args.daddr), args.dport);
+  } else {
+    report(@seen, "tcp", ntop(10, args.daddr_v6), args.dport);
+  }
+}
+
+kprobe:udp_sendmsg, kprobe:raw_sendmsg, kprobe:ping_v4_sendmsg
+{
+  $sk = (struct sock *)arg0;
+  $proto = $sk->sk_protocol == 17 ? "udp" : ($sk->sk_protocol == 1 ? "icmp" : "raw");
+  $to = (struct sockaddr_in *)((struct msghdr *)arg1)->msg_name;
+  if ((uint64)$to != 0) {
+    report(@seen, $proto, ntop(2, $to->sin_addr.s_addr), bswap($to->sin_port));
+  } else {
+    report(@seen, $proto, ntop(2, $sk->__sk_common.skc_daddr),
+      bswap($sk->__sk_common.skc_dport));
+  }
+}
+
+kprobe:udpv6_sendmsg, kprobe:rawv6_sendmsg, kprobe:ping_v6_sendmsg
+{
+  $sk = (struct sock *)arg0;
+  $proto = $sk->sk_protocol == 17 ? "udp" : ($sk->sk_protocol == 58 ? "icmp" : "raw");
+  $to = (struct sockaddr_in6 *)((struct msghdr *)arg1)->msg_name;
+  if ((uint64)$to != 0) {
+    report(@seen, $proto, ntop(10, $to->sin6_addr.in6_u.u6_addr8),
+      bswap($to->sin6_port));
+  } else {
+    report(@seen, $proto, ntop(10, $sk->__sk_common.skc_v6_daddr.in6_u.u6_addr8),
+      bswap($sk->__sk_common.skc_dport));
+  }
+}
+
+interval:s:3600 { clear(@seen); }
+END { clear(@seen); }
