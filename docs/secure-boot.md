@@ -37,6 +37,8 @@ host's sops file under `keys/secureboot`.
   host then won't boot its own files until Secure Boot is turned off or the
   keys are enrolled again (step 3 onwards).
 - To go back, turn Secure Boot off in the firmware; the host keeps booting.
+- Live USBs and the NixOS ISO aren't signed with the host's keys. Turn Secure
+  Boot off in the firmware to boot one, and back on afterwards.
 - Restoring lost keys from the backup:
   `sops -d --extract '["keys"]["secureboot"]' sops/<host>.yaml | base64 -d | sudo tar -xz -C /var/lib/sbctl`
 
