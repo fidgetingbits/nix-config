@@ -14,14 +14,15 @@
 # skip what already worked.
 #
 # usage: scripts/tpm-enroll.sh [HOST]  (asks before using this machine)
-# env:   NIX_SECRETS_DIR (../nix-secrets), HELPERS_PATH (introdus helpers.sh)
+# env:   NIX_SECRETS_DIR (../nix-secrets), HELPERS_PATH and HOST_RUN_PATH (introdus helpers.sh, host-run.sh)
 set -euo pipefail
 
 secrets=${NIX_SECRETS_DIR:-../nix-secrets}
 # shellcheck disable=SC1090
 source "${HELPERS_PATH:?HELPERS_PATH must point to introdus helpers.sh}"
-# shellcheck source=scripts/host-run.sh
-source "$(dirname "$0")/host-run.sh"
+# shellcheck disable=SC1090
+source "${HOST_RUN_PATH:?HOST_RUN_PATH must point to introdus host-run.sh}"
+host="" # set by target_host
 target_host "${1:-}"
 if [ -z "${SOPS_AGE_KEY_CMD:-}" ] && command -v sops-age-identity >/dev/null; then
     SOPS_AGE_KEY_CMD=$(command -v sops-age-identity)

@@ -8,7 +8,7 @@ tpm-pubkeys HOST="":
     #!/usr/bin/env bash
     set -euo pipefail
     source {{ HELPERS_PATH }}
-    source {{ nix_config_dir }}/scripts/host-run.sh
+    source {{ HOST_RUN_PATH }}
     target_host "{{ HOST }}"
     secrets=${NIX_SECRETS_DIR:-../nix-secrets}
     dest=$secrets/keys/$host/tpm

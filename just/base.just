@@ -1,13 +1,15 @@
 # Shared recipes. Configs that use nix-config as a library import this file;
 # it pulls in the other files in this folder
+#
+# INTRODUS_JUST comes from the dev shell and is the introdus in this machine's
+# lock. Set it to a checkout's just folder (absolute path) to try out changes.
+import x"${INTRODUS_JUST:-../../introdus/just}/base.just"
 import 'secrets.just'
 import 'tpm.just'
 import 'boot.just'
 import 'unlock.just'
 
 private_hosts := ""
-
-export HELPERS_PATH := justfile_directory() + "/../introdus/pkgs/introdus-helpers/helpers.sh"
 
 # nix-config's own files (scripts/), wherever the importing justfile lives
 nix_config_dir := source_directory() + "/.."
@@ -45,11 +47,6 @@ copy-lock-out HOST=`hostname`:
 # Run post-build checks, like if sops is running properly afterwards
 [private]
 rebuild-post: check-sops
-
-# Check if sops-nix activated successfully
-[group("checks")]
-check-sops:
-    check-sops
 
 [group("checks")]
 check HOST=`hostname` ARGS="": (guard-private-host HOST)

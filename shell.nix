@@ -70,6 +70,12 @@
             SOPS_AGE_KEY_CMD=$(command -v sops-age-identity)
             export SOPS_AGE_KEY_CMD
         fi
+        # Shared just recipes, see just/base.just. Kept if already set, and left to
+        # the checkout next to this repo if the locked introdus is too old
+        if [ -z "''${INTRODUS_JUST:-}" ] && [ -d ${inputs.introdus}/just ]; then
+            export INTRODUS_JUST=${inputs.introdus}/just
+        fi
+
         # FIXME: This has a chicken and egg problem now because the lock file is encrypted, so we can't use it to
         # get git-crypt
           # If we don't already have a .git-crypt.key file and have a git-crypt
