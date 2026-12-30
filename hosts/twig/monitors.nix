@@ -21,7 +21,7 @@ let
       width = 2560;
       height = 2880;
       refreshRate = 59.982;
-      scale = 1.25;
+      scale = 1.5;
       x = 0;
       y = 0;
       primary = true;
@@ -33,7 +33,7 @@ let
       width = 2560;
       height = 2880;
       refreshRate = 59.982;
-      scale = 1.25;
+      scale = 1.5;
       x = 2048;
       y = 0;
     };
