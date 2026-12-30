@@ -341,11 +341,6 @@
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
 
-    omp-nix = {
-      url = "github:can1357/oh-my-pi?ref=v18.13.1";
-      inputs.nixpkgs.follows = "nixpkgs-unstable";
-    };
-
     #################### Ricing ####################
     stylix = {
       url = "github:danth/stylix/release-26.11";
