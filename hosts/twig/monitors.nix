@@ -1,5 +1,6 @@
-{ namespace, ... }:
+{ lib, namespace, ... }:
 let
+  logicalWidth = monitor: lib.floor (monitor.width / monitor.scale + 0.5);
   monitors = {
     # Framework 13 internal display
     # Logical size at scale 2.0: 1440x960
@@ -15,7 +16,7 @@ let
     #  ---------------   ----------------
     #  | dualup-left | + | dualup-right |
     #  ---------------   ----------------
-    # LG DualUp left (USB-C, logical size at scale 1.25: 2048x2304)
+    # LG DualUp left (USB-C)
     "dualup-left" = {
       criteria = "LG Electronics LG SDQHD 209NTNHCB495";
       width = 2560;
@@ -27,14 +28,14 @@ let
       primary = true;
     };
 
-    # LG DualUp right (USB-C, logical size at scale 1.25: 2048x2304)
+    # LG DualUp right (USB-C)
     "dualup-right" = {
       criteria = "LG Electronics LG SDQHD 209NTPCCB456";
       width = 2560;
       height = 2880;
       refreshRate = 59.982;
       scale = 1.5;
-      x = 2048;
+      x = logicalWidth monitors."dualup-left";
       y = 0;
     };
   };
