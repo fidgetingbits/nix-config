@@ -3,6 +3,7 @@
 import 'secrets.just'
 import 'tpm.just'
 import 'boot.just'
+import 'unlock.just'
 
 private_hosts := ""
 
