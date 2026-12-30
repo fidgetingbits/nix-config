@@ -12,5 +12,4 @@
     mouseCursor = "catppuccin";
     roles.simple-desktop.enable = true;
   };
-  # ${namespace}.nix.withSecrets = lib.mkForce false;
 }

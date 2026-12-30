@@ -96,12 +96,6 @@ let
 in
 {
   options.${namespace}.nix = {
-    withSecrets = lib.mkOption {
-      type = lib.types.bool;
-      default = hostSpec.isLocal;
-      example = false;
-      description = "Include netrc and github token secrets used by trusted systems on local networks";
-    };
     sopsFile = lib.mkOption {
       type = lib.types.path;
       default = (toString inputs.nix-secrets) + "/sops/olan.yaml";

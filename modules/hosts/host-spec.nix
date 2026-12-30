@@ -123,11 +123,6 @@
           default = false;
           description = "Indicate a host that uses Wayland";
         };
-        defaultMediaPlayer = lib.mkOption {
-          type = lib.types.str;
-          default = "mpv";
-          description = "The default video player to use on the host";
-        };
         defaultDesktop = lib.mkOption {
           type = lib.types.str;
           default = "gnome";
@@ -144,11 +139,6 @@
           default = false;
           description = "Indicate system has a AMD GPUs";
         };
-        isNvidiaGpu = lib.mkOption {
-          type = lib.types.bool;
-          default = false;
-          description = "Indicate system has a AMD GPUs";
-        };
         useRocm = lib.mkOption {
           type = lib.types.bool;
           default = config.hostSpec.isAMDGpu;
@@ -158,12 +148,6 @@
           type = lib.types.str;
           example = "gfx1201";
           description = "AMD GPU target name";
-        };
-
-        isMultiMonitor = lib.mkOption {
-          type = lib.types.bool;
-          default = false;
-          description = "Indicates if a host uses multiple monitors";
         };
       };
     };

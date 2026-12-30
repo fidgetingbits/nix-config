@@ -139,5 +139,4 @@
 
   # WARNING: This inevitably caused to many build issues, as per warnings I read before hand lol
   # nixpkgs.config.rocmSupport = config.hostSpec.useRocm;
-  # nixpkgs.config.cudaSupport = config.hostSpec.isNvidiaGpu;
 }

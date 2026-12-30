@@ -447,16 +447,6 @@ in
   options = {
     ${namespace}.services.llama-swap = {
       enable = lib.mkEnableOption "Enable llama-swap";
-      withStrata = lib.mkOption {
-        type = lib.types.bool;
-        default = false;
-        description = "Enable strata server and models ";
-      };
-      withGufo = lib.mkOption {
-        type = lib.types.bool;
-        default = false;
-        description = "Enable gufo server and models ";
-      };
 
       ttl = lib.mkOption {
         type = lib.types.int;

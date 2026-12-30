@@ -51,12 +51,6 @@ in
                 type = lib.types.bool;
                 default = false;
               };
-              # FIXME: This should move somewhere more abstract that specifies per
-              # monitor name, that's like a set of "layout" options?
-              noBar = lib.mkOption {
-                type = lib.types.bool;
-                default = false;
-              };
               width = lib.mkOption {
                 type = lib.types.int;
                 example = 1920;
@@ -88,11 +82,6 @@ in
               enabled = lib.mkOption {
                 type = lib.types.bool;
                 default = true;
-              };
-              workspace = lib.mkOption {
-                type = lib.types.nullOr lib.types.str;
-                description = "Defines a workspace that should persist on this monitor.";
-                default = null;
               };
               vrr = lib.mkOption {
                 type = lib.types.int;
