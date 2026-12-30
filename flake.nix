@@ -200,11 +200,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    home-manager-unstable = {
-      url = "github:nix-community/home-manager/master";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     #################### Utilities ####################
 
     # Utility wrappers
@@ -262,11 +257,6 @@
       url = "github:nix-community/nix-index-database";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # TUI for local option searching
-    nix-options-search = {
-      url = "github:madsbv/nix-options-search";
-      inputs.nixpkgs.follows = "nixpkgs-unstable";
-    };
 
     # Voice dictation. Allows using rocm builds not in nixpkgs
     voxtype = {
@@ -310,10 +300,6 @@
 
     firefox-addons = {
       url = "gitlab:rycee/nur-expressions?dir=pkgs/firefox-addons";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    firefox2nix = {
-      url = "git+https://git.sr.ht/~rycee/mozilla-addons-to-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
