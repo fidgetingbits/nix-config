@@ -150,6 +150,7 @@ in
               "intradis" = "introdus";
               "intradist" = "introdus";
               "lux" = "luks";
+              "osa" = "ossa";
             };
 
           };

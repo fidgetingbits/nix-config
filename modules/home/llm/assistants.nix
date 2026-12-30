@@ -14,6 +14,7 @@
       inherit (pkgs.unstable)
         antigravity-hub # The desktop app. The code editor is antigravity-ide
         codex
+        chatgpt # gui
         ;
     };
   };
