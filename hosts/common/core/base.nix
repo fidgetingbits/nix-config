@@ -97,21 +97,7 @@
   };
   networking.nftables.enable = true;
 
-  environment = {
-    localBinInPath = true;
-
-    # From https://github.com/matklad/config/blob/master/hosts/default.nix
-    etc."xdg/user-dirs.defaults".text = ''
-      DOWNLOAD=downloads
-      TEMPLATES=tmp
-      PUBLICSHARE=/var/empty
-      DOCUMENTS=documents
-      MUSIC=media/music
-      PICTURES=images
-      VIDEOS=media/video
-      DESKTOP=.desktop
-    '';
-  };
+  environment.localBinInPath = true;
 
   # FIXME: should this be in home-manager?
   programs.nix-ld.enable = true;
