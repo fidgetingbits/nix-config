@@ -3,9 +3,9 @@
 # systemd-cryptsetup asks for the PIN of an enrolled FIDO2 key before it looks
 # for the key. This picks the prompt instead:
 #
-# - No key plugged in: passphrase. A oneshot in the initrd gives a plugged-in
-#   key a few seconds to show up before deciding.
-# - Key plugged in while the passphrase prompt is up: back to the PIN.
+# - Key plugged in: PIN. No key: passphrase. A oneshot in the initrd gives a
+#   plugged-in key a few seconds to show up before the first prompt.
+# - Key plugged in or pulled out while a prompt is up: the prompt follows.
 # - Someone logs in over initrd SSH: passphrase, for the rest of the boot, since
 #   a key can't be touched from there.
 #
@@ -26,7 +26,7 @@
 let
   cfg = config.${namespace}.luksAbsentKey;
   service = "luks-absent-key";
-  pluggedService = "luks-key-plugged";
+  watchService = "luks-key-watch";
   envFile = "/run/${service}.env";
   remoteFlag = "/run/${service}.remote";
   noTokens = "SYSTEMD_CRYPTSETUP_USE_TOKEN_MODULE=0";
@@ -36,14 +36,27 @@ let
     |> lib.attrNames
     |> map (name: "systemd-cryptsetup@${utils.escapeSystemdPath name}");
 
+  findKey = "udevadm trigger --dry-run --verbose --subsystem-match=hidraw --property-match=ID_FIDO_TOKEN=1";
+
   # Only units still waiting for a secret: restarting a finished one would lock
   # the volume again
-  restartPrompts = ''
+  switchPrompt = pkgs.writeShellScript "luks-switch-prompt" ''
+    waiting=()
     for unit in ${lib.escapeShellArgs (map (unit: "${unit}.service") cryptsetupUnits)}; do
       if [ "$(systemctl show --property=ActiveState --value "$unit")" = activating ]; then
-        systemctl restart --no-block "$unit"
+        waiting+=("$unit")
       fi
     done
+    if [ ''${#waiting[@]} -eq 0 ]; then
+      exit 0
+    fi
+    # systemctl would otherwise answer the old prompt from the SSH terminal
+    systemctl() { command systemctl --no-ask-password "$@"; }
+    # Plymouth keeps showing a withdrawn prompt, and gives it the next answer
+    if systemctl --quiet is-active plymouth-start.service; then
+      systemctl restart plymouth-start.service
+    fi
+    systemctl restart --no-block "''${waiting[@]}"
   '';
 in
 {
@@ -63,9 +76,7 @@ in
 
   config = lib.mkIf cfg.enable {
     boot.initrd = {
-      services.udev.rules = ''
-        SUBSYSTEM=="hidraw", ENV{ID_FIDO_TOKEN}=="1", TAG+="systemd", ENV{SYSTEMD_WANTS}+="${pluggedService}.service"
-      '';
+      systemd.storePaths = [ switchPrompt ];
 
       systemd.services = {
         ${service} = {
@@ -83,7 +94,7 @@ in
           };
           script = ''
             for _ in $(seq ${toString (cfg.waitSecs * 5)}); do
-              key=$(udevadm trigger --dry-run --verbose --subsystem-match=hidraw --property-match=ID_FIDO_TOKEN=1)
+              key=$(${findKey})
               if [ -n "$key" ]; then
                 echo "FIDO2 key found: $key"
                 exit 0
@@ -95,18 +106,23 @@ in
           '';
         };
 
-        # Started by the udev rule
-        ${pluggedService} = {
-          description = "Switch LUKS unlock to the FIDO2 key";
+        ${watchService} = {
+          description = "Switch the LUKS prompt when a FIDO2 key comes or goes";
           unitConfig.DefaultDependencies = false;
+          wantedBy = [ "${service}.service" ];
           after = [ "${service}.service" ];
-          serviceConfig.Type = "oneshot";
           script = ''
-            if [ ! -e ${envFile} ] || [ -e ${remoteFlag} ]; then
-              exit 0
-            fi
-            rm ${envFile}
-            ${restartPrompts}
+            while [ ! -e ${remoteFlag} ]; do
+              key=$(${findKey})
+              if [ -n "$key" ] && [ -e ${envFile} ]; then
+                rm -f ${envFile}
+                ${switchPrompt}
+              elif [ -z "$key" ] && [ ! -e ${envFile} ]; then
+                echo ${noTokens} >${envFile}
+                ${switchPrompt}
+              fi
+              sleep 0.5
+            done
           '';
         };
       }
@@ -124,7 +140,7 @@ in
           : >${remoteFlag}
           if [ ! -e ${envFile} ]; then
             echo ${noTokens} >${envFile}
-            ${restartPrompts}
+            ${switchPrompt}
             # The password agent quits if there is no prompt yet
             for _ in $(seq 50); do
               for ask in /run/systemd/ask-password/ask.*; do
