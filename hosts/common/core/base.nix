@@ -97,6 +97,8 @@
   };
   networking.nftables.enable = true;
 
+  introdus.hardening.enable = lib.mkDefault true;
+
   environment.localBinInPath = true;
 
   # FIXME: should this be in home-manager?

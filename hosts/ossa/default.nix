@@ -31,7 +31,6 @@
     gaming.enable = true;
     distributed-builds.enable = true;
     iphone-backup.enable = true;
-    hardening.memoryDebugChecks = true;
     modules.hardware.radeon.enable = true;
     services.backup = {
       enable = true;
@@ -59,6 +58,8 @@
       lib.custom.microvm.mapHostMicrovms outputs.nixosConfigurations.oedo.config.microvm.vms
         (vmSpecs: "oedo: ${vmSpecs.name} - ${vmSpecs.description}");
   };
+
+  introdus.hardening.memoryDebugChecks = true;
 
   environment.systemPackages = lib.attrValues {
     inherit (pkgs)
