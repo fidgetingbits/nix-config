@@ -38,7 +38,6 @@ in
     lib.mkAfter
       # bash
       ''
-        export GITHUB_TOKEN=$(cat ${config.sops.secrets."tokens/github".path})
         export GHCHERRY_TOKEN=$(cat ${config.sops.secrets."tokens/ghcherry".path})
         export IMMICH_API_KEY=$(cat ${config.sops.secrets."keys/immich".path})
         export OPENAI_API_KEY=$(cat ${config.sops.secrets."tokens/openai".path})
