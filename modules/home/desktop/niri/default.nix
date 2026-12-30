@@ -46,25 +46,6 @@ let
       ) "    backdrop-color ${kdlString niriCfg.backdropColor}\n"
     }}
   '';
-  spawn-noctalia-settings = pkgs.writeShellApplication {
-    name = "spawn-noctalia-settings";
-    runtimeInputs = lib.attrValues {
-      inherit (pkgs)
-        jq
-        ;
-    };
-    text =
-      # bash
-      ''
-          APP_ID="dev.noctalia.noctalia-qs"
-          WIN_ID=$(niri msg --json windows | jq -r ".[] | select(.app_id == \"$APP_ID\") | .id" | head -n 1)
-        if [ -n "$WIN_ID" ]; then
-             niri msg action focus-window --id "$WIN_ID"
-        else
-             noctalia-shell ipc call settings open
-        fi
-      '';
-  };
   spawn-nvim-scratchpad = pkgs.writeShellApplication {
     name = "spawn-nvim-scratchpad";
     runtimeInputs = lib.attrValues {
@@ -167,7 +148,7 @@ in
     startupCommands = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [
-        "QT_QPA_PLATFORM=xgb anki"
+        "QT_QPA_PLATFORM=xcb anki"
         "spawn-nvim-scratchpad"
       ];
       description = "Shell commands this user's niri session runs at startup, on top of the shared ones in config.kdl.";
@@ -190,7 +171,6 @@ in
             ;
         }
         ++ [
-          spawn-noctalia-settings
           spawn-nvim-scratchpad
           niri-fullscreen-window
           niriCfg.applyWindowRulesPackage

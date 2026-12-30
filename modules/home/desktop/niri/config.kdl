@@ -28,9 +28,9 @@ prefer-no-csd
 // FIXME: revisit this on laptops, remove on desktop
 switch-events {
     lid-close {
-        spawn "notify-send 'The laptop lid is closed.'"
+        spawn "notify-send" "The laptop lid is closed."
     }
     lid-open {
-        spawn "notify-send 'The laptop lid is open.'"
+        spawn "notify-send" "The laptop lid is open."
     }
 }

@@ -313,7 +313,7 @@ binds {
         spawn-sh "noctalia msg launcher command"
     }
     Super+Comma hotkey-overlay-title="Noctalia Settings" {
-        spawn "moctalia msg settings-toggle"
+        spawn-sh "noctalia msg settings-toggle"
     }
     Super+Ctrl+x hotkey-overlay-title="Lock screen" {
         spawn-sh "noctalia msg session lock"
@@ -322,9 +322,8 @@ binds {
     // Super+Ctrl+S hotkey-overlay-title="Suspend" {
     //     spawn-sh "noctalia msg session lock-and-suspend"
     // }
-    // FIXME: Not sure how this works in noctalia v5
     Super+Ctrl+M hotkey-overlay-title="System Monitor" {
-        spawn-sh "noctalia msg systemMonitor toggle"
+        spawn-sh "noctalia msg panel-toggle control-center system"
     }
     Super+Tab hotkey-overlay-title="Window selector" {
         // spawn "rofi" "-show" "window"
@@ -382,7 +381,7 @@ binds {
         center-window
     }
     Super+a hotkey-overlay-title="Spawn anki" {
-        spawn-sh "QT_QPA_PLATFORM=xgb anki"
+        spawn-sh "QT_QPA_PLATFORM=xcb anki"
     }
     //
     // ========== Multi monitor ==========
