@@ -65,9 +65,9 @@ lib.mkIf (cfg.enable && cfg.role == "client") {
                 ${lib.optionalString cfg.dns.enable ''
                    # FIXME: This will need to change for full tunnel
                    ${resolvectl} default-route ${cfg.interface} false
-                   ${resolvectl} domain ${cfg.interface} ${
-                     lib.concatMapStringsSep " " (domain: "\"~${domain}\"") [ cfg.dns.domain ]
-                   }
+                   # Without a ~ this is also the search domain. It has to be set here, because the
+                   # EIFACE domains below replace the one NetworkManager got over DHCP.
+                   ${resolvectl} domain ${cfg.interface} "${cfg.dns.domain}"
                    ${resolvectl} dns ${cfg.interface} ${cfg.dns.server}
 
                   # FIXME: This might be a bit error prone if the defualt route isn't what you want to resolve it with?
