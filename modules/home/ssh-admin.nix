@@ -23,6 +23,11 @@ lib.mkIf cfg.isAdmin {
       "omen"
       "owls"
     ];
+    vpnHosts = [
+      "moon"
+      "moth"
+      "myth"
+    ];
     ykNoDomainHosts = [
       "oath_gitlab"
       cfg.networking.subnets.o-lan.wildcard

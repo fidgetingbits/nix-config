@@ -4,11 +4,14 @@
   config,
   osConfig,
   lib,
+  namespace,
+  pkgs,
   secrets,
   ...
 }:
 let
   cfg = config.sshAutoEntries;
+  vpn = osConfig.${namespace}.wireguard;
   gitServers = [
     "github.com"
     "gitlab.com"
@@ -29,6 +32,12 @@ in
         type = lib.types.listOf lib.types.str;
         default = [ ];
         description = "";
+      };
+      vpnHosts = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+        example = [ "foo" ];
+        description = "Hosts from this config that roaming VPN clients should reach over the VPN when it works, and at their public address otherwise";
       };
       identityFiles = lib.mkOption {
         type = lib.types.listOf lib.types.str;
@@ -159,6 +168,33 @@ in
         })
         |> lib.attrsets.mergeAttrsList;
 
+      # On a VPN client, `ssh <host>` goes over the tunnel if the host answers
+      # there, and to its public address otherwise.
+      # <host>.<domain> and <host>-unlock always use the public address.
+      vpnHostsConfig =
+        lib.optionals (osConfig.hostSpec.isRoaming && vpn.dns.enable) cfg.vpnHosts
+        |> lib.lists.map (
+          host:
+          let
+            vpnName = "${host}.${osConfig.${namespace}.services.wireguard-dns.zone}";
+            publicName = "${host}.${osConfig.hostSpec.domain}";
+            port = osConfig.hostSpec.networking.ports.tcp.ssh;
+            probe = "${lib.getExe' pkgs.coreutils "timeout"} 2 ${lib.getExe pkgs.netcat} -z ${vpnName} ${toString port} >/dev/null 2>&1";
+          in
+          {
+            # Has to come first, because ssh uses the first HostName it finds
+            "${host}-vpn" = lib.hm.dag.entryBefore [ host ] {
+              header = ''Match originalhost ${host} exec "${probe}"'';
+              HostName = vpnName;
+              # Same known_hosts entry as the public address
+              HostKeyAlias = if port == 22 then publicName else "[${publicName}]:${toString port}";
+              Port = port;
+              User = outputs.nixosConfigurations.${host}.config.hostSpec.primaryUsername or cfg.defaultUser;
+            };
+          }
+        )
+        |> lib.attrsets.mergeAttrsList;
+
       # Public initrd host keys, read from nix-secrets keys/<host>/initrd*.pub. A
       # host can have more than one (e.g. the minimal-install key and the
       # full-install key).
@@ -255,6 +291,7 @@ in
         }
         // cfg.secretSettings
         // vanillaHostsConfig
+        // vpnHostsConfig
         // unlockableHostsConfig;
         # };
       };
