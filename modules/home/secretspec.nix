@@ -20,29 +20,6 @@
 }:
 let
   cfg = config.${namespace}.secretspec;
-  toml = pkgs.formats.toml { };
-
-  manifest =
-    name: tool:
-    toml.generate "secretspec-${name}.toml" {
-      project = {
-        name = "tool-${name}";
-        revision = "1.0";
-      };
-      profiles.default = lib.mapAttrs (var: item: {
-        description = "${var} for ${name}";
-        ref = { inherit item; };
-        providers = [ "personal" ];
-      }) tool.env;
-    };
-
-  wrapper =
-    name: tool:
-    lib.hiPrio (
-      pkgs.writeShellScriptBin name ''
-        exec ${lib.getExe cfg.package} run -f ${manifest name tool} -- ${lib.getExe' tool.package name} "$@"
-      ''
-    );
 in
 {
   options.${namespace}.secretspec = {
@@ -75,13 +52,17 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    home.packages = [ cfg.package ] ++ lib.mapAttrsToList wrapper cfg.tools;
-
-    xdg.configFile."secretspec/config.toml".source = toml.generate "secretspec-config.toml" {
-      defaults.providers.personal = "sops://${cfg.sopsFile}?age_key_cmd=sops-age-identity";
-      audit = {
-        enabled = true;
-        path = "${config.xdg.stateHome}/secretspec/audit.log";
+    programs.secretspec = {
+      enable = true;
+      # The sops provider and global provider aliases need 0.17 or newer
+      # devenv also ships a bin/secretspec; this one wins
+      package = lib.mkDefault (lib.hiPrio pkgs.unstable.secretspec);
+      settings = {
+        defaults.providers.personal = "sops://${cfg.sopsFile}?age_key_cmd=sops-age-identity";
+        audit = {
+          enabled = true;
+          path = "${config.xdg.stateHome}/secretspec/audit.log";
+        };
       };
     };
   };
