@@ -71,17 +71,27 @@ function ssh_option() {
     awk -v opt="$1" '$1 == opt { print $2; exit }' <<<"$ssh_config"
 }
 
+function scan_keys() {
+    ssh-keyscan -T 5 "$@" -p "$(ssh_option port)" "$(ssh_option hostname)" 2>/dev/null
+}
+
 # What answers on the host's ssh port: initrd, system or nothing. The host key
 # tells them apart, and reading it needs no login (and no touch).
 function probe() {
-    local keys key
-    keys=$(ssh-keyscan -T 5 -t ed25519 -p "$(ssh_option port)" "$(ssh_option hostname)" 2>/dev/null | awk '!/^#/ { print $3 }')
+    local types out keys key
+    types=$(awk '{ print $1 }' <<<"$pinned" | sort -u | paste -sd,)
+    out=$(scan_keys -t "$types") || true
+    # A system without a key of the pinned type only answers with its version
+    if [ -n "$out" ] && ! grep -qv '^#' <<<"$out"; then
+        out=$(scan_keys) || true
+    fi
+    keys=$(awk 'NF && !/^#/ { print $2, $3 }' <<<"$out")
     [ -n "$keys" ] || { echo nothing && return; }
-    for key in $keys; do
+    while read -r key; do
         if grep -qxF "$key" <<<"$pinned"; then
             echo initrd && return
         fi
-    done
+    done <<<"$keys"
     echo system
 }
 
@@ -129,7 +139,7 @@ function unlock() {
     ssh_config=$(ssh -G "$host-unlock")
     known=$(ssh_option userknownhostsfile)
     known=${known/#\~/$HOME}
-    pinned=$(ssh-keygen -F "$host-unlock" -f "$known" 2>/dev/null | awk '!/^#/ { print $3 }') || true
+    pinned=$(ssh-keygen -F "$host-unlock" -f "$known" 2>/dev/null | awk '!/^#/ { print $2, $3 }') || true
     [ -n "$pinned" ] || die "No pinned initrd key for $host-unlock. Add keys/$host/initrd.pub to nix-secrets and rebuild this machine"
 
     state=$(probe)
