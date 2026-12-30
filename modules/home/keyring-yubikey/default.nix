@@ -19,7 +19,9 @@ let
   serials = lib.genAttrs cfg.keys (name: osConfig.yubikey.identifiers.${name});
 
   keyring-yubikey = pkgs.writers.writePython3Bin "keyring-yubikey" {
-    libraries = [ pkgs.python3Packages.jeepney ];
+    libraries = lib.attrValues {
+      inherit (pkgs.python3Packages) cryptography jeepney;
+    };
     flakeIgnore = [
       "E203"
       "E501"
@@ -68,11 +70,13 @@ in
         ConditionPathExists = "${dataDir}/password.age";
       };
       Service = {
-        # The session must not wait for the touch, as it would with oneshot
-        Type = "exec";
+        # It answers the keyring's password prompts until the touch. The session
+        # waits until it has this name, but not for the touch
+        Type = "dbus";
+        BusName = "org.gnome.keyring.SystemPrompter";
         ExecStart = "${lib.getExe keyring-yubikey} unlock";
       };
-      Install.WantedBy = [ "graphical-session.target" ];
+      Install.WantedBy = [ "graphical-session-pre.target" ];
     };
   };
 }

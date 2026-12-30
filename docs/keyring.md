@@ -36,8 +36,13 @@ YubiKey was plugged in too late:
 keyring-yubikey unlock
 ```
 
-An app that asks for the keyring before the touch shows the normal password
-popup. The touch doesn't close it. Cancel it and let the app try again.
+Apps that ask for the keyring before the touch wait for it, and no password popup
+opens. If the touch doesn't come, their request is cancelled, and the popup is
+back for the next one.
+
+Other keyrings than the login one have their own passwords. They open with the
+same touch once "Automatically unlock this keyring whenever I'm logged in" was
+ticked in their popup.
 
 If the current password of the login keyring is lost, its secrets are too. Move
 `~/.local/share/keyrings` away, reboot, and run the setup to make a new one.

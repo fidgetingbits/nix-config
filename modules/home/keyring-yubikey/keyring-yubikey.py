@@ -1,6 +1,7 @@
 """Open the GNOME login keyring with a YubiKey touch. See default.nix."""
 
 import argparse
+import base64
 import getpass
 import json
 import os
@@ -10,11 +11,24 @@ import subprocess
 import sys
 import tempfile
 import termios
+import threading
 import time
 from contextlib import contextmanager
 from pathlib import Path
 
-from jeepney import DBusAddress, MessageType, message_bus, new_method_call
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+from cryptography.hazmat.primitives.padding import PKCS7
+from jeepney import (
+    DBusAddress,
+    HeaderFields,
+    MessageType,
+    message_bus,
+    new_error,
+    new_method_call,
+    new_method_return,
+)
 from jeepney.io.blocking import open_dbus_connection
 
 # Set by the wrapper, like KEYRING_YUBIKEY_SERIALS
@@ -86,6 +100,19 @@ class Keyring:
             "UnlockWithMasterPassword", "o(oayays)", LOGIN, self.secret(password)
         )
 
+    def stored_passwords(self):
+        """Passwords of other keyrings, which GNOME keeps in the login keyring for
+        "automatically unlock"."""
+        passwords = []
+        for item in self.get(LOGIN, COLLECTION, "Items"):
+            interface = "org.freedesktop.Secret.Item"
+            if "keyring" in self.get(item, interface, "Attributes"):
+                ((_, _, value, _),) = self.call(
+                    item, interface, "GetSecret", "o", (self.session,)
+                )
+                passwords.append(value.decode())
+        return passwords
+
     def change(self, old, new):
         self.internal(
             "ChangeWithMasterPassword",
@@ -151,6 +178,142 @@ class Keyring:
                         notifier, "CloseNotification", "u", (reply.body[0],)
                     )
                 )
+
+
+class Exchange:
+    """How gcr passes a password over D-Bus ("sx-aes-1"): Diffie-Hellman with the
+    1536-bit group of RFC 3526, then HKDF-SHA256 and AES-128-CBC."""
+
+    PRIME = int(
+        "FFFFFFFFFFFFFFFFC90FDAA22168C234C4C6628B80DC1CD129024E088A67CC74"
+        "020BBEA63B139B22514A08798E3404DDEF9519B3CD3A431B302B0A6DF25F1437"
+        "4FE1356D6D51C245E485B576625E7EC6F44C42E9A637ED6B0BFF5CB6F406B7ED"
+        "EE386BFB5A899FA5AE9F24117C4B1FE649286651ECE45B3DC2007CB8A163BF05"
+        "98DA48361C55D39A69163FA8FD24CF5F83655D23DCA3AD961C62F356208552BB"
+        "9ED529077096966D670C354E4ABC9804F1746C08CA237327FFFFFFFFFFFFFFFF",
+        16,
+    )
+    SIZE = 192
+
+    def __init__(self):
+        self.private = secrets.randbelow(self.PRIME - 3) + 2
+        self.peer = None
+
+    def receive(self, message):
+        public = re.search(r"^public=(\S+)$", message, re.MULTILINE)
+        if public:
+            self.peer = int.from_bytes(base64.b64decode(public[1]), "big")
+
+    def send(self, secret=None):
+        fields = {"public": pow(2, self.private, self.PRIME).to_bytes(self.SIZE, "big")}
+        if secret is not None:
+            shared = pow(self.peer, self.private, self.PRIME).to_bytes(self.SIZE, "big")
+            key = HKDF(hashes.SHA256(), 16, salt=None, info=None).derive(shared)
+            iv = secrets.token_bytes(16)
+            padder = PKCS7(128).padder()
+            cipher = Cipher(algorithms.AES(key), modes.CBC(iv)).encryptor()
+            padded = padder.update(secret.encode()) + padder.finalize()
+            fields |= {"secret": cipher.update(padded) + cipher.finalize(), "iv": iv}
+        return "[sx-aes-1]\n" + "".join(
+            f"{name}={base64.b64encode(value).decode()}\n"
+            for name, value in fields.items()
+        )
+
+
+class Prompter(threading.Thread):
+    """Stands in for the program that shows the keyring's password popups.
+
+    Requests wait until finish(), and are then answered with the passwords it got.
+    The apps behind them get their secrets as if someone had typed the password."""
+
+    NAME = "org.gnome.keyring.SystemPrompter"
+    CALLBACK = "org.gnome.keyring.internal.Prompter.Callback"
+
+    def __init__(self):
+        super().__init__(daemon=True)
+        self.bus = open_dbus_connection("SESSION")
+        self.prompts = {}  # (sender, path) -> Exchange, waiting, passwords tried
+        self.passwords = None
+        # Don't queue: a popup that's already open keeps the name
+        reply = self.bus.send_and_get_reply(message_bus.RequestName(self.NAME, 4))
+        self.active = reply.body[0] == 1
+        if self.active:
+            self.start()
+
+    def finish(self, passwords):
+        self.passwords = passwords
+        if self.active:
+            self.join(timeout=10)
+
+    def run(self):
+        idle = 0
+        # Prompts may still be on their way when the keyring opens
+        while idle < 10:
+            try:
+                message = self.bus.receive(timeout=0.1)
+                if message.header.message_type == MessageType.method_call:
+                    self.handle(message)
+            except TimeoutError:
+                pass
+            if self.passwords is not None:
+                for key, prompt in list(self.prompts.items()):
+                    if prompt["waiting"]:
+                        self.answer(key, prompt)
+                idle = 0 if self.prompts else idle + 1
+
+    def handle(self, message):
+        fields = message.header.fields
+        member = fields.get(HeaderFields.member)
+        if member not in ("BeginPrompting", "PerformPrompt", "StopPrompting"):
+            self.bus.send(
+                new_error(message, "org.freedesktop.DBus.Error.UnknownMethod")
+            )
+            return
+        self.bus.send(new_method_return(message))
+        key = (fields[HeaderFields.sender], message.body[0])
+        if member == "BeginPrompting":
+            prompt = {"exchange": Exchange(), "waiting": False, "tried": 0}
+            self.prompts[key] = prompt | {"properties": {}, "type": None}
+            self.ready(key, "", self.prompts[key]["exchange"].send())
+        elif member == "StopPrompting":
+            self.prompts.pop(key, None)
+            self.callback(key, "PromptDone")
+        elif key in self.prompts:
+            _, kind, properties, exchange = message.body
+            prompt = self.prompts[key]
+            prompt["type"] = kind
+            prompt["properties"] |= {name: v for name, (_, v) in properties.items()}
+            prompt["exchange"].receive(exchange)
+            prompt["waiting"] = True
+
+    def answer(self, key, prompt):
+        prompt["waiting"] = False
+        if (
+            prompt["type"] == "password"
+            and not prompt["properties"].get("password-new")
+            and prompt["tried"] < len(self.passwords)
+            and key[0] == self.keyring_daemon()
+        ):
+            # After a wrong password, the same prompt comes back
+            password = self.passwords[prompt["tried"]]
+            prompt["tried"] += 1
+            self.ready(key, "yes", prompt["exchange"].send(password))
+        else:
+            self.ready(key, "no", prompt["exchange"].send())
+
+    def keyring_daemon(self):
+        # Not on self.bus, which would drop messages that arrive meanwhile
+        with open_dbus_connection("SESSION") as bus:
+            reply = bus.send_and_get_reply(message_bus.GetNameOwner(SECRETS))
+            return reply.body[0]
+
+    def ready(self, key, reply, exchange):
+        self.callback(key, "PromptReady", "sa{sv}s", (reply, {}, exchange))
+
+    def callback(self, key, method, signature=None, body=()):
+        sender, path = key
+        address = DBusAddress(path, sender, self.CALLBACK)
+        self.bus.send(new_method_call(address, method, signature, body))
 
 
 def notify(message):
@@ -257,6 +420,17 @@ def encrypt(password, recipients):
 
 
 def unlock(serials):
+    # First, so that no app gets to open a password popup
+    prompter = Prompter()
+    passwords = []
+    try:
+        passwords = unlock_with_touch(serials)
+    finally:
+        prompter.finish(passwords)
+
+
+def unlock_with_touch(serials):
+    """Open the keyring, and return the passwords that waiting apps may need."""
     if not PASSWORD.exists():
         raise Failure("Set it up first with: keyring-yubikey setup")
     keyring = Keyring()
@@ -264,7 +438,7 @@ def unlock(serials):
         raise Failure("There is no login keyring, make one with: keyring-yubikey setup")
     if not keyring.locked():
         print("The keyring is already open")
-        return
+        return keyring.stored_passwords()
 
     keys = enrolled()
     deadline = time.monotonic() + KEY_WAIT_SECS
@@ -279,6 +453,7 @@ def unlock(serials):
     if keyring.locked():
         keyring.unlock(password)
     print("The keyring is open")
+    return [password, *keyring.stored_passwords()]
 
 
 def ask(question):
