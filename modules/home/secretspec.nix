@@ -20,6 +20,30 @@
 }:
 let
   cfg = config.${namespace}.secretspec;
+  secretspec = config.programs.secretspec.package;
+  toml = pkgs.formats.toml { };
+
+  manifest =
+    name: tool:
+    toml.generate "secretspec-${name}.toml" {
+      project = {
+        name = "tool-${name}";
+        revision = "1.0";
+      };
+      profiles.default = lib.mapAttrs (var: item: {
+        description = "${var} for ${name}";
+        ref = { inherit item; };
+        providers = [ "personal" ];
+      }) tool.env;
+    };
+
+  wrapper =
+    name: tool:
+    lib.hiPrio (
+      pkgs.writeShellScriptBin name ''
+        exec ${lib.getExe secretspec} run -f ${manifest name tool} -- ${lib.getExe' tool.package name} "$@"
+      ''
+    );
 in
 {
   options.${namespace}.secretspec = {
@@ -29,8 +53,6 @@ in
       default = "${config.home.homeDirectory}/dev/nix/config/nix-secrets/sops/personal-tokens.yaml";
       description = "sops file behind the personal provider (a checkout, not the store copy, so secretspec set can write it)";
     };
-    # The sops provider and global provider aliases need 0.17 or newer
-    package = lib.mkPackageOption pkgs.unstable "secretspec" { };
     tools = lib.mkOption {
       type = lib.types.attrsOf (
         lib.types.submodule {
@@ -65,5 +87,7 @@ in
         };
       };
     };
+
+    home.packages = lib.mapAttrsToList wrapper cfg.tools;
   };
 }
