@@ -1,5 +1,5 @@
 # Noctalia
 
-There are just recipes available for auto saving updated configurations. See `just noctalia-save` and `noctalia-save-host` for examples.
+Shared settings are in `settings.nix`. Settings for one host go in `hosts/<host>/noctalia.nix`.
 
-There is also a timer that snapshots noctalia settings changes in case you forget to save any before reboot, etc. Snapshots are saved in `~/.cache/noctalia/backup/`.
+To save changes made in the noctalia settings window, run `noctalia2nix`, which prints the current settings as nix, and copy what changed into one of those files.

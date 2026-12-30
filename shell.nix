@@ -38,8 +38,6 @@
           git-crypt # encrypt secrets in git not suited for sops
           attic-client # for attic backup
 
-          json-diff # noctalia settings diffing
-
           age # bootstrap script
           ssh-to-age # bootstrap script
           gum # shell script ricing
