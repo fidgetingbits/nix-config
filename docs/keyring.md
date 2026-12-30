@@ -29,8 +29,8 @@ Run it again to add a YubiKey or to continue after a failure. Finished steps
 aren't repeated.
 
 At login, a notification asks for the touch, next to the usual one from the touch
-detector. After a missed touch, or if the
-YubiKey was plugged in too late:
+detector. If no YubiKey is found at first, it waits up to a minute for one. After
+that, or after a missed touch:
 
 ```bash
 keyring-yubikey unlock

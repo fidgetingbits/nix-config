@@ -13,7 +13,7 @@ import tempfile
 import termios
 import threading
 import time
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from pathlib import Path
 
 from cryptography.hazmat.primitives import hashes
@@ -45,7 +45,9 @@ LOGIN = "/org/freedesktop/secrets/collection/login"
 
 HEADER = "# yubikey: "
 TOUCH_SECS = 60
-KEY_WAIT_SECS = 10
+KEY_WAIT_SECS = 60
+KEY_READ_SECS = 8
+UNREADABLE_SECS = 5
 NOTIFIER_WAIT_SECS = 10
 
 
@@ -325,12 +327,79 @@ def notify(message):
         )
 
 
+def read_serials():
+    """Serial numbers of the plugged-in YubiKeys, and what ykman said."""
+    try:
+        result = subprocess.run(
+            ["ykman", "list", "--serials"],
+            capture_output=True,
+            text=True,
+            timeout=KEY_READ_SECS,
+            check=False,
+        )
+    except subprocess.TimeoutExpired:
+        return [], "no answer"
+    return result.stdout.split(), result.stderr.strip()
+
+
 def plugged_in(serials):
     """Names of the plugged-in YubiKeys, out of the configured ones."""
-    listed = subprocess.run(
-        ["ykman", "list", "--serials"], capture_output=True, text=True, check=False
-    ).stdout.split()
+    listed, _ = read_serials()
     return [name for name, serial in serials.items() if str(serial) in listed]
+
+
+def yubikey_devices():
+    """Device files of the YubiKeys that the kernel sees -> whether we may use them."""
+    devices = {}
+    for info in Path("/sys/class/hidraw").glob("*/device/uevent"):
+        with suppress(OSError):
+            if ":00001050:" in info.read_text():
+                device = f"/dev/{info.parts[-3]}"
+                devices[device] = os.access(device, os.R_OK | os.W_OK)
+    return devices
+
+
+def wait_for_key(keyring, serials, keys):
+    """Names of the YubiKeys to try, out of the enrolled ones.
+
+    Right after boot, ykman can fail to read a key that works for everything else.
+    If that lasts, try all enrolled keys, since age finds the right one itself."""
+    wanted = " or ".join(keys)
+    started = time.monotonic()
+    logged = None
+
+    def look():
+        nonlocal logged
+        listed, said = read_serials()
+        names = [name for name in keys if str(serials.get(name)) in listed]
+        if names:
+            return names
+        waited = time.monotonic() - started
+        devices = yubikey_devices()
+        state = (len(listed), devices, said)
+        if state != logged:
+            logged = state
+            access = [
+                f"{d} {'usable' if ok else 'no access'}" for d, ok in devices.items()
+            ]
+            print(
+                f"{waited:.1f}s: no {wanted}. ykman listed {len(listed)} keys, "
+                f"devices: {', '.join(access) or 'none'}. {said}",
+                file=sys.stderr,
+            )
+        if not listed and any(devices.values()) and waited > UNREADABLE_SECS:
+            print("Trying the YubiKey that ykman can't read", file=sys.stderr)
+            return list(keys)
+        return []
+
+    if names := look():
+        return names
+    with keyring.popup(f"Waiting for {wanted}"):
+        while time.monotonic() - started < KEY_WAIT_SECS:
+            if names := look():
+                return names
+            time.sleep(0.5)
+    raise Failure(f"{wanted} wasn't found")
 
 
 def enrolled():
@@ -441,12 +510,7 @@ def unlock_with_touch(serials):
         return keyring.stored_passwords()
 
     keys = enrolled()
-    deadline = time.monotonic() + KEY_WAIT_SECS
-    while not (names := [n for n in plugged_in(serials) if n in keys]):
-        if time.monotonic() > deadline:
-            raise Failure(f"{' or '.join(keys)} isn't plugged in")
-        time.sleep(0.5)
-
+    names = wait_for_key(keyring, serials, keys)
     with keyring.popup(f"Touch {' or '.join(names)} to open the keyring"):
         password = decrypt_patiently(PASSWORD.read_bytes(), names, keys)
     # Someone may have typed the password in the meantime
