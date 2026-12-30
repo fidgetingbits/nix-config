@@ -218,7 +218,6 @@
       hidden = [
         "blueman"
         "easyeffects"
-        "copyq"
       ];
     };
     volume = {

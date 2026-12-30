@@ -45,9 +45,6 @@ in
         export LLAMA_SWAP_API_KEY="foo"
       '';
 
-  # FIXME: Make this part of a module
-  services.copyq.enable = true;
-
   ${namespace} = {
     llm = {
       agents.enable = true;

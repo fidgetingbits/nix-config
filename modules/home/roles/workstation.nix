@@ -26,7 +26,6 @@
       ghostty.enable = lib.mkDefault true;
       gpg.enable = lib.mkDefault true;
       graphics.enable = lib.mkDefault true;
-      gui-utilities.enable = lib.mkDefault true;
       helper-scripts.enable = lib.mkDefault true;
       media.enable = lib.mkDefault true;
       protonvpn.enable = lib.mkDefault true;

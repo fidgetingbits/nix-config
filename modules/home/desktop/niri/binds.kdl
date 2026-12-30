@@ -365,7 +365,6 @@ binds {
     // ========== Clipboard ==========
     //
     Super+P hotkey-overlay-title="Clipboard" {
-        // spawn "rofi-copyq"
         spawn-sh "noctalia msg panel-toggle clipboard"
     }
     //
