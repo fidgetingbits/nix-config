@@ -188,6 +188,7 @@ in
               }
               chain forward {
                 type filter hook forward priority -10; policy accept;
+                iifname "${iif}" ip saddr ${moonIP} ct state vmap { established : accept, related : accept };
                 iifname "wg0" ip saddr ${moonIP} ip daddr ${oozeIP} accept
                 iifname "${iif}" ip saddr ${moonIP} log prefix "WG MOON DROP" drop;
               }
