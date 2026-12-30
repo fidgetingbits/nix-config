@@ -70,6 +70,10 @@ in
           package = pkgs.unstable.python3Packages.huggingface-hub;
           env.HF_TOKEN = "huggingface";
         };
+        nixpkgs-review = {
+          package = pkgs.nixpkgs-review;
+          env.GITHUB_TOKEN = "github";
+        };
         immich = {
           package = pkgs.immich-cli;
           env.IMMICH_API_KEY = "immich";

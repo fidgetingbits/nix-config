@@ -8,7 +8,8 @@
 #   GITLAB_TOKEN = { description = "...", ref = { item = "gitlab_work" }, providers = ["personal"] }
 #
 # `tools` wraps commands that are run outside any project, so the token only
-# reaches that command:
+# reaches that command. When the caller already sets all of a tool's
+# variables (`GH_TOKEN=... gh ...`), the wrapper runs the command directly:
 #
 #   secretspec.tools.gh = { package = pkgs.gh; env.GH_TOKEN = "github"; };
 #
@@ -45,6 +46,10 @@ let
     name: tool:
     lib.hiPrio (
       pkgs.writeShellScriptBin name ''
+        # Variables already set by the caller (e.g. a temporary token) win
+        if ${lib.concatMapStringsSep " && " (v: "[ -n \"\${${v}:-}\" ]") (lib.attrNames tool.env)}; then
+          exec ${lib.getExe' tool.package tool.command} "$@"
+        fi
         exec ${lib.getExe secretspec} run -f ${manifest name tool} -- ${lib.getExe' tool.package tool.command} "$@"
       ''
     );
