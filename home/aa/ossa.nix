@@ -63,6 +63,7 @@ in
     chat.enable = true;
     language-learning.enable = true;
     rclone.wiki.enable = true;
+    secretspec.enable = true;
   };
 
   # https://github.com/FrameworkComputer/linux-docs/blob/87e682ee85eca8b74f5869458f8ffbebc714cb86/easy-effects/README.md?plain=1#L4

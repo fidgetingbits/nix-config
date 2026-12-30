@@ -1,0 +1,49 @@
+# Personal tokens with secretspec
+
+`fidgetingbits.secretspec.enable` (home-manager) installs
+[secretspec](https://secretspec.dev) and a user-wide provider alias,
+`personal`, backed by `sops/personal-tokens.yaml` in the nix-secrets checkout.
+That file is encrypted only to the YubiKeys, so a token is decrypted when a
+command asks for it, after a touch, and only that command gets it.
+
+## Setting it up
+
+1. In nix-secrets, add a creation rule for the file with only the YubiKey
+   anchors, above any rule that would also match it:
+
+   ```yaml
+   - path_regex: ^sops/personal-tokens\.yaml$
+     key_groups:
+       - age:
+           - *yk_dark
+           - *yk_drzt
+   ```
+
+2. Create the file and add tokens as top-level keys (secretspec refs only
+   reach top-level keys):
+
+   ```sh
+   cd ../nix-secrets
+   sops edit sops/personal-tokens.yaml   # gitlab: glpat-...
+   ```
+
+   The file is not a host secret, so no host config reads it.
+
+## Using it in a project
+
+```toml
+# secretspec.toml
+[project]
+name = "work-tools"
+revision = "1.0"
+
+[profiles.default]
+GITLAB_TOKEN = { description = "GitLab API token", ref = { item = "gitlab" }, providers = ["personal"] }
+```
+
+- `secretspec run -- glab api user` runs the command with `GITLAB_TOKEN` set.
+- `secretspec set GITLAB_TOKEN` replaces the value in the sops file.
+- `secretspec check` lists what's missing.
+
+Every access is logged to `~/.local/state/secretspec/audit.log`, with the
+reason and whether an agent asked.
