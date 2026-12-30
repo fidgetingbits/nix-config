@@ -6,6 +6,11 @@
 #
 #   [profiles.default]
 #   GITLAB_TOKEN = { description = "...", ref = { item = "gitlab_work" }, providers = ["personal"] }
+#
+# `tools` wraps commands that are run outside any project, so the token only
+# reaches that command:
+#
+#   secretspec.tools.gh = { package = pkgs.gh; env.GH_TOKEN = "github"; };
 {
   config,
   lib,
@@ -16,6 +21,28 @@
 let
   cfg = config.${namespace}.secretspec;
   toml = pkgs.formats.toml { };
+
+  manifest =
+    name: tool:
+    toml.generate "secretspec-${name}.toml" {
+      project = {
+        name = "tool-${name}";
+        revision = "1.0";
+      };
+      profiles.default = lib.mapAttrs (var: item: {
+        description = "${var} for ${name}";
+        ref = { inherit item; };
+        providers = [ "personal" ];
+      }) tool.env;
+    };
+
+  wrapper =
+    name: tool:
+    lib.hiPrio (
+      pkgs.writeShellScriptBin name ''
+        exec ${lib.getExe cfg.package} run -f ${manifest name tool} -- ${lib.getExe' tool.package name} "$@"
+      ''
+    );
 in
 {
   options.${namespace}.secretspec = {
@@ -25,11 +52,30 @@ in
       default = "${config.home.homeDirectory}/dev/nix/config/nix-secrets/sops/personal-tokens.yaml";
       description = "sops file behind the personal provider (a checkout, not the store copy, so secretspec set can write it)";
     };
+    # The sops provider and global provider aliases need 0.17 or newer
+    package = lib.mkPackageOption pkgs.unstable "secretspec" { };
+    tools = lib.mkOption {
+      type = lib.types.attrsOf (
+        lib.types.submodule {
+          options = {
+            package = lib.mkOption {
+              type = lib.types.package;
+              description = "Package with the command of the same name";
+            };
+            env = lib.mkOption {
+              type = lib.types.attrsOf lib.types.str;
+              description = "Environment variable to set, mapped to its top-level key in the sops file";
+            };
+          };
+        }
+      );
+      default = { };
+      description = "Commands that always run through secretspec, from any directory";
+    };
   };
 
   config = lib.mkIf cfg.enable {
-    # The sops provider and global provider aliases need 0.17 or newer
-    home.packages = [ pkgs.unstable.secretspec ];
+    home.packages = [ cfg.package ] ++ lib.mapAttrsToList wrapper cfg.tools;
 
     xdg.configFile."secretspec/config.toml".source = toml.generate "secretspec-config.toml" {
       defaults.providers.personal = "sops://${cfg.sopsFile}?age_key_cmd=sops-age-identity";

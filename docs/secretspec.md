@@ -47,3 +47,18 @@ GITLAB_TOKEN = { description = "GitLab API token", ref = { item = "gitlab" }, pr
 
 Every access is logged to `~/.local/state/secretspec/audit.log`, with the
 reason and whether an agent asked.
+
+## Commands outside a project
+
+`secretspec.tools.<name>` puts a wrapper for `<name>` on PATH that runs the
+real command through secretspec, from any directory, with only the variables
+listed for it:
+
+```nix
+secretspec.tools.gh = {
+  package = pkgs.gh;
+  env.GH_TOKEN = "github";
+};
+```
+
+Each run asks for a YubiKey touch.
