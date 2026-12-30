@@ -65,10 +65,12 @@ let
       name,
       host,
       port,
+      url ? null,
       ...
     }:
     let
       mkModel = id: name: { inherit id name; };
+      baseUrl = if url != null then "https://${url}" else "http://${host}:${toString port}";
       rawModels =
         # We may use local models that don't come from our own llama-swap instance, so
         # handle that
@@ -80,8 +82,7 @@ let
     [
       {
         provider = name;
-        # FIXME: This could switch ot use URL now
-        api_base = "http://${host}:${toString port}/v1";
+        api_base = "${baseUrl}/v1";
         api_key = "foo";
         models = lib.mapAttrsToList (k: v: mkModel k k) rawModels;
       }
