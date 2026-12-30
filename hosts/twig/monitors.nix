@@ -1,5 +1,6 @@
 { lib, namespace, ... }:
 let
+  # Positions are in scaled pixels, and the mouse only crosses between monitors that touch
   logicalWidth = monitor: lib.floor (monitor.width / monitor.scale + 0.5);
   monitors = {
     # Framework 13 internal display
