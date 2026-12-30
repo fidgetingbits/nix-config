@@ -39,6 +39,7 @@ in
     # There are lots more settings, see here: https://github.com/Suhail-liahuS/Nyx/blob/82317deb507686b1d434265f2c9a76b4df6dc2df/modules/home/noctalia/default.nix#L64
     programs.noctalia = {
       enable = true;
+      package = pkgs.unstable.noctalia; # Avoid rebuilds
       systemd.enable = true;
       settings =
         let

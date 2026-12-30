@@ -270,10 +270,10 @@
 
     # Voice dictation. Allows using rocm builds not in nixpkgs
     voxtype = {
-      # url = "github:peteonrails/voxtype/v1.2.2";
+      url = "github:peteonrails/voxtype/v2.0.0";
       # url = "github:fidgetingbits/voxtype";
-      url = "github:fidgetingbits/voxtype/claude/rebase-1.4.0-nix-fixes";
-      inputs.nixpkgs.follows = "nixpkgs-unstable";
+      # url = "github:fidgetingbits/voxtype/claude/rebase-1.4.0-nix-fixes";
+      inputs.nixpkgs.follows = "nixpkgs"; # unstable causes too many rebuilds
     };
 
     ##
