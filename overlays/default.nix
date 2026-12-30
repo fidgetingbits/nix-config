@@ -68,7 +68,7 @@ let
           };
         });
       neovim = final.unstable.neovim;
-      neovide = final.unstable.neovide; # see pkgs/
+      neovide = final.unstable.neovide;
       vimPlugins = final.unstable.vimPlugins;
       rocmPackages = final.unstable.rocmPackages;
 

@@ -3,18 +3,12 @@
 {
   config,
   pkgs,
-  osConfig,
   namespace,
   ...
 }:
 {
   home.packages = [
     pkgs.introdus.easylkb
-    (pkgs.long-rsync.overrideAttrs (_: {
-      recipients = osConfig.hostSpec.email.olanAdmins;
-      deliverer = osConfig.hostSpec.email.notifier;
-      sshPort = osConfig.hostSpec.networking.ports.tcp.ssh;
-    }))
   ];
 
   home.file.".config/nox/nox.toml".source = (pkgs.formats.toml { }).generate "config.toml" {
