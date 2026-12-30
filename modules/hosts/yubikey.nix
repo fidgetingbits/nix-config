@@ -151,7 +151,7 @@ in
             # debug = true; # Useful with pamtester or similar to see why something is failing
             cue = false; # Tells user they need to press the button
             # Central mapping file, see sops.secrets."keys/u2f" above
-            authFile = config.sops.secrets."keys/u2f".path;
+            authfile = config.sops.secrets."keys/u2f".path;
           };
         };
         services = {
