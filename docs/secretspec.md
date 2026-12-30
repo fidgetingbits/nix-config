@@ -62,3 +62,21 @@ secretspec.tools.gh = {
 ```
 
 Each run asks for a YubiKey touch.
+
+## Work tokens
+
+Work tokens go in their own file, e.g. `sops/work-tokens.yaml` with its own
+creation rule, added as a second provider. A wrapper picks it with
+`provider`, and `command` lets a second wrapper run the same program:
+
+```nix
+secretspec = {
+  extraProviders.work = "${config.home.homeDirectory}/dev/nix/config/nix-secrets/sops/work-tokens.yaml";
+  tools.glab-work = {
+    package = pkgs.glab;
+    command = "glab";
+    provider = "work";
+    env.GITLAB_TOKEN = "gitlab";
+  };
+};
+```

@@ -11,6 +11,10 @@
 # reaches that command:
 #
 #   secretspec.tools.gh = { package = pkgs.gh; env.GH_TOKEN = "github"; };
+#
+# More sops files can be added as providers, e.g. one for work tokens, and a
+# tool picks one with `provider`. `command` lets two wrappers run the same
+# program with different tokens (glab vs glab-work).
 {
   config,
   lib,
@@ -33,7 +37,7 @@ let
       profiles.default = lib.mapAttrs (var: item: {
         description = "${var} for ${name}";
         ref = { inherit item; };
-        providers = [ "personal" ];
+        providers = [ tool.provider ];
       }) tool.env;
     };
 
@@ -41,7 +45,7 @@ let
     name: tool:
     lib.hiPrio (
       pkgs.writeShellScriptBin name ''
-        exec ${lib.getExe secretspec} run -f ${manifest name tool} -- ${lib.getExe' tool.package name} "$@"
+        exec ${lib.getExe secretspec} run -f ${manifest name tool} -- ${lib.getExe' tool.package tool.command} "$@"
       ''
     );
 in
@@ -53,20 +57,39 @@ in
       default = "${config.home.homeDirectory}/dev/nix/config/nix-secrets/sops/personal-tokens.yaml";
       description = "sops file behind the personal provider (a checkout, not the store copy, so secretspec set can write it)";
     };
+    extraProviders = lib.mkOption {
+      type = lib.types.attrsOf lib.types.str;
+      default = { };
+      example = lib.literalExpression ''{ work = "''${config.home.homeDirectory}/dev/nix/config/nix-secrets/sops/work-tokens.yaml"; }'';
+      description = "More sops-backed provider aliases, by name, next to personal";
+    };
     tools = lib.mkOption {
       type = lib.types.attrsOf (
-        lib.types.submodule {
-          options = {
-            package = lib.mkOption {
-              type = lib.types.package;
-              description = "Package with the command of the same name";
+        lib.types.submodule (
+          { name, ... }:
+          {
+            options = {
+              command = lib.mkOption {
+                type = lib.types.str;
+                default = name;
+                description = "Program in the package to run";
+              };
+              provider = lib.mkOption {
+                type = lib.types.str;
+                default = "personal";
+                description = "Provider alias the values come from";
+              };
+              package = lib.mkOption {
+                type = lib.types.package;
+                description = "Package that provides the command";
+              };
+              env = lib.mkOption {
+                type = lib.types.attrsOf lib.types.str;
+                description = "Environment variable to set, mapped to its top-level key in the sops file";
+              };
             };
-            env = lib.mkOption {
-              type = lib.types.attrsOf lib.types.str;
-              description = "Environment variable to set, mapped to its top-level key in the sops file";
-            };
-          };
-        }
+          }
+        )
       );
       default = { };
       description = "Commands that always run through secretspec, from any directory";
@@ -80,7 +103,9 @@ in
       # devenv also ships a bin/secretspec; this one wins
       package = lib.mkDefault (lib.hiPrio pkgs.unstable.secretspec);
       settings = {
-        defaults.providers.personal = "sops://${cfg.sopsFile}?age_key_cmd=sops-age-identity";
+        defaults.providers = lib.mapAttrs (_: file: "sops://${file}?age_key_cmd=sops-age-identity") (
+          { personal = cfg.sopsFile; } // cfg.extraProviders
+        );
         audit = {
           enabled = true;
           path = "${config.xdg.stateHome}/secretspec/audit.log";
