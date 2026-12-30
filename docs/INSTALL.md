@@ -193,7 +193,7 @@ You will need to do it for each yubikey you want to use.
 To trigger a full build on the new host run.
 
 ```bash
-just build-host <host>
+just rebuild-host <host>
 ```
 
 If you plan to do the build's locally on the host, then you can ssh in and go to the `nix-config` folder and run:
@@ -218,7 +218,7 @@ FIXME: This is automatable with host-gen-pass now
       keys:
         u2f: xxx
     ```
-- If on local network and will be using email, add a postfix relay password to the new systems `host.yaml` if using backups. Use `just dovecot-hash` to generate the
+- If on local network and will be using email, add a postfix relay password to the new systems `host.yaml` if using backups. Use `host-gen-pass` to generate the
   entry for `ooze.yaml` sops file. You will have to rebuild `ooze`.
 - If not on local network, and will be using email, setup msmtp creds only.
 

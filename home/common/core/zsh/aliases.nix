@@ -13,7 +13,6 @@ let
 in
 {
   whichreal = ''function _whichreal(){ (alias "$1" >/dev/null 2>&1 && (alias "$1" | sed "s/.*=.\(.*\).../\1/" | xargs which)) || which "$1"; }; _whichreal'';
-  edit = "code -w";
   less = "bat --style=plain";
   cat = "bat --paging=never";
   ldt = "eza -TD"; # list directory tree
@@ -33,7 +32,7 @@ in
   rmdir = "rmdirtrash";
   journactl = "journalctl --no-pager";
   unzip = "7z x";
-  genpasswd = "bw generate --words 5 --includeNumber --ambiguous --separator '-' -p -c";
+  genpasswd = "phraze --words 5 --title-case --sep _n";
 
   # file searching
   fdi = "fd -I"; # fd with --no-ignore
@@ -146,7 +145,6 @@ in
   # FIXME: These should be devshell-specific aliases for nix-config
   jr = "just rebuild";
   jb = "just boot";
-  jrt = "just rebuild-trace";
   jl = "just --list";
   jup = "just update";
   jug = "just upgrade";

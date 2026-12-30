@@ -112,7 +112,7 @@ in
       dnsAuthoritativePropagationCheck = true;
     };
 
-    # For passwd gen use `just dovecot-hash`
+    # For passwd gen use `host-gen-pass`
     # Test auth with swaks
     services.dovecot2 =
       let

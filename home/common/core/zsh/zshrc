@@ -106,9 +106,8 @@ bindkey '^]' vi-cmd-mode
 
 # zle -N indent-line
 # zle -N unindent-line
-
-bindkey '^[>' indent-line
-bindkey '^[<' unindent-line
+# bindkey '^[>' indent-line
+# bindkey '^[<' unindent-line
 
 # This is for debugging only...
 function zle-show-mark {
@@ -273,31 +272,6 @@ function escape() {
 
 # FIXME: Using $XDG_RUNTIME_DIR due to https://github.com/Mic92/sops-nix/issues/287
 
-function nix_wrapper() {
-    if [[ $1 == "build" ]]; then
-        shift
-        nix_log_extract build "$@"
-    else
-        command nix "$@"
-    fi
-}
-
-function nix_log_extract() {
-    # Run the original nix command and capture its output
-    temp_file=$(mktemp)
-    script -q -f "$temp_file" -c "command nix $*"
-    drv_line=$(grep "For full logs, run" "$temp_file")
-
-    if [ "$drv_line" != "" ]; then
-        # NOTE: The hard coding use of .drv is to prevent color sequences being tacked on the end
-        # shellcheck disable=SC2001
-        NIX_LAST_DERIVATION=$(echo "$drv_line" | sed "s/.*nix log \(.*\.drv\).*/\1/")
-        export NIX_LAST_DERIVATION
-        echo "Run nix-log-last to view log from $NIX_LAST_DERIVATION"
-    fi
-    rm "$temp_file"
-}
-
 # Helper to disable tab completion in some slow folders
 # See https://superuser.com/questions/585545/how-to-disable-zsh-tab-completion-for-nfs-dirs
 # Shellcheck doesn't like a lot of the zsh-specific stuff in here, so just disable for now
@@ -334,10 +308,6 @@ function nix_log_extract() {
 # }
 # zle -N restricted-expand-or-complete
 # bindkey "^I" restricted-expand-or-complete
-
-# FIXME: These should be in aliases.nix
-# alias nix='nix_wrapper'
-# alias nix-log-last='NIX_PAGER=cat nix log $NIX_LAST_DERIVATION'
 
 # FIXME:This should move into where we setup fzf-git.sh probably
 function git_modified_files() {
@@ -398,7 +368,7 @@ function nix_hosts() {
 }
 
 function build() {
-    just build-host "$(nix_hosts | fzf_auto_select)"
+    just rebuild-host "$(nix_hosts | fzf_auto_select)"
 }
 
 function update() {
@@ -408,7 +378,7 @@ function update() {
 function upgrade() {
     host="$(nix_hosts | fzf_auto_select)"
     just update "$host"
-    just build-host "$host"
+    just rebuild-host "$host"
 }
 
 function reboot-host() {
