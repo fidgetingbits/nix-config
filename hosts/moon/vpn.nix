@@ -31,7 +31,7 @@ in
     subnet = wg-subnet;
     dns = {
       enable = true;
-      server = wg-subnet.dns;
+      servers = [ wg-subnet.dns ];
       inherit domain;
     };
   };

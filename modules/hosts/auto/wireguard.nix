@@ -34,7 +34,12 @@ in
         rosenpassPort = lib.mkDefault net.ports.udp.rosenpass;
         subnet = lib.mkDefault wg-subnet;
         dns = {
-          server = lib.mkDefault wg-subnet.dns;
+          # Both run services.wireguard-dns. oedo is the fallback, reached through
+          # ooze's tunnel, so allowedIPs needs to include its LAN address
+          servers = lib.mkDefault [
+            wg-subnet.hosts.ooze.ip
+            subnet.hosts.oedo.ip
+          ];
           domain = lib.mkDefault domain;
         };
       };

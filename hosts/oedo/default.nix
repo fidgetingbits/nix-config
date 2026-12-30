@@ -37,6 +37,8 @@
       interval = 10 * 60;
       hosts = [ "ooze" ];
     };
+    # Fallback for ooze
+    services.wireguard-dns.enable = true;
     services.llama-swap = {
       enable = true;
       allowedHosts = [

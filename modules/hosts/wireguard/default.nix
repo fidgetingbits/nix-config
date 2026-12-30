@@ -48,6 +48,7 @@ in
     ./server.nix
     ./client.nix
     ./direct-peers.nix
+    ./dns.nix
     ./rosenpass-watchdog.nix
   ];
   options.${namespace}.wireguard = {
@@ -145,10 +146,9 @@ in
       '';
     };
 
-    # FIXME: Finish the server-side part of this
     # FIXME: We should probably add a list of domains eventually
     dns = {
-      enable = lib.mkEnableOption "On server, enabled will run a DNS server. On client, will setup resolution via network-resovled.";
+      enable = lib.mkEnableOption "client DNS resolution over the VPN via systemd-resolved. See ./dns.nix for the server";
 
       domain = lib.mkOption {
         type = lib.types.str;
@@ -156,10 +156,14 @@ in
         description = "Domain lookup to route over VPN";
       };
 
-      server = lib.mkOption {
-        type = lib.types.str;
-        example = "8.8.8.8";
-        description = "DNS server on VPN network to use to resolve domain";
+      servers = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        example = [ "8.8.8.8" ];
+        description = ''
+          DNS servers reachable over the VPN to use to resolve domain.
+          systemd-resolved switches to the next one when the current one stops
+          answering, so they should all return the same answers.
+        '';
       };
     };
   };

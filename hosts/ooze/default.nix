@@ -81,6 +81,7 @@ in
       ];
       subnet = wg-subnet;
     };
+    services.wireguard-dns.enable = true;
 
     services.llama-swap = {
       enable = true;
