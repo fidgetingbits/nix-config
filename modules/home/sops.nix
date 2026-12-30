@@ -96,10 +96,6 @@ in
           };
         }
         // lib.optionalAttrs osConfig.hostSpec.isDevelopment {
-          # public read token for nixpkgs-review, etc
-          "tokens/github" = {
-            sopsFile = "${sopsFolder}/development.yaml";
-          };
           "tokens/ghcherry" = {
             sopsFile = "${sopsFolder}/development.yaml";
           };
@@ -124,9 +120,6 @@ in
             sopsFile = "${sopsFolder}/agents.yaml";
           };
           "tokens/nvidia" = {
-            sopsFile = "${sopsFolder}/agents.yaml";
-          };
-          "tokens/huggingface" = {
             sopsFile = "${sopsFolder}/agents.yaml";
           };
         }

@@ -31,7 +31,6 @@ in
 
   # FIXME: Could setup some sort of auto-upload to immich for dumping into a specific folder
   # like https://github.com/kiriwalawren/dotnix/blob/2f8d698c88fdb8ed260be077f4b2bbd00fdb063b/modules/system/immich-upload.nix#L39
-  sops.secrets."keys/immich" = { };
   home.sessionVariables.IMMICH_INSTANCE_URL = "https://immich.ooze.${osConfig.hostSpec.domain}";
 
   programs.zsh.initContent =

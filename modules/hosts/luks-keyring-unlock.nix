@@ -6,6 +6,9 @@
 #
 # The login keyring's own password has to be the LUKS passphrase. A new keyring
 # gets it automatically. An existing one has to be changed once, or removed.
+#
+# Unlocking LUKS with a YubiKey or TPM leaves no passphrase. For YubiKeys, see
+# modules/home/keyring-yubikey and docs/keyring.md.
 {
   config,
   lib,

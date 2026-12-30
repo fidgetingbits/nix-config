@@ -29,6 +29,7 @@
     chat.enable = true;
     gnome-terminal.enable = true;
     wine.enable = true;
+    keyring-yubikey.enable = true;
   };
 
   # talon = {

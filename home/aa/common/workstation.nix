@@ -78,6 +78,7 @@
     wine.enable = true;
     llm.cli-tools.enable = true;
     dictation.enable = true;
+    keyring-yubikey.enable = true;
   };
 
   stylix.targets.neovide.enable = true;
