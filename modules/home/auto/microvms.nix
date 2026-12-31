@@ -25,10 +25,14 @@ lib.mkIf (lib.length (lib.attrNames osConfig.microvm.vms) != 0) {
         hostname = vmSpecs.ip;
         port = vmSpecs.sshPort;
         inherit (vmSpecs) user;
-        identityFile = "${home}/.ssh/id_ed25519";
+        identityFile = config.sops.secrets."keys/ssh/microvms".path;
       };
     })
     |> lib.mergeAttrsList;
+
+  sops.secrets."keys/ssh/microvms" = {
+    path = "${home}/.ssh/id_microvms";
+  };
 
   home.packages = lib.attrValues {
     inherit (pkgs)

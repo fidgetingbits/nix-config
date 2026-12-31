@@ -152,7 +152,7 @@ in
         ''
           cp --remove-destination ${
             config.sops.secrets."microvms/keys/ssh/${name}".path
-          } /run/microvm-secrets/${name}/ssh_host_ed25519_key
+          } /run/microvm-secrets/${name}/ssh_host_key
         '')
         |> lib.concatStringsSep "\n";
     };

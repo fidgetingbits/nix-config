@@ -14,8 +14,8 @@ let
     description = "Agent runner with internet";
     vm-lan = subnets.p-lan;
     hostAuthorizedKeys = [
-      subnets.o-lan.hosts.${config.networking.hostName}.sshPubKey
-      subnets.o-lan.hosts."ossa".sshPubKey
+      (lib.custom.microvmLoginKey config.networking.hostName)
+      (lib.custom.microvmLoginKey "ossa")
     ];
     inherit (vm-lan.hosts.pico) ip;
     name = "pico";

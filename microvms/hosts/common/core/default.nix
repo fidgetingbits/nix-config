@@ -26,7 +26,7 @@ let
     hostAuthorizedKeys
     ;
 
-  sshKeyPath = "/run/secrets/ssh_host_ed25519_key";
+  sshKeyPath = "/run/secrets/ssh_host_key";
 in
 {
   imports = [
@@ -127,8 +127,8 @@ in
         KbdInteractiveAuthentication = false;
 
         # Don't bother with rsa keys, since we are only connecting from our host
-        PubkeyAcceptedAlgorithms = "ssh-ed25519";
-        HostKeyAlgorithms = "ssh-ed25519";
+        PubkeyAcceptedAlgorithms = "ssh-mldsa44-ed25519";
+        HostKeyAlgorithms = "ssh-mldsa44-ed25519";
       };
       listenAddresses = [
         {
@@ -143,7 +143,7 @@ in
       hostKeys = [
         {
           path = sshKeyPath;
-          type = "ed25519";
+          type = "mldsa44-ed25519";
         }
       ];
     };

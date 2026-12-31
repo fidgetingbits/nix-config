@@ -7,7 +7,7 @@ tool `microvm` to ssh using a vsock. This is useful if you run into some
 routing bug where you can't connect to the network otherwise.
 
 ```bash
-microvm -s <name> -- -i ~/.ssh/id_ed25519
+microvm -s <name> -- -i ~/.ssh/id_microvms
 ```
 
 ### Temporary internet access
@@ -38,7 +38,7 @@ sudo nft delete rule inet vm_routing forward handle 12
 ## New Microvm
 
 Remember to:
-    - add a `microvms/keys/ssh/<name>` entry to the host's SOPs file
+    - run `just microvm-keys <host>`, which adds the `microvms/keys/ssh/<name>` host key to the host's SOPs file
     - add a network for the new host in the appropriate nix-secrets subnet
     - ensure the `microvm.vsock.cid` is unique to the host
 

@@ -15,6 +15,17 @@ in
     in
     if lib.pathExists file then lib.trim (lib.readFile file) else null;
 
+  # Public half of the SSH key a host's user logs in to microVMs with, from
+  # nix-secrets keys/<host>/microvms.pub (`just microvm-keys <host>`).
+  microvmLoginKey =
+    host:
+    let
+      file = "${lib.toString secrets}/keys/${host}/microvms.pub";
+    in
+    lib.throwIfNot (lib.pathExists file)
+      "nix-secrets has no keys/${host}/microvms.pub, run: just microvm-keys ${host}"
+      (lib.trim (lib.readFile file));
+
   # Public nix signing key of a host that offloads builds, from nix-secrets
   # keys/<host>/nix-signing.pub (`just nix-signing-key <host>`). null if none.
   nixSigningKey =

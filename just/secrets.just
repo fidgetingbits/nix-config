@@ -92,3 +92,49 @@ wg-psk PEER SERVER="ooze":
         printf %s "$psk" | nix-shell -p qrencode --run 'qrencode -t ansiutf8'
         echo "$psk"
     fi
+
+# NOTE: Run this before rebuilding a host with a new microvm, and commit
+# nix-secrets. Existing keys are kept unless you say otherwise.
+
+# Make the SSH keys of a host's microvms: the key to log in with and each VM's host key
+[group("secrets")]
+microvm-keys HOST="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    source {{ HELPERS_PATH }}
+    source {{ HOST_RUN_PATH }}
+    target_host "{{ HOST }}"
+    vms=({{ nix_config_dir }}/hosts/"$host"/microvms/*/)
+    [ -d "${vms[0]}" ] || { echo "$host has no microvms" >&2; exit 1; }
+    cd "${NIX_SECRETS_DIR:-../nix-secrets}"
+    file="sops/$host.yaml"
+    if [ -z "${SOPS_AGE_KEY_CMD:-}" ] && command -v sops-age-identity >/dev/null; then
+        SOPS_AGE_KEY_CMD=$(command -v sops-age-identity)
+        export SOPS_AGE_KEY_CMD
+    fi
+    tmp=$(mktemp -d -p "${XDG_RUNTIME_DIR:-/tmp}")
+    trap 'rm -rf "$tmp"' EXIT
+
+    # Makes $tmp/NAME and NAME.pub, and stores the private half in ENTRY
+    function store_key() {
+        ssh-keygen -q -t mldsa44-ed25519 -N "" -C "$1" -f "$tmp/$1"
+        jq -Rs . "$tmp/$1" | sops set --value-stdin "$file" "$2"
+        git add "$file"
+    }
+
+    pub="keys/$host/microvms.pub"
+    if [ ! -s "$pub" ] || ! yes_or_no "$host already has a key to log in to microvms. Keep it?"; then
+        store_key "microvms@$host" '["keys"]["ssh"]["microvms"]'
+        mkdir -p "keys/$host"
+        cp "$tmp/microvms@$host.pub" "$pub"
+        git add "$pub"
+        green "Wrote $pub"
+    fi
+    for dir in "${vms[@]}"; do
+        vm=$(basename "$dir")
+        if yes_or_no "Make a new ssh host key for $vm? (needed for a new VM, or one that still has an ed25519 key)"; then
+            store_key "$vm" "[\"microvms\"][\"keys\"][\"ssh\"][\"$vm\"]"
+            green "Stored $vm's host key in $file"
+        fi
+    done
+    echo "Commit nix-secrets, then rebuild $host and any host whose microvms accept its key"

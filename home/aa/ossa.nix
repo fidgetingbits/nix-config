@@ -109,7 +109,7 @@ in
         hostname = vmSpecs.ip;
         port = vmSpecs.sshPort;
         inherit (vmSpecs) user;
-        identityFile = "${config.home.homeDirectory}/.ssh/id_ed25519";
+        identityFile = config.sops.secrets."keys/ssh/microvms".path;
       };
     })
     |> lib.mergeAttrsList;

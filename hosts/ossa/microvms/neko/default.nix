@@ -8,12 +8,11 @@
 let
   networking = config.hostSpec.networking;
   inherit (networking) subnets;
-  olan = subnets.o-lan;
   vmSpecs = rec {
     description = "Agent runner without internet";
     vm-lan = subnets.n-lan;
     hostAuthorizedKeys = [
-      olan.hosts.${config.networking.hostName}.sshPubKey
+      (lib.custom.microvmLoginKey config.networking.hostName)
     ];
     inherit (vm-lan.hosts.neko) ip;
     name = "neko";
