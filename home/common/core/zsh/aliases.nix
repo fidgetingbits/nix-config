@@ -58,7 +58,7 @@ in
   nfui = "nix flake update";
   nfm = "nix flake metadata";
   nbp = "nix-build -E 'with import <nixpkgs> {}; pkgs.callPackage ./package.nix {}'"; # nbp: nix build package
-  nrp = "nix run -E 'with import <nixpkgs> {}; pkgs.callPackage ./package.nix {}'"; # nrp: nix run package
+  nrp = "nix run --impure --expr 'with import <nixpkgs> {}; pkgs.callPackage ./package.nix {}'"; # nrp: nix run package
   nswp = "nix shell nixpkgs#"; # nsw: nix shell with package
   nlg = "sudo nix-env --list-generations --profile /nix/var/nix/profiles/system"; # nlg: list generation
   nlgc = "sudo nix-env --list-generations --profile /nix/var/nix/profiles/system | grep current "; # nlgc: list generation current
@@ -67,8 +67,8 @@ in
     nix repl --option experimental-features "flakes pipe-operators" \
     --expr 'rec { pkgs = import <nixpkgs>{}; lib = pkgs.lib; }'
   '';
-  toml2nix = "${pkgs.writeScript "toml2nix" ''
-    nix eval --impure --expr 'builtins.fromTOML (builtins.readFile "'$1'")' | ${lib.getExe pkgs.nixfmt} -
+  toml2nix = "${pkgs.writeShellScript "toml2nix" ''
+    nix eval --impure --expr 'builtins.fromTOML (builtins.readFile "'"$(realpath "$1")"'")' | ${lib.getExe pkgs.nixfmt} -
   ''}";
   noctalia2nix = "noctalia config export > /tmp/noctalia.toml; toml2nix /tmp/noctalia.toml";
 
@@ -237,5 +237,5 @@ in
   tsh = "tailscale help";
   tsv = "tailscale version";
 
-  pause = "read -p 'Press [Enter] key to continue...'";
+  pause = "read '?Press [Enter] key to continue...'";
 }

@@ -244,7 +244,7 @@ function fdr() {
 
     local DIR=""
     DIR=$(get_parent_dirs "$(realpath "${1:-$PWD}")" | fzf-tmux --tac)
-    cd "$DIR" || exit
+    [ "$DIR" != "" ] && cd "$DIR"
 }
 
 ##
@@ -311,9 +311,7 @@ function escape() {
 
 # FIXME:This should move into where we setup fzf-git.sh probably
 function git_modified_files() {
-    unstaged=$(git diff --name-only)
-    staged=$(git diff --staged --name-only)
-    local selected=$(echo "$unstaged" "$staged" | _fzf_git_fzf -m | __fzf_git_join)
+    local selected=$({ git diff --name-only; git diff --staged --name-only; } | sort -u | _fzf_git_fzf -m | __fzf_git_join)
     [[ -z "$selected" ]] && return
     zle reset-prompt
     LBUFFER+=$selected
@@ -368,22 +366,25 @@ function nix_hosts() {
 }
 
 function build() {
-    just rebuild-host "$(nix_hosts | fzf_auto_select)"
+    local host="$(nix_hosts | fzf_auto_select)"
+    [ "$host" != "" ] && just rebuild-host "$host"
 }
 
 function update() {
-    just update "$(nix_hosts | fzf_auto_select)"
+    local host="$(nix_hosts | fzf_auto_select)"
+    [ "$host" != "" ] && just update "$host"
 }
 
 function upgrade() {
-    host="$(nix_hosts | fzf_auto_select)"
+    local host="$(nix_hosts | fzf_auto_select)"
+    [ "$host" != "" ] || return
     just update "$host"
     just rebuild-host "$host"
 }
 
 function reboot-host() {
-    host="$(nix_hosts | fzf_auto_select)"
-    ssh "$host" "systemctl reboot"
+    local host="$(nix_hosts | fzf_auto_select)"
+    [ "$host" != "" ] && ssh "$host" "systemctl reboot"
 }
 
 # List the dates for all flake.lock inputs to see how long ago they were updated
