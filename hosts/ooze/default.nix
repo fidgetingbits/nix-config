@@ -69,6 +69,7 @@ in
         wg-subnet.hosts.opia
         wg-subnet.hosts.onyx
         wg-subnet.hosts.moon
+        wg-subnet.hosts.moxy
         wg-subnet.hosts.twig
         # Remote-site storage servers, see modules/hosts/roles/storage-server.nix
         wg-subnet.hosts.moth
@@ -153,21 +154,11 @@ in
     wake-oppo
   ];
 
-  # Extra peers not on o-lan subnet that can't be auto-generated
   networking = {
     useDHCP = lib.mkDefault true;
     # FIXME: Not sure why I have to manually do this on ooze and not oppo
     nameservers = [ config.hostSpec.networking.subnets.o-lan.gateway ];
     search = [ "${config.hostSpec.domain}" ];
-
-    wireguard.interfaces.${config.${namespace}.wireguard.interface}.peers =
-      let
-        inherit (lib.custom.network) mkWireguardPeer;
-      in
-      [
-        (mkWireguardPeer wg-subnet.hosts.moon)
-        (mkWireguardPeer wg-subnet.hosts.moxy)
-      ];
 
     nftables =
       let
