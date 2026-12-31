@@ -90,8 +90,7 @@ in
         text = ''
           set -euo pipefail
 
-          rm ${homeDirectory}/.ssh/id_yubikey
-          rm ${homeDirectory}/.ssh/id_yubikey.pub
+          rm -f ${homeDirectory}/.ssh/id_yubikey ${homeDirectory}/.ssh/id_yubikey.pub
         '';
       };
     in
