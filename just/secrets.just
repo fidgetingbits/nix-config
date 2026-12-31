@@ -132,9 +132,26 @@ microvm-keys HOST="":
     fi
     for dir in "${vms[@]}"; do
         vm=$(basename "$dir")
-        if yes_or_no "Make a new ssh host key for $vm? (needed for a new VM, or one that still has an ed25519 key)"; then
-            store_key "$vm" "[\"microvms\"][\"keys\"][\"ssh\"][\"$vm\"]"
-            green "Stored $vm's host key in $file"
+        entry="[\"microvms\"][\"keys\"][\"ssh\"][\"$vm\"]"
+        # Public half, so machines that log in to the VM know its host key
+        vmpub="keys/$host/microvms/$vm.pub"
+        mkdir -p "keys/$host/microvms"
+        if [ ! -s "$vmpub" ] && (umask 077 && sops -d --extract "$entry" "$file" >"$tmp/old"); then
+            key=$(ssh-keygen -yf "$tmp/old")
+            if [[ $key == *mldsa44-ed25519* ]]; then
+                echo "$key" >"$vmpub"
+                git add "$vmpub"
+                green "Wrote $vmpub"
+            fi
         fi
+        if [ -s "$vmpub" ]; then
+            yes_or_no "$vm already has an ssh host key. Keep it?" && continue
+        else
+            yes_or_no "Make an ssh host key for $vm? (it has none, or an ed25519 one)" || continue
+        fi
+        store_key "$vm" "$entry"
+        cp "$tmp/$vm.pub" "$vmpub"
+        git add "$vmpub"
+        green "Stored $vm's host key in $file and $vmpub"
     done
-    echo "Commit nix-secrets, then rebuild $host and any host whose microvms accept its key"
+    echo "Commit nix-secrets, then rebuild $host, any host whose microvms accept its key, and any host that logs in to its microvms"

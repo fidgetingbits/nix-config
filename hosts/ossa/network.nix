@@ -119,6 +119,8 @@ in
     }
   ];
 
+  programs.ssh.knownHosts = lib.custom.microvmKnownHosts "oedo" oedoConfig.microvm.vms;
+
   # Add /etc/hosts entries for VMs we have access to on oedo
   networking.hosts =
     oedoConfig.microvm.vms

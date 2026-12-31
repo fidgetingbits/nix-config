@@ -26,6 +26,26 @@ in
       "nix-secrets has no keys/${host}/microvms.pub, run: just microvm-keys ${host}"
       (lib.trim (lib.readFile file));
 
+  # programs.ssh.knownHosts entries for a host's microVMs, from nix-secrets
+  # keys/<host>/microvms/<vm>.pub (`just microvm-keys <host>`). VMs without one
+  # are left out, so ssh asks about their key as usual.
+  microvmKnownHosts =
+    host: vms:
+    let
+      file = name: "${lib.toString secrets}/keys/${host}/microvms/${name}.pub";
+    in
+    vms
+    |> lib.filterAttrs (name: _: lib.pathExists (file name))
+    |> lib.mapAttrs (
+      name: vm: {
+        hostNames = [
+          name
+          vm.specialArgs.vmSpecs.ip
+        ];
+        publicKey = lib.trim (lib.readFile (file name));
+      }
+    );
+
   # Public nix signing key of a host that offloads builds, from nix-secrets
   # keys/<host>/nix-signing.pub (`just nix-signing-key <host>`). null if none.
   nixSigningKey =

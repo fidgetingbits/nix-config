@@ -168,6 +168,8 @@ in
           ];
     };
 
+    programs.ssh.knownHosts = lib.custom.microvmKnownHosts config.networking.hostName config.microvm.vms;
+
     networking.hosts =
       config.microvm.vms
       |> lib.attrNames
