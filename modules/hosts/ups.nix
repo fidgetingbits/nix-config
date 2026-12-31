@@ -55,6 +55,7 @@ let
   upssched-cmd = pkgs.writeShellApplication {
     name = "upssched-cmd";
     runtimeInputs = [
+      pkgs.coreutils
       pkgs.logger
       pkgs.nut
     ];
@@ -69,7 +70,9 @@ let
         case $1 in
           halt)
             log_event "Got the halt event"
-            ${lib.getExe' upssched-notify "upssched-notify"} "$*"
+            # The network can already be down in a power failure
+            timeout 30 ${lib.getExe' upssched-notify "upssched-notify"} "$*" ||
+              log_event "Couldn't send the halt notification"
             # Tell upsmon to trigger shutdown
             upsmon -c fsd
             ;;
