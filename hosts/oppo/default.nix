@@ -140,7 +140,10 @@ in
     modules.hardware.radeon.enable = true;
   };
 
-  services.remoteLuksUnlock.enable = true;
+  services.remoteLuksUnlock = {
+    enable = true;
+    sealWithTpm = true;
+  };
 
   services.udev.extraRules = ''
     # ethernet device connected to TV for remote power on/off

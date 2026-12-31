@@ -27,6 +27,7 @@ in
   services.docuseal.enable = true; # Settings in module
   ${namespace} = {
     secureBoot.enable = true;
+    tpmSopsKey.enable = true;
     keyd.enable = true;
     remote-builder.enable = true;
     services.anki-sync-server.enable = true;
@@ -117,7 +118,10 @@ in
 
   boot.initrd.availableKernelModules = [ "r8169" ];
 
-  services.remoteLuksUnlock.enable = true;
+  services.remoteLuksUnlock = {
+    enable = true;
+    sealWithTpm = true;
+  };
 
   services.dyndns = {
     enable = true;

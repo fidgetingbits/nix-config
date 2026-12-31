@@ -80,7 +80,10 @@
   # Bootloader.
   boot.supportedFilesystems = [ "ntfs" ];
 
-  services.remoteLuksUnlock.enable = true;
+  services.remoteLuksUnlock = {
+    enable = true;
+    sealWithTpm = true;
+  };
 
   introdus = {
     system.initrd-wifi = {
