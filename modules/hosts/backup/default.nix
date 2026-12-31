@@ -348,12 +348,17 @@ in
       shellScriptCheckLock =
         # bash
         ''
-          ${lib.getBin borg-backup-list}/bin/borg-backup-list > /dev/null 2>$LOGFILE
-          if grep -q "Failed to create/acquire the lock" $LOGFILE; then
-            # For now we don't auto-break the lock, but notify the user to do so
-            #borg-backup-break-lock
-            echo "Run borg-backup-break-lock to break the lock" >> $LOGFILE
-            email_results "Backup failed due to lock acquisition failure"
+          if ! ${lib.getBin borg-backup-list}/bin/borg-backup-list > /dev/null 2>$LOGFILE; then
+            reason="the repo can't be opened"
+            if grep -q "Failed to create/acquire the lock" $LOGFILE; then
+              # For now we don't auto-break the lock, but notify the user to do so
+              #borg-backup-break-lock
+              echo "Run borg-backup-break-lock to break the lock" >> $LOGFILE
+              reason="lock acquisition failure"
+            fi
+            cat $LOGFILE >&2
+            (email_results "Backup failed: $reason")
+            exit 1
           fi
           echo > $LOGFILE
         '';
