@@ -44,6 +44,17 @@ in
       #   #pass_on_error = false;
       # };
 
+      just-shellcheck = {
+        enable = true;
+        # just/base.just imports the recipes of introdus
+        entry = lib.getExe (
+          pkgs.writeShellScriptBin "just-shellcheck" ''
+            export INTRODUS_JUST="''${INTRODUS_JUST:-${inputs.introdus}/just}"
+            exec ${lib.getExe pkgs.introdus.just-shellcheck}
+          ''
+        );
+      };
+
       git-crypt-check = {
         enable = true;
         name = "git-crypt encryption check";
