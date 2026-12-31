@@ -8,7 +8,7 @@
       enable = true;
       blocktime = time.hours 1;
       detection_time = time.days 2;
-      blacklist_threshold = 30; # 3 strikes
+      blacklist_threshold = null; # Let every block expire
       # Failed logins are logged by sshd-session, not sshd
       services = [
         "sshd-session"
