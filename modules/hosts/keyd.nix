@@ -18,7 +18,7 @@
             rightalt = "overload(meta, compose)";
             leftcontrol = "layer(layer1)";
             rightcontrol = "layer(layer1)";
-            menu = "super"; # NOTE: this key only on onyx
+            menu = "layer(meta)"; # NOTE: this key only on onyx
             escape = "noop";
           };
           layer1 = {
