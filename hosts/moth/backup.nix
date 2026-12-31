@@ -34,7 +34,11 @@ in
     backup-target.clients = lib.optional (oozeTpmKey != null) {
       name = "ooze-tpm";
       host = "ooze";
-      borg = "none";
+      # Repos that ooze keeps for the NAS boxes, see backup-external-host there
+      repos = map (host: "${config.${namespace}.services.backup-target.repoDir}/${host}") [
+        "oath"
+        "onus"
+      ];
       key = oozeTpmKey;
     };
   };
