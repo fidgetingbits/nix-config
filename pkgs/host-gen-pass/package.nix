@@ -11,6 +11,7 @@ pkgs.writeShellApplication {
       dovecot
       phraze
       gum
+      jq
       yq
       sops
       ;

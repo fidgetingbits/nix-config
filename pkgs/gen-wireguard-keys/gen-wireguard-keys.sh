@@ -82,14 +82,15 @@ function gen_keys() {
 
 parse_args "1" "$@"
 
-if [ -z "$NIX_SECRETS_DIR" ]; then
+if [ -z "${NIX_SECRETS_DIR:-}" ]; then
     echo "$(gum style --bold ERROR:) NIX_SECRETS_DIR must point to the nix-secrets folder"
     exit 1
 fi
 
 gum style --bold 'Wireguard/Rosenpass Key Generator'
 
-key_path="$XDG_RUNTIME_DIR/secrets.d/age-keys.txt"
+# sudo drops XDG_RUNTIME_DIR
+key_path="${XDG_RUNTIME_DIR:-/run/user/${SUDO_UID:-$UID}}/secrets.d/age-keys.txt"
 if [ ! -f "$key_path" ]; then
     echo "$(gum style --bold ERROR:) Required age key $(gum style --bold "$key_path") doesn't exist. Run this script from a dev box with access to the nix-secrets sops files"
     exit 1

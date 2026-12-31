@@ -143,12 +143,14 @@ function gen_postfix {
 
     postfix_server=$(gum input --prompt "Postfix server name: " --placeholder "ooze")
     sops_file="${NIX_SECRETS_DIR}/sops/${postfix_server}.yaml"
-    # dovecot hashes are stored all in one sops entry, so append new to old ones
-    dovecot_existing_hashes=$(sops --config "$sops_config" -d "$sops_file" | yq .dovecot | tr -d \")
-
-    new="$(printf '%s' "$dovecot_existing_hashes$target_hostname:$dove_hash" | sed -z 's/\n/\\n/')"
-    echo sops_set "[\"dovecot\"] '\"$new\"'" "$sops_file"
-    sops_set "[\"dovecot\"] \"$new\"" "$sops_file"
+    # dovecot hashes are stored all in one sops entry with a line per host, so
+    # keep the lines of the other hosts
+    dovecot_existing_hashes=$(sops --config "$sops_config" -d "$sops_file" | yq -r '.dovecot // ""')
+    new=$(
+        grep -v -e "^$target_hostname:" -e '^$' <<<"$dovecot_existing_hashes" || true
+        echo "$target_hostname:$dove_hash"
+    )
+    sops_set "[\"dovecot\"] $(jq -Rs . <<<"$new")" "$sops_file"
 }
 
 # Generate an atuin key using pre-existing passphrase
@@ -196,8 +198,9 @@ gum style --bold 'NixOS Password Generator'
 parse_args "1" "$@"
 target_hostname="${POSITIONAL_ARGS[0]}"
 
-if [ -z "$NIX_SECRETS_DIR" ]; then
+if [ -z "${NIX_SECRETS_DIR:-}" ]; then
     echo "$(gum style --bold ERROR:) NIX_SECRETS_DIR must point to the nix-secrets folder"
+    exit 1
 fi
 
 echo "Generating passwords for $(gum style --bold "$target_hostname")"
