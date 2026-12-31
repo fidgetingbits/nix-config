@@ -145,7 +145,7 @@ function unpinned_hint() {
 }
 
 function unlock() {
-    local ssh_config pinned known state pass seen_file
+    local ssh_config pinned known state pass
     ssh_config=$(ssh -G "$host-unlock")
     known=$(ssh_option userknownhostsfile)
     known=${known/#\~/$HOME}
@@ -153,7 +153,7 @@ function unlock() {
     [ -n "$pinned" ] || die "No pinned initrd key for $host-unlock. Add keys/$host/initrd.pub to nix-secrets and rebuild this machine"
 
     seen_file=$(mktemp)
-    trap 'rm -f "$seen_file"' EXIT
+    trap 'rm -f "${seen_file:-}"' EXIT
     state=$(probe)
     [ "$state" != system ] || die "$host is already up (or not rebooted yet). $(unpinned_hint)"
     if [ "$state" = nothing ]; then
