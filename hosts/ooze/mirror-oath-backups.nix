@@ -11,7 +11,6 @@ let
     name = "mirror-oath-backups";
     runtimeInputs = lib.attrValues {
       inherit (pkgs)
-        which
         rsync
         openssh
         gnused
@@ -30,6 +29,7 @@ let
         export RECIPIENTS=${lib.concatStringsSep ", " config.hostSpec.email.olanAdmins};
         export DELIVERER=${config.hostSpec.email.notifier};
         export SSH_PORT=${toString config.hostSpec.networking.ports.tcp.ssh};
+        export DEST_ADDRESS=${config.hostSpec.networking.subnets.o-lan.wg-subnet.hosts.moth.ip};
         export KEY_FILE=${backupCfg.borgSshKey};
         export KEY_AGENT=${lib.optionalString (backupCfg.borgSshAgent != null) backupCfg.borgSshAgent};
         ${lib.readFile ./mirror-oath-backups.sh}

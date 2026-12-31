@@ -3,8 +3,9 @@
 #
 # Overview:
 #   enter the synology as borg user, forwarding an agent that holds the borg key
-#   have the synology rsync each sub folder directly to moth, authenticating
-#   through the forwarded agent
+#   have the synology rsync each sub folder to moth, authenticating through the
+#   forwarded agent. The synology isn't on the VPN, so the same ssh connection
+#   gives it a local port that leads to moth over our VPN link
 #   with --compact, first run borg compact on every repo on the synology
 #
 # FIXME: Rework to deduplicate as much as possible with long-rsync/mirror-backups
@@ -25,9 +26,8 @@ SOURCE="$SOURCE_USER@$SOURCE_HOST"
 
 DEST_USER=borg
 DEST_HOST=moth
+DEST_ADDRESS=${DEST_ADDRESS:-$DEST_HOST} # VPN address, from the nix package
 DEST_FOLDER="/mnt/storage/mirror/aa/"
-
-SSH_BIN=$(which ssh)
 
 COMPACT=""
 case "${1:-}" in
@@ -80,6 +80,22 @@ done
 df -h "$SOURCE_FOLDER"
 exit \$status
 EOF
+}
+
+# Listen on a port on the synology that leads to moth's ssh, while running a command
+function runWithTunnel {
+    local port=$1
+    shift
+    runSshI \
+        -o ExitOnForwardFailure=yes \
+        -o ServerAliveInterval=60 \
+        -R "127.0.0.1:$port:$DEST_ADDRESS:${SSH_PORT:-22}" \
+        "$@"
+}
+
+# A new port each time, since the old one can stay busy after a lost connection
+function randomPort {
+    shuf -i 40000-60000 -n 1
 }
 
 started_agent=""
@@ -139,8 +155,11 @@ set -x
 exec {LOCKFD}>~/"$LOCK".lock
 if ! flock -n $LOCKFD; then
     echo "Another copy of $TOOL is running; exiting"
-    exit 0
+    exit 1
 fi
+
+# DEST_PORT is our end of the tunnel to moth. ssh uses the first port it's given
+DEST_SSH="ssh -o port=\$DEST_PORT -o HostKeyAlias=$DEST_HOST ${sshArgs[*]} -o BatchMode=yes"
 
 # This syncs to a destination folder that may already have contents mirrored/synced
 # from other servers. This means in order to use --delete, we must iterate over each
@@ -153,9 +172,7 @@ for sub in \$(find "$SOURCE_FOLDER" -mindepth 1 -maxdepth 1 -type d -printf "%P\
     DEST_SUBFOLDER="${DEST_FOLDER%/}/\$sub"
 
     # Create the folder if it doesn't exist already
-    ssh ${sshArgs[*]} \
-        -o BatchMode=yes \
-        "$DEST_USER@$DEST_HOST" \
+    \$DEST_SSH "$DEST_USER@127.0.0.1" \
         "mkdir -p \$DEST_SUBFOLDER 2>/dev/null || true"
 
     # FIXME: Fix this messing up the permissions of the destination folder (becomes 711)
@@ -170,19 +187,35 @@ for sub in \$(find "$SOURCE_FOLDER" -mindepth 1 -maxdepth 1 -type d -printf "%P\
         --rsync-path=$RSYNC_PATH \
         --delete \
         --chmod=Dg+srwx,Fg+rw,o-rwx \
-        -e "ssh ${sshArgs[*]} -o BatchMode=yes" \
+        -e "\$DEST_SSH" \
         "$SOURCE_FOLDER/\$sub/" \
-        "$DEST_USER@$DEST_HOST:\$DEST_SUBFOLDER"
+        "$DEST_USER@127.0.0.1:\$DEST_SUBFOLDER"
 done
 EOF
 
 runScp "$tmp_dir/$FILENAME" "$SOURCE:$FILENAME"
+
+# Retrying doesn't help if the synology refuses the tunnel, so check that first
+if ! runWithTunnel "$(randomPort)" "$SOURCE" true; then
+    echo "ERROR: $SOURCE_HOST refused the tunnel, check AllowTcpForwarding in its sshd_config"
+    msmtp -t <<EOF
+To: ${RECIPIENTS:-}
+From: ${DELIVERER:-}
+Subject: [$(hostname): mirror]: Mirroring backups from $SOURCE_HOST to $DEST_HOST FAILED$compact_result
+
+$SOURCE_HOST refused the ssh tunnel to $DEST_HOST. Check AllowTcpForwarding in its sshd_config.
+
+$(cat "$compact_log" 2>/dev/null || true)
+EOF
+    exit 1
+fi
+
 # Run the rsync command on the source host in a loop until it completes
 # FIXME: This might not always fail in a way we want it to repeat
 # ForwardAgent lets the synology's ssh to moth sign with our key, without the
 # key itself leaving this host
-until "$SSH_BIN" "${sshArgs[@]}" -i "$KEY_FILE" -o IdentitiesOnly=yes -o IdentityAgent="$KEY_AGENT" -o ForwardAgent=yes "$SOURCE" \
-    "sh < $FILENAME"; do
+until port=$(randomPort) &&
+    runWithTunnel "$port" -o ForwardAgent=yes "$SOURCE" "DEST_PORT=$port sh < $FILENAME"; do
     echo "Connection lost, retrying..."
     sleep 10 # Maybe to cool down disks if connection loss was related? Because of moth historical heat issues...
 done
