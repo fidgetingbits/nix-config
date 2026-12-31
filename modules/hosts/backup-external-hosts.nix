@@ -93,6 +93,7 @@ in
                 ''
                   export BORG_HOST="${host}"
                   export BORG_SERVER="${entry.server}"
+                  export BORG_PASSPHRASE_HOST="${config.networking.hostName}"
                   # FIXME: These should be options? They mirror backup, but we have to?
                   # Backing up to a nixos box
                   export BORG_REMOTE_PATH="/run/current-system/sw/bin/borg"

@@ -5,6 +5,7 @@
 # ❯ sudo borg-backup-list
 # Failed to create/acquire the lock /.cache/borg/34c1f55fdbfea2f94c932b089804f1cd0b3cca2f5294ef46383fe002a324539e/lock.exclusive (timeout).
 {
+  inputs,
   pkgs,
   lib,
   config,
@@ -21,6 +22,7 @@ let
   hasImpermanence = config.introdus.impermanence.enable;
 
   hostName = config.networking.hostName;
+  sopsFolder = (lib.toString inputs.nix-secrets) + "/sops";
   homeBase = "/home";
   homeDirectory = config.hostSpec.home;
   rootHome = config.users.users.root.home;
@@ -220,21 +222,69 @@ in
         {
           name,
           runtimeInputs ? [ ],
+          needsPassphrase ? true,
           text,
         }:
         pkgs.writeShellApplication {
-          inherit name runtimeInputs;
+          inherit name;
+          runtimeInputs = runtimeInputs ++ lib.optional needsPassphrase pkgs.sops;
           text = ''
             # Re-execute with sudo if not already root.
             # -E preserves the user's environment variables (BORG_HOST, etc.)
             if [ "$(id -u)" -ne 0 ]; then
+              ${lib.optionalString needsPassphrase shellScriptSopsPassphrase}
               exec sudo -E "$0" "$@"
             fi
+            ${lib.optionalString needsPassphrase shellScriptCheckPassphrase}
 
             ${text}
           '';
         };
       shellScriptHelpers = lib.readFile ./backup-helpers.sh;
+
+      # Runs before sudo, because the YubiKey age identities that can decrypt
+      # another host's secrets are only set up for the user.
+      shellScriptSopsPassphrase =
+        # bash
+        ''
+          passphrase_host="''${BORG_PASSPHRASE_HOST:-''${BORG_HOST:-${hostName}}}"
+          if [ -z "''${BORG_PASSPHRASE:-}" ] && [ "$passphrase_host" != "${hostName}" ]; then
+            sops_file="${sopsFolder}/$passphrase_host.yaml"
+            if [ ! -f "$sops_file" ]; then
+              echo "ERROR: No sops file for $passphrase_host ($sops_file)" >&2
+              echo "NOTE: Set BORG_PASSPHRASE_HOST to the host whose passphrase the repo uses, or set BORG_PASSPHRASE" >&2
+              exit 1
+            fi
+            echo "Reading the borg passphrase of $passphrase_host from sops (may need a YubiKey touch)" >&2
+            if ! BORG_PASSPHRASE=$(sops decrypt --extract '["passwords"]["borg"]' "$sops_file"); then
+              echo "ERROR: Couldn't read the borg passphrase of $passphrase_host from sops" >&2
+              exit 1
+            fi
+            export BORG_PASSPHRASE
+          fi
+        '';
+      shellScriptCheckPassphrase =
+        # bash
+        ''
+          if [ -z "''${BORG_PASSPHRASE:-}" ]; then
+            passphrase_host="''${BORG_PASSPHRASE_HOST:-''${BORG_HOST:-${hostName}}}"
+            if [ "$passphrase_host" != "${hostName}" ]; then
+              echo "ERROR: The borg passphrase of $passphrase_host can't be read from sops as root" >&2
+              echo "NOTE: Run this without sudo, or set BORG_PASSPHRASE" >&2
+              exit 1
+            fi
+            if [ -f /etc/borg/passphrase ]; then
+              BORG_PASSPHRASE=$(cat /etc/borg/passphrase)
+              export BORG_PASSPHRASE
+            fi
+          fi
+          if [ -z "''${BORG_PASSPHRASE:-}" ]; then
+            echo "ERROR: No BORG_PASSPHRASE set, exiting."
+            echo "NOTE: If you didn't set it yourself, it means /etc/borg/passphrase wasn't setup by sops"
+            exit 1
+          fi
+        '';
+
       # See borg-backup-help tool to dump a summary of these
       shellScriptOptionHandling =
         # bash
@@ -261,15 +311,6 @@ in
           # Export variables not used directly in script, or only used in some scripts
           export BORG_BTRFS_VOLUME="''${BORG_BTRFS_VOLUME:-${cfg.borgBtrfsVolume}}"
           export BORG_BTRFS_SUBVOLUME="''${BORG_BTRFS_SUBVOLUME:-${cfg.borgBtrfsSubvolume}}"
-          if [ -z "''${BORG_PASSPHRASE:-}" ] && [ -f /etc/borg/passphrase ]; then
-              BORG_PASSPHRASE=$(cat /etc/borg/passphrase)
-              export BORG_PASSPHRASE
-          fi
-          if [ -z "$BORG_PASSPHRASE" ]; then
-            echo "ERROR: No BORG_PASSPHRASE set, exiting."
-            echo "NOTE: If you didn't set it yourself, it means /etc/borg/passphrase wasn't setup by sops"
-            exit 1
-          fi
 
           export BORG_RSH="ssh -i $BORG_SSH_KEY -oIdentitiesOnly=yes ''${BORG_SSH_AGENT:+-oIdentityAgent=$BORG_SSH_AGENT} -l$BORG_USER -oport=$BORG_PORT -oUpdateHostKeys=no"
           export BORG_EXPIRY="--keep-daily=${toString cfg.borgBackupExpiryDaily} \
@@ -455,6 +496,7 @@ in
       borg-backup-umount = writeSudoApplication {
         name = "borg-backup-umount";
         runtimeInputs = [ pkgs.borgbackup ];
+        needsPassphrase = false;
         text =
           # bash
           ''
@@ -505,6 +547,7 @@ in
       borg-backup-break-lock = writeSudoApplication {
         name = "borg-backup-break-lock";
         runtimeInputs = [ pkgs.borgbackup ];
+        needsPassphrase = false;
         text =
           # bash
           ''
@@ -663,11 +706,17 @@ in
 
           BORG_BTRFS_VOLUME    ${cfg.borgBtrfsVolume}
           BORG_BTRFS_SUBVOLUME ${cfg.borgBtrfsSubvolume}
-          BORG_PASSPHRASE      Read automatically from /etc/borg/passphrase
+          BORG_PASSPHRASE      Read from /etc/borg/passphrase for this host, or
+                               from sops for another host (needs a YubiKey)
+          BORG_PASSPHRASE_HOST Host whose passphrase to use (default: BORG_HOST)
           ------------------------------------------------------------------------
 
           WHEN TO OVERRIDE:
           - Change BORG_HOST to list/restore backups from a different machine.
+            Run the tools without sudo so the passphrase can come from sops.
+          - Change BORG_PASSPHRASE_HOST if the repo uses another host's passphrase,
+            like repos of external hosts, which use the one of the host backing
+            them up.
           - Set BORG_TRACE=1 to see raw command execution (set -x).
           - Override BORG_SERVER/BORG_PORT if you are analyzing backups that aren't
             on the default server your system uses
