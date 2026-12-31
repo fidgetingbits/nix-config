@@ -1,7 +1,6 @@
 # Currently shared by ossa and twig, but mean to just be generic workstation setup.
 # FIXME: Probably still worth abstracting further into roles and more broken out stuff...
 {
-  config,
   pkgs,
   namespace,
   ...
@@ -54,11 +53,6 @@
       }
     ];
     use_cache = true;
-  };
-
-  # for systems that don't support yubikey, as well as microvms, etc
-  sops.secrets."keys/ssh/ed25519" = {
-    path = "${config.home.homeDirectory}/.ssh/id_ed25519";
   };
 
   # This variable prevents the following from being spammed to the console constantly:
