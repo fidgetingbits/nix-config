@@ -79,7 +79,8 @@ wg-psk PEER SERVER="ooze":
         export SOPS_AGE_KEY_CMD
     fi
     # Keys in sops files aren't encrypted, so this doesn't need the YubiKey
-    if grep -A20 '^ *psk:' "$file" | grep -q '^ *{{ PEER }}:' && yes_or_no "{{ PEER }} already has a key on {{ SERVER }}. Keep it?"; then
+    peers=$(awk '/^ *psk:/ { psk = match($0, /[^ ]/); next } psk && match($0, /[^ ]/) <= psk { psk = 0 } psk' "$file")
+    if grep -q '^ *{{ PEER }}:' <<<"$peers" && yes_or_no "{{ PEER }} already has a key on {{ SERVER }}. Keep it?"; then
         psk=$(sops -d --extract "$entry" "$file")
     else
         psk=$(head -c 32 /dev/urandom | base64)

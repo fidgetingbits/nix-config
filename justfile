@@ -31,9 +31,11 @@ update HOST=`hostname` *INPUT: (guard-private-host HOST)
         --reference-lock-file locks/{{ HOST }}.lock \
         --timeout 5 \
         --output-lock-file locks/{{ HOST }}.lock \
-        {{ INPUT }}
+        {{ INPUT }} || echo "WARNING: nix flake update failed, still using the old lock"
     # If no INPUT (ie: regular just update), re-update unstable with our PRs/patches
-    [ -z "{{ INPUT }}" ] && scripts/patch-nixpkgs.sh {{ HOST }} || true
+    if [ -z "{{ INPUT }}" ] && ! scripts/patch-nixpkgs.sh {{ HOST }}; then
+        echo "WARNING: patch-nixpkgs.sh failed, so unstable doesn't have our patches on top of this update"
+    fi
 
 # Update current systems flake lock and then copy to every other host
 [group("update")]
