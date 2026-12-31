@@ -21,6 +21,7 @@ while IFS= read -r line; do
     repo_paths+=("$line")
 done < <(talon_folders)
 
+failed=()
 for i in "${repo_paths[@]}"; do
     if [ ! -d "$i" ]; then
         echo "Skipping $i, not a directory"
@@ -28,9 +29,16 @@ for i in "${repo_paths[@]}"; do
     fi
     cd "$i"
     echo "Updating $i"
-    GIT_STASH_MESSAGE="update-core-repos.sh: $RANDOM"
-    git stash push -m "$GIT_STASH_MESSAGE"
-    git fetch && git rebase
-    git stash list | grep "${GIT_STASH_MESSAGE}" && git stash pop
+    if ! git pull --rebase --autostash; then
+        # Put the branch and any stashed changes back the way they were
+        git rebase --abort 2>/dev/null || true
+        failed+=("$i")
+    fi
     cd - >/dev/null
 done
+
+if [ ${#failed[@]} -gt 0 ]; then
+    echo "Couldn't update:"
+    printf '  %s\n' "${failed[@]}"
+    exit 1
+fi

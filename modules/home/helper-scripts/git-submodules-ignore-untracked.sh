@@ -3,12 +3,12 @@ set -euo pipefail
 
 if [[ $(git rev-parse --is-inside-work-tree 2>/dev/null) != 'true' ]]; then
     echo "ERROR: Not in a git repository"
-    return 1
+    exit 1
 fi
 
 if [[ ! -f .gitmodules ]]; then
     echo "ERROR: No .gitmodules file found"
-    return 1
+    exit 1
 fi
 
 module_list=$(git ls-files --stage | grep '^160000 ' | awk '{print $NF}')

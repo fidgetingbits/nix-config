@@ -2,12 +2,12 @@
 set -euo pipefail
 # Build a development version of the extension that includes all my changes from various PRs
 
-ORIG_BRANCH=$(git rev-parse --abbrev-ref HEAD)
 FOLDER=~/dev/talon/fidgetingbits-cursorless-build
 if [ ! -d "$FOLDER" ]; then
     git clone https://github.com/fidgetingbits/cursorless "$FOLDER"
 fi
-cd $FOLDER
+cd "$FOLDER"
+ORIG_BRANCH=$(git rev-parse --abbrev-ref HEAD)
 
 # In "lite" mode we just install the extension without rebuilding, we need force because sometimes it thinks
 # the version we built is not ok

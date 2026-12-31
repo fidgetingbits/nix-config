@@ -29,7 +29,7 @@ get_color_code() {
     local file_type
     file_type=$1
     local color_code
-    color_code=$(echo "$LS_COLORS" | sed 's/:/\n/g' | grep "^${1}=" | sed 's/.*=//')
+    color_code=$(echo "${LS_COLORS:-}" | sed 's/:/\n/g' | grep "^${1}=" | sed 's/.*=//' || true)
     echo "$color_code"
 }
 

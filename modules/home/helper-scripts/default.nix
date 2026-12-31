@@ -7,13 +7,9 @@
 }:
 let
   cfg = config.${namespace}.helper-scripts;
-  # FIXME: I currently get the following warnings:
-  # svn: warning: cannot set LC_CTYPE locale
-  # svn: warning: environment variable LANG is en_US.UTF-8
-  # svn: warning: please check that your locale name is correct
   copy-github-subfolder = pkgs.writeShellApplication {
     name = "copy-github-subfolder";
-    runtimeInputs = [ pkgs.subversion ];
+    runtimeInputs = [ pkgs.git ];
     text = lib.readFile ./copy-github-subfolder.sh;
   };
   linktree = pkgs.writeShellApplication {
@@ -33,7 +29,7 @@ let
   };
   calculate-flac-hours = pkgs.writeShellApplication {
     name = "calculate-flac-hours";
-    runtimeInputs = lib.attrValues { inherit (pkgs) sox; };
+    runtimeInputs = lib.attrValues { inherit (pkgs) bc sox; };
     text = lib.readFile ./calculate-flac-hours.sh;
   };
   update-core-repos = pkgs.writeShellApplication {

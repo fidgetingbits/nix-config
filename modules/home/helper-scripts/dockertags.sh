@@ -14,6 +14,7 @@ EXAMPLE:
        dockertags redis '^7.*-alpine'
 
 HELP
+    exit 1
 fi
 
 image="$1"
@@ -30,7 +31,7 @@ tags=$(wget -q -O - https://hub.docker.com/v2/namespaces/library/repositories/"$
 
 tag_array=("${tags}")
 if [ "${tag_count}" -gt 100 ]; then
-    for i in $(seq 2 $(("${tag_count}" / 100))); do
+    for i in $(seq 2 $(((tag_count + 99) / 100))); do
         tags=$(wget -q -O - https://hub.docker.com/v2/namespaces/library/repositories/"${image}"/tags?page_size=100\&page="$i" | jq -r '.results[].name')
         tag_array+=("${tags}")
     done
@@ -38,7 +39,10 @@ fi
 
 tags=$(printf "%s\n" "${tag_array[@]}" | sort -u)
 if [ -n "$filter" ]; then
-    tags=$(echo "${tags}" | grep -e "$filter")
+    tags=$(echo "${tags}" | grep -e "$filter") || {
+        echo "No tags match $filter"
+        exit 1
+    }
 fi
 echo "$(echo "${tags}" | wc -l)" "tags found."
 echo "${tags}"

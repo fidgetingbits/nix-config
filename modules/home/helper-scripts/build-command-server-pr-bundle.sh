@@ -3,13 +3,13 @@ set -euo pipefail
 
 # Build a development version of the extension that includes all my changes from various PRs
 
-ORIG_BRANCH=$(git rev-parse --abbrev-ref HEAD)
 FOLDER=~/dev/talon/fidgetingbits-command-server
 if [ ! -d "$FOLDER" ]; then
     echo "WARNING: Cursorless development folders not initialized. Bootstrap them to continue."
     exit 1
 fi
-cd $FOLDER
+cd "$FOLDER"
+ORIG_BRANCH=$(git rev-parse --abbrev-ref HEAD)
 
 # In "lite" mode we just install the extension without rebuilding
 if [ $# -ne 0 ]; then
@@ -35,4 +35,4 @@ code --force --install-extension result/*.vsix
 echo "Installed command-server dev build."
 git switch "$ORIG_BRANCH"
 
-git stash list | grep "${GIT_STASH_MESSAGE}" && git stash pop
+git stash list | (grep "${GIT_STASH_MESSAGE}" && git stash pop) || true

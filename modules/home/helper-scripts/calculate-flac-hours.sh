@@ -5,9 +5,7 @@ total=0
 dir=.
 while read -r f; do
     # Sometimes we get .flac decoding errors
-    d=$(soxi -D "$f")
-    RESULT=$?
-    if [ $RESULT -eq 0 ]; then
+    if d=$(soxi -D "$f"); then
         echo "$d s. in $f"
         echo "$total + $d"
         new=$(echo "$total + $d" | bc)
