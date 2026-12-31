@@ -197,7 +197,7 @@ in
               for service in "''${UNTRUSTED_SERVICES[@]}"; do
                 if ! systemctl is-active --quiet "$service"; then
                   logmsg "Starting $service"
-                  systemctl start "$service"
+                  systemctl start "$service" || logmsg "Failed to start $service"
                 fi
               done
             }
@@ -207,7 +207,7 @@ in
               for service in "''${UNTRUSTED_SERVICES[@]}"; do
                 if systemctl is-active --quiet "$service"; then
                   logmsg "Stopping $service"
-                  systemctl stop "$service"
+                  systemctl stop "$service" || logmsg "Failed to stop $service"
                 fi
               done
             }
@@ -217,7 +217,7 @@ in
               for service in "''${TRUSTED_SERVICES[@]}"; do
                 if ! systemctl is-active --quiet "$service"; then
                   logmsg "Starting $service"
-                  systemctl start "$service"
+                  systemctl start "$service" || logmsg "Failed to start $service"
                 fi
               done
             }
@@ -228,7 +228,7 @@ in
                 # logger "Checking $service"
                 if systemctl is-active --quiet "$service"; then
                   logmsg "Stopping $service"
-                  systemctl stop "$service"
+                  systemctl stop "$service" || logmsg "Failed to stop $service"
                 fi
               done
             }
@@ -239,7 +239,7 @@ in
               for location in "''${TRUSTED_NETWORK_MOUNTS[@]}"; do
                 if ! mount | grep -q "$location"; then
                   logmsg "Mounting $location"
-                  mount "$location"
+                  mount "$location" || logmsg "Failed to mount $location"
                 fi
               done
             }
@@ -255,9 +255,14 @@ in
             }
 
             STATE_DIR="/run/per-network-services"
-            mkdir -p $STATE_DIR || true
-            STATE_FILE="$STATE_DIR/trusted_interfaces_up"
+            # One file for each interface that is on a trusted network
+            TRUSTED_DIR="$STATE_DIR/trusted"
+            mkdir -p "$TRUSTED_DIR"
             LOCK_FILE="$STATE_DIR/trusted_interfaces_up.lock"
+
+            function on_trusted_network() {
+              [ -n "$(ls -A "$TRUSTED_DIR")" ]
+            }
 
             logmsg "Checking action \"$ACTION\" on interface $IFACE against monitored ''${MONITORED_INTERFACES[*]}"
             for monitored in "''${MONITORED_INTERFACES[@]}"; do
@@ -267,33 +272,32 @@ in
                 case $ACTION in
                   up)
                     # 05cf90e6-7086-3e5b-a42c-4d9b14eccd8c:wlo1 -> 05cf90e6-7086-3e5b-a42c-4d9b14eccd8c
-                    CONN_UUID=$(nmcli -t -f UUID,DEVICE connection show --active | grep "$IFACE" | cut -d: -f1)
-                    CONNECTION_TYPE=$(nmcli -t -f UUID,TYPE connection show | grep "$CONN_UUID" | cut -d: -f2)
+                    CONN_UUID=$(nmcli -t -f UUID,DEVICE connection show --active | grep ":$IFACE$" | cut -d: -f1 || true)
+                    CONNECTION_TYPE=$(nmcli -t -f UUID,TYPE connection show | grep "^$CONN_UUID:" | cut -d: -f2 || true)
 
                     if is_trusted_connection; then
-                      count=$(cat "$STATE_FILE" 2>/dev/null || echo 0)
-                      if [ "$count" -eq 0 ]; then
+                      if ! on_trusted_network; then
                         stop_untrusted_network_services
                         start_trusted_network_services
                         mount_trusted_network_mounts
                       fi
-                      echo $((count + 1)) > "$STATE_FILE"
+                      touch "$TRUSTED_DIR/$IFACE"
                     else
                       notify_user "Connected to untrusted network"
-                      start_untrusted_network_services
                       stop_trusted_network_services
+                      start_untrusted_network_services
                       unmount_trusted_network_mounts
+                      rm -f "$TRUSTED_DIR"/*
                     fi
                     ;;
                   down)
                     # Only tear everything down if all trusted networks are down, as there may be more than one
-                    count=$(cat "$STATE_FILE" 2>/dev/null || echo 0)
-                    if [ "$count" -gt 0 ]; then
-                      echo $((count - 1)) > "$STATE_FILE"
-                    fi
-                    if [ $((count-1)) -eq 0 ]; then
-                      unmount_trusted_network_mounts
-                      stop_trusted_network_services
+                    if [ -e "$TRUSTED_DIR/$IFACE" ]; then
+                      rm "$TRUSTED_DIR/$IFACE"
+                      if ! on_trusted_network; then
+                        unmount_trusted_network_mounts
+                        stop_trusted_network_services
+                      fi
                     fi
                     ;;
                 esac
