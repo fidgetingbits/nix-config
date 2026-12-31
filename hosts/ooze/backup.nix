@@ -38,7 +38,7 @@ in
           "public"
           # "unsorted"
           "video"
-          "work"
+          # "work" # FIXME: revisit
         ];
       }
 
