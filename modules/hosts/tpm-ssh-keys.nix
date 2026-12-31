@@ -85,6 +85,9 @@ let
       ];
       text = ''
         dir=${lib.escapeShellArg key.dir}
+        # Left by ssh-tpm-keygen when $HOME was the key dir. The agent reads the
+        # whole dir, and fails on one that its user can't open
+        rm -rf "$dir/.ssh"
         if [ -e "$dir/key.tpm" ]; then
           exit 0
         fi
@@ -139,9 +142,11 @@ in
           wantedBy = [ "multi-user.target" ];
           after = [ "local-fs.target" ];
           unitConfig.ConditionPathExists = "/dev/tpmrm0";
-          # ssh-tpm-keygen panics without $HOME, even with -f
-          environment.HOME = key.dir;
+          # ssh-tpm-keygen panics without $HOME, even with -f, and creates .ssh in it
+          environment.HOME = "/run/tpm-ssh-keygen-${name}";
           serviceConfig = {
+            RuntimeDirectory = "tpm-ssh-keygen-${name}";
+            RuntimeDirectoryMode = "0700";
             Type = "oneshot";
             RemainAfterExit = true;
             ExecStart = lib.getExe (keygenScript name key);
