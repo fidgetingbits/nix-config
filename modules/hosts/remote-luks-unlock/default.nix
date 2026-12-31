@@ -3,10 +3,13 @@
   config,
   lib,
   pkgs,
+  namespace,
   ...
 }:
 let
   cfg = config.services.remoteLuksUnlock;
+  sealed = cfg.sealWithTpm && !config.hostSpec.isMinimal;
+  initrdHostKey = "/etc/ssh/ssh_host_key";
 in
 {
   options = {
@@ -17,6 +20,15 @@ in
         default = true;
         example = false;
         description = "Only allow unlocking of the root filesystem as opposed to general SSH access";
+      };
+      sealWithTpm = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = ''
+          Seal the initrd host key and the notification settings with the TPM
+          and PCR 7 (see initrd-tpm-credentials.nix) instead of appending them
+          to the initrd in plain text. Needs lanzaboote.
+        '';
       };
       ssh = lib.mkOption {
         type = lib.types.submodule {
@@ -129,7 +141,7 @@ in
       {
         luks.forceLuksSupportInInitrd = true;
         # Runtime files from sops, appended to the initrd at bootloader install
-        secrets = lib.optionalAttrs (cfg.notify.enable && !config.hostSpec.isMinimal) {
+        secrets = lib.optionalAttrs (cfg.notify.enable && !config.hostSpec.isMinimal && !sealed) {
           "/etc/msmtprc" = config.sops.templates."initrd-msmtprc".path;
         };
         network = {
@@ -141,9 +153,13 @@ in
               cfg.ssh.users
               |> map (user: config.users.users.${user}.openssh.authorizedKeys.keys)
               |> lib.concatLists;
-            hostKeys = [ cfg.ssh.key ];
+            hostKeys = lib.optional (!sealed) cfg.ssh.key;
+            ignoreEmptyHostKeys = sealed;
             extraConfig = ''
               PrintMotd yes
+            ''
+            + lib.optionalString sealed ''
+              HostKey ${initrdHostKey}
             '';
           };
         };
@@ -229,6 +245,22 @@ in
           };
         };
       };
+    ${namespace}.initrdTpmCredentials = lib.mkIf sealed {
+      files = {
+        initrd-ssh-host-key = {
+          source = cfg.ssh.key;
+          target = initrdHostKey;
+        };
+      }
+      // lib.optionalAttrs cfg.notify.enable {
+        initrd-msmtprc = {
+          source = config.sops.templates."initrd-msmtprc".path;
+          target = "/etc/msmtprc";
+        };
+      };
+      neededBy = [ "sshd.service" ] ++ lib.optional cfg.notify.enable "luks-ready-notify.service";
+    };
+
     sops = lib.mkIf (!config.hostSpec.isMinimal) {
       secrets = {
         ${cfg.ssh.sopsKey} = { };
