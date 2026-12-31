@@ -509,12 +509,11 @@ in
                 return
               fi
 
-              # Borg doesn't let you specify the source parent folder that you
-              # want to recover, we enter the temp folder to prevent it from
-              # showing up while doing recoveries
+              # Back up "." instead of the full path, so the temp folder doesn't
+              # end up in the archive, and the /home, /var, etc excludes match
               cd "$BACKUP_PATH"
               #shellcheck disable=SC2086
-              if borg_step create --remote-path $BORG_REMOTE_PATH -v --stats --exclude-caches "$BORG_REMOTE::$BORG_BACKUP_NAME" $PWD \
+              if borg_step create --remote-path $BORG_REMOTE_PATH -v --stats --exclude-caches "$BORG_REMOTE::$BORG_BACKUP_NAME" . \
                 --exclude-if-present .nobackup \
                 --exclude-from ${borgExcludesFile}; then
                 prune_backups

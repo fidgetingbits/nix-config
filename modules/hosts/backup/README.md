@@ -174,9 +174,10 @@ ee the comments in each .lst file for instructions on how to add to them.
 
 ## Restore
 
-Depending on how you are backing things up, you can either just backup the entire folder, or more commonly mount the backup and only recover specific parts that are deemed useful. ATM the latter is more common for when backing up with btrfs, as there is a work with the directory hierarchy atm.
+Depending on how you are backing things up, you can either just backup the entire folder, or more commonly mount the backup and only recover specific parts that are deemed useful.
 
-For instance, if I mount the backup from ossa which is using btrfs to backup @persist, I see the path:
-`/home/aa/mount/backup/ossa/tmp/tmp.LbScblLntH/@persist`. Atm this tmp/tmp.<random>/ part is a bug, and won't be handled gracefully by restoring directly using `borg-backup-restore`. At the moment borg-backup-restore only handles stripping one parent component (the tmp/) part when doing a restore.
+`borg-backup-restore <archive_name> <target_path>` extracts a whole archive into `<target_path>`. Any extra arguments are passed on to `borg extract`.
 
-So you want to go into `@persist`, and then likely rsync out whatever you want.
+Archives from btrfs hosts contain what's in @persist (`home/`, `var/`, etc). Archives made before 2027 have everything under `tmp/tmp.<random>/@persist` instead. If you mount one, go into `@persist` and rsync out what you want. To restore a whole one, leave out those folders with:
+
+`borg-backup-restore <archive_name> <target_path> --strip-components 3`
