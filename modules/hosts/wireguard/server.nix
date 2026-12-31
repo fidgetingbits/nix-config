@@ -1,4 +1,5 @@
 {
+  inputs,
   config,
   lib,
   namespace,
@@ -6,7 +7,8 @@
 }:
 let
   cfg = config.${namespace}.wireguard;
-  inherit (lib.custom.network) mkWireguardPeers;
+  inherit (lib.custom.network) mkWireguardPeer;
+  pskEntry = name: "keys/wireguard/psk/${name}";
 in
 lib.mkIf (cfg.enable && cfg.role == "server") {
   boot.kernel.sysctl = {
@@ -31,11 +33,23 @@ lib.mkIf (cfg.enable && cfg.role == "server") {
     wireguard = {
       interfaces = {
         ${cfg.interface} = {
-          peers = mkWireguardPeers cfg.peers;
+          peers = map (
+            host:
+            mkWireguardPeer host
+            // lib.optionalAttrs (lib.elem host.name cfg.presharedKeyPeers) {
+              presharedKeyFile = config.sops.secrets.${pskEntry host.name}.path;
+            }
+          ) cfg.peers;
         };
       };
     };
   };
+
+  sops.secrets = lib.genAttrs (map pskEntry cfg.presharedKeyPeers) (_: {
+    sopsFile = "${lib.toString inputs.nix-secrets}/sops/${config.networking.hostName}.yaml";
+    # The key is only read when the interface starts
+    restartUnits = [ "wireguard-${cfg.interface}.service" ];
+  });
 
   # See ./default.nix for base settings
   services.rosenpass.settings.listen = [ "0.0.0.0:${toString cfg.rosenpassPort}" ];
@@ -48,6 +62,13 @@ lib.mkIf (cfg.enable && cfg.role == "server") {
     {
       assertion = cfg.endpoint == null;
       message = "The endpoint option shouldn't be set for a server.";
+    }
+    {
+      # Rosenpass sets the pre-shared key of its peers itself
+      assertion = lib.all (
+        name: lib.elem name cfg.rosenpassExempt && lib.any (host: host.name == name) cfg.peers
+      ) cfg.presharedKeyPeers;
+      message = "Every host in wireguard.presharedKeyPeers has to be in wireguard.peers and wireguard.rosenpassExempt.";
     }
   ];
 }

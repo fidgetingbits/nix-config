@@ -110,6 +110,17 @@ in
       description = "List of systems that won't use Rosenpass. e.g. An Android device.";
     };
 
+    presharedKeyPeers = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ ];
+      example = [ "hostA" ];
+      description = ''
+        Peers from rosenpassExempt that use a fixed pre-shared key, read from
+        keys/wireguard/psk/<peer> in this host's sops file (`just wg-psk <peer>`). The peer
+        can't connect until it has the same key. Only for the server.
+      '';
+    };
+
     peers = lib.mkOption {
       type = lib.types.listOf (lib.types.attrsOf lib.types.anything);
       example = [ { } ]; # FIXME

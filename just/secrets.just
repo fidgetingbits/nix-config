@@ -61,3 +61,34 @@ nix-signing-key HOST="":
     echo "$key" | nix key convert-secret-to-public >"$pub"
     git -C "$secrets" add "keys/$host/nix-signing.pub" "sops/$host.yaml"
     echo "Wrote $pub. Commit in nix-secrets, then rebuild $host and its builders"
+
+# NOTE: The peer can't connect until the server is rebuilt with this key and the
+# peer has it too. See wireguard.presharedKeyPeers.
+
+# Make, or show again, a WireGuard pre-shared key for a peer without Rosenpass (e.g. a phone)
+[group("secrets")]
+wg-psk PEER SERVER="ooze":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    source {{ HELPERS_PATH }}
+    cd "${NIX_SECRETS_DIR:-../nix-secrets}"
+    file="sops/{{ SERVER }}.yaml"
+    entry='["keys"]["wireguard"]["psk"]["{{ PEER }}"]'
+    if [ -z "${SOPS_AGE_KEY_CMD:-}" ] && command -v sops-age-identity >/dev/null; then
+        SOPS_AGE_KEY_CMD=$(command -v sops-age-identity)
+        export SOPS_AGE_KEY_CMD
+    fi
+    # Keys in sops files aren't encrypted, so this doesn't need the YubiKey
+    if grep -A20 '^ *psk:' "$file" | grep -q '^ *{{ PEER }}:' && yes_or_no "{{ PEER }} already has a key on {{ SERVER }}. Keep it?"; then
+        psk=$(sops -d --extract "$entry" "$file")
+    else
+        psk=$(head -c 32 /dev/urandom | base64)
+        printf %s "$psk" | jq -Rs . | sops set --value-stdin "$file" "$entry"
+        git add "$file"
+        green "Commit nix-secrets, add {{ PEER }} to wireguard.presharedKeyPeers on {{ SERVER }} and rebuild it"
+    fi
+    if yes_or_no "Show the key on screen, to enter it on {{ PEER }}?"; then
+        # Plain text in the QR code: scan it with a normal QR reader, not the WireGuard app
+        printf %s "$psk" | nix-shell -p qrencode --run 'qrencode -t ansiutf8'
+        echo "$psk"
+    fi
