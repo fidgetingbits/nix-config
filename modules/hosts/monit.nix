@@ -297,8 +297,8 @@ in
                 default = { };
               };
               interval = mkInterval {
-                # Every sunday
-                default = "* * * * 0";
+                # Every sunday at 03:00
+                default = "0 3 * * 0";
               };
             };
           };
@@ -385,8 +385,8 @@ in
               description = "List of disks to monitor";
             };
             interval = mkInterval {
-              # Every 10 minutes based on default cycle of 30s
-              default = "20 cycles";
+              # Every 10 minutes
+              default = "*/10 * * * *";
             };
           };
         };
@@ -494,7 +494,7 @@ in
             monitConfig = ''
               set daemon ${toString cfg.cycleDuration}
               ${lib.concatMapStringsSep "\n" (a: "set alert ${a} but not on { instance }") cfg.email.to}
-              set logfile /var/log/monit.log
+              set log /var/log/monit.log
 
               include ${config.sops.templates.${secretConfig}.path}
 
