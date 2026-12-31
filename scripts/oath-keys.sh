@@ -81,4 +81,4 @@ EOF
 )
 # -t so sudo on the Synology can ask for a password. RemoteCommand=none
 # overrides the login shell set for oath in ~/.ssh/config.
-ssh -t -o RemoteCommand=none "$target" "echo $(printf '%s' "$remote" | base64 -w0) | base64 -d | sudo bash"
+ssh -t -o RemoteCommand=none "$target" "echo $(printf '%s' "$remote" | base64 -w0) | base64 -d | sudo -p '[sudo] password for %u on %H: ' bash"
