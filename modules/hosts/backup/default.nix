@@ -452,17 +452,32 @@ in
 
             ${shellScriptCheckLock}
 
+            # The exclude list, without the entries that would leave out a path we
+            # were asked to back up (e.g. a NAS share under ~/mount)
+            function excludes() {
+                while IFS= read -r exclude; do
+                    for path in $BORG_BACKUP_PATHS; do
+                        # shellcheck disable=SC2053
+                        [[ "$path/" == $exclude/* ]] && continue 2
+                    done
+                    echo "$exclude"
+                done <${borgExcludesFile}
+            }
+
             function borg_backup() {
                 # samba mounts that we want to exclude from the backup
                 MOUNT_EXCLUDES=()
                 for MOUNT in $(mount | grep -i cifs | cut -d" " -f3); do
-                    MOUNT_EXCLUDES+=("--exclude $MOUNT")
+                    # Unless it's what we're backing up
+                    if [[ " $BORG_BACKUP_PATHS " != *" $MOUNT"[/\ ]* ]]; then
+                        MOUNT_EXCLUDES+=("--exclude $MOUNT")
+                    fi
                 done
                 # FIXME(borg): Add a check to see if we need to run borg init
                 #shellcheck disable=SC2096,SC2068,SC2086
                 if borg create --remote-path $BORG_REMOTE_PATH -v --stats --exclude-caches "$BORG_REMOTE::$BORG_BACKUP_NAME" \
                   $BORG_BACKUP_PATHS \
-                  --exclude-from ${borgExcludesFile} \
+                  --exclude-from <(excludes) \
                   ''${MOUNT_EXCLUDES[@]}; then
                   borg prune --remote-path $BORG_REMOTE_PATH -v --list "$BORG_REMOTE" --glob-archives "$BORG_HOST-*" $BORG_EXPIRY
                 fi
