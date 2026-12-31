@@ -13,6 +13,7 @@ let
     vm-lan = subnets.n-lan;
     hostAuthorizedKeys = [
       (lib.custom.microvmLoginKey config.networking.hostName)
+      (lib.custom.microvmLoginKey "oedo")
     ];
     inherit (vm-lan.hosts.neko) ip;
     name = "neko";

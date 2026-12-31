@@ -19,7 +19,7 @@ lib.mkIf (lib.length (lib.attrNames osConfig.microvm.vms) != 0) {
 
   # Automatic ssh entries
   programs.ssh.settings =
-    mapHostMicrovms osConfig.microvm.vms (vmSpecs: {
+    mapHostMicrovms cfg.reachableVms (vmSpecs: {
       "${vmSpecs.name}" = {
         match = "host ${vmSpecs.name}";
         hostname = vmSpecs.ip;

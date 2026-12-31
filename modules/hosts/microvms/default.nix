@@ -10,6 +10,7 @@
   pkgs,
   lib,
   inputs,
+  outputs,
   namespace,
   ...
 }:
@@ -44,6 +45,22 @@ in
     vmLan = lib.mkOption {
       type = lib.types.attrsOf lib.types.anything;
       description = "The attrset describing the network the microvms live on";
+    };
+
+    remoteHosts = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ ];
+      example = [ "oedo" ];
+      description = "Other hosts whose microvms this host logs in to. Their microvms have to accept this host's login key in hostAuthorizedKeys";
+    };
+    reachableVms = lib.mkOption {
+      type = lib.types.attrsOf lib.types.raw;
+      readOnly = true;
+      internal = true;
+      default =
+        map (host: outputs.nixosConfigurations.${host}.config.microvm.vms) cfg.remoteHosts
+        |> lib.foldl' (acc: vms: acc // vms) config.microvm.vms;
+      description = "Microvms on this host and on remoteHosts";
     };
 
     extraInputRules = lib.mkOption {
@@ -168,13 +185,20 @@ in
           ];
     };
 
-    programs.ssh.knownHosts = lib.custom.microvmKnownHosts config.networking.hostName config.microvm.vms;
+    programs.ssh.knownHosts =
+      cfg.remoteHosts
+      |> map (
+        host: lib.custom.microvmKnownHosts host outputs.nixosConfigurations.${host}.config.microvm.vms
+      )
+      |> lib.foldl' lib.mergeAttrs (
+        lib.custom.microvmKnownHosts config.networking.hostName config.microvm.vms
+      );
 
     networking.hosts =
-      config.microvm.vms
+      cfg.reachableVms
       |> lib.attrNames
       |> lib.map (name: {
-        "${config.microvm.vms.${name}.specialArgs.vmSpecs.ip}" = [ name ];
+        "${cfg.reachableVms.${name}.specialArgs.vmSpecs.ip}" = [ name ];
       })
       |> lib.mergeAttrsList;
   };

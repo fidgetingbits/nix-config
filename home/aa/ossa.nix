@@ -3,13 +3,9 @@
   pkgs,
   lib,
   osConfig,
-  outputs,
   namespace,
   ...
 }:
-let
-  inherit (lib.custom.microvm) mapHostMicrovms;
-in
 {
   imports = [
     ./common/workstation.nix
@@ -95,19 +91,6 @@ in
         |> lib.fromJSON;
     };
   };
-
-  # Automatic ssh entries for oedo microvms on shared network
-  programs.ssh.settings =
-    mapHostMicrovms outputs.nixosConfigurations.oedo.config.microvm.vms (vmSpecs: {
-      "${vmSpecs.name}" = {
-        match = "host ${vmSpecs.name}";
-        hostname = vmSpecs.ip;
-        port = vmSpecs.sshPort;
-        inherit (vmSpecs) user;
-        identityFile = config.sops.secrets."keys/ssh/microvms".path;
-      };
-    })
-    |> lib.mergeAttrsList;
 
   programs.anki.enable = true; # see module
 

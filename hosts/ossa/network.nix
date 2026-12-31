@@ -118,15 +118,4 @@ in
       Priority = 998;
     }
   ];
-
-  programs.ssh.knownHosts = lib.custom.microvmKnownHosts "oedo" oedoConfig.microvm.vms;
-
-  # Add /etc/hosts entries for VMs we have access to on oedo
-  networking.hosts =
-    oedoConfig.microvm.vms
-    |> lib.attrNames
-    |> lib.map (name: {
-      "${oedoConfig.microvm.vms.${name}.specialArgs.vmSpecs.ip}" = [ name ];
-    })
-    |> lib.mergeAttrsList;
 }
