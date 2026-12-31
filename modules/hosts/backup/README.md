@@ -178,6 +178,6 @@ Depending on how you are backing things up, you can either just backup the entir
 
 `borg-backup-restore <archive_name> <target_path>` extracts a whole archive into `<target_path>`. Any extra arguments are passed on to `borg extract`.
 
-Archives from btrfs hosts contain what's in @persist (`home/`, `var/`, etc). Archives made before 2027 have everything under `tmp/tmp.<random>/@persist` instead. If you mount one, go into `@persist` and rsync out what you want. To restore a whole one, leave out those folders with:
+Archives from btrfs hosts contain what's in @persist (`home/`, `var/`, etc). Older archives have everything under `tmp/tmp.<random>/@persist` instead. If you mount one, go into `@persist` and rsync out what you want. To restore a whole one, leave out those folders with:
 
 `borg-backup-restore <archive_name> <target_path> --strip-components 3`

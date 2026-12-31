@@ -770,7 +770,7 @@ in
           # bash
           ''
             TOOL_DESCRIPTION="Restore from a borg backup"
-            USAGE="<backup_name> <restore_path>"
+            USAGE="<backup_name> <restore_path> [borg extract options]"
             ${shellScriptOptionHandling}
             ${shellScriptHelpers}
 
@@ -778,12 +778,12 @@ in
             backup_name="''${POSITIONAL_ARGS[0]}"
             restore_path="''${POSITIONAL_ARGS[1]}"
 
-            #shellcheck disable=SC2086,SC2068
-            borg extract --remote-path $BORG_REMOTE_PATH -v \
-              "$BORG_REMOTE"::"$backup_name" \
-              --strip-components 1 -p "$restore_path" \
-              --list \
-              ''${POSITIONAL_ARGS[@]:2:''${#POSITIONAL_ARGS[@]}-1}
+            # borg always extracts into the current directory
+            mkdir -p "$restore_path"
+            cd "$restore_path"
+            #shellcheck disable=SC2086
+            borg extract --remote-path $BORG_REMOTE_PATH -v --list \
+              "$BORG_REMOTE"::"$backup_name" "''${POSITIONAL_ARGS[@]:2}"
 
             echo "Restored backup $backup_name to $restore_path"
           '';
