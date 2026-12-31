@@ -43,14 +43,14 @@ update-all:
     #!/usr/bin/env bash
     HOST=$(hostname)
     just update
-    for lock in $(ls locks/); do
-        host_name="${lock%.lock}"
+    for lock in locks/*.lock; do
+        host_name=$(basename "$lock" .lock)
         skip=0
         for priv in {{ private_hosts }}; do
             [ "$host_name" = "$priv" ] && skip=1 && break
         done
         [ "$skip" -eq 1 ] && continue
-        cp locks/$HOST.lock locks/$lock 2>/dev/null || true
+        cp "locks/$HOST.lock" "$lock" 2>/dev/null || true
     done
 
 # Update and then rebuild
@@ -73,7 +73,7 @@ iso HOST=`hostname`:
 [group("building")]
 iso-install DRIVE HOST=`hostname`:
     just iso {{ HOST }}
-    sudo dd if=$(eza --sort changed result/iso/*.iso | tail -n1) of={{ DRIVE }} bs=4M status=progress oflag=sync
+    sudo dd if="$(eza --sort changed result/iso/*.iso | tail -n1)" of={{ DRIVE }} bs=4M status=progress oflag=sync
 
 #
 # ========== Talon recipes ==========
@@ -128,7 +128,8 @@ eval HOST=`hostname`: (guard-private-host HOST)
     set -euo pipefail
     lock=locks/{{ HOST }}.lock
     [ -f "$lock" ] || lock=locks/$(hostname).lock
-    export NIXPKGS_ALLOW_UNFREE=1 REPO_PATH=$(pwd)
+    REPO_PATH=$(pwd)
+    export NIXPKGS_ALLOW_UNFREE=1 REPO_PATH
     # Any change in the checkouts behind the path inputs breaks their hash in the lock.
     # Lock them again in a temporary file, to evaluate what a rebuild would use
     if [ -z "${EVAL_ARGS-}" ]; then
@@ -187,4 +188,4 @@ dev:
 
 [group("dev")]
 fmt:
-    nix fmt --reference-lock-file locks/$(hostname).lock
+    nix fmt --reference-lock-file "locks/$(hostname).lock"

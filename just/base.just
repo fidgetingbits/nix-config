@@ -33,7 +33,7 @@ guard-private-host HOST:
 [private]
 copy-lock-in HOST=`hostname`:
     @mkdir -p locks
-    @cp locks/{{ HOST }}.lock flake.lock || (cp locks/$(hostname).lock locks/{{ HOST }}.lock && git add locks/{{ HOST }}.lock && cp locks/{{ HOST }}.lock flake.lock)
+    @cp locks/{{ HOST }}.lock flake.lock || (cp "locks/$(hostname).lock" locks/{{ HOST }}.lock && git add locks/{{ HOST }}.lock && cp locks/{{ HOST }}.lock flake.lock)
     @git add --intent-to-add -f flake.lock
     @git update-index --assume-unchanged flake.lock
 
@@ -55,7 +55,7 @@ check HOST=`hostname` ARGS="": (guard-private-host HOST)
     echo "Prepping build folder: $BUILD_FOLDER"
     cp -R . "$BUILD_FOLDER"
     trap 'rm -rf "$BUILD_FOLDER"' EXIT
-    cd "$BUILD_FOLDER"
+    cd "$BUILD_FOLDER" || exit 1
 
     NIXPKGS_ALLOW_UNFREE=1 REPO_PATH=$(pwd) nix flake check \
         --impure \
@@ -98,7 +98,7 @@ rebuild-host HOST=`hostname` NO_SWITCH="0" TEST_FIRST="0": (guard-private-host H
     echo "Prepping build folder: $BUILD_FOLDER"
     cp -R . "$BUILD_FOLDER"
     trap 'rm -rf "$BUILD_FOLDER"' EXIT
-    cd "$BUILD_FOLDER"
+    cd "$BUILD_FOLDER" || exit 1
     just copy-lock-in {{ HOST }}
     args=()
     if [ "{{ NO_SWITCH }}" = "1" ]; then
@@ -122,5 +122,5 @@ rebuild-host HOST=`hostname` NO_SWITCH="0" TEST_FIRST="0": (guard-private-host H
         git -C "$REPO_DIR" fetch --quiet "$BUILD_FOLDER" \
             'refs/tags/{{ HOST }}-buildable-*:refs/tags/{{ HOST }}-buildable-*' || true
     fi
-    cd "$REPO_DIR"
+    cd "$REPO_DIR" || exit 1
     exit "$rc"
