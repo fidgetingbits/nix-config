@@ -28,6 +28,7 @@ in
   ${namespace} = {
     secureBoot.enable = true;
     tpmSopsKey.enable = true;
+    luksAbsentKey.enable = true;
     keyd.enable = true;
     remote-builder.enable = true;
     services.anki-sync-server.enable = true;

@@ -19,6 +19,7 @@
   ${namespace} = {
     secureBoot.enable = true;
     tpmSopsKey.enable = true;
+    luksAbsentKey.enable = true;
     roles.workstation.enable = true;
     # services.syncthing.enable = true;
     # libvirt.enable = true;
