@@ -42,6 +42,20 @@ let
     |> map mkRosenpassPeer
     # nixfmt hack
     |> lib.filter (peer: lib.length (lib.attrNames peer) > 0);
+
+  # Names of the VPN hosts that share a value of attr with another host, grouped by that value
+  sharedBy =
+    attr:
+    lib.attrNames cfg.subnet.hosts
+    |> lib.groupBy (name: cfg.subnet.hosts.${name}.${attr} or "")
+    |> lib.filterAttrs (value: names: value != "" && lib.length names > 1)
+    |> lib.attrValues;
+  mkUniqueAssertion = attr: {
+    assertion = sharedBy attr == [ ];
+    message = "VPN hosts need their own ${attr}, but these share one: ${
+      lib.concatMapStringsSep "; " (lib.concatStringsSep ", ") (sharedBy attr)
+    }";
+  };
 in
 {
   imports = [
@@ -180,6 +194,13 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    # WireGuard keeps one peer per key and one peer per allowed IP, so with a duplicate the
+    # last host added silently replaces the other one
+    assertions = map mkUniqueAssertion [
+      "wireguardPubKey"
+      "ip"
+    ];
+
     # See ./client.nix or ./server.nix for role-specific settings
     networking = {
       wireguard = {
