@@ -15,6 +15,10 @@
   namespace,
   ...
 }:
+let
+  inherit (config.hostSpec.networking.subnets.o-lan.wg-subnet.hosts) moth;
+  backupCfg = config.${namespace}.services.backup;
+in
 {
   ${namespace}.backup-external-host = {
     enable = true;
@@ -49,4 +53,14 @@
       }
     ];
   };
+
+  # Back up to moth over the VPN. Redirecting ssh keeps the server's name, so the
+  # repo location and the known_hosts entry stay the same.
+  programs.ssh.extraConfig = ''
+    Match originalhost moth user ${backupCfg.borgUser}
+      HostName ${moth.ip}
+      HostKeyAlias ${
+        if backupCfg.borgPort == 22 then "moth" else "[moth]:${toString backupCfg.borgPort}"
+      }
+  '';
 }
