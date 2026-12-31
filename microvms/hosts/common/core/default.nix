@@ -140,6 +140,9 @@ in
       # VM/container rebuilds and clients don't see host-key-changed warnings.
       # FIXME: Update this to use impermanence and put /persist/etc stored on the host probably?
       # See this thread: https://github.com/microvm-nix/microvm.nix/issues/52
+      # The host provides the key, and other machines know it. If it is missing,
+      # fail rather than make a new one
+      generateHostKeys = false;
       hostKeys = [
         {
           path = sshKeyPath;
@@ -147,8 +150,6 @@ in
         }
       ];
     };
-    # We use sshKeyPath as per above, so don't auto-generate if it fails
-    systemd.services.sshd-keygen.enable = true;
 
     networking.firewall.allowedTCPPorts = [ sshPort ];
 
