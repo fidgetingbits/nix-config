@@ -1,5 +1,10 @@
 # FIXME: Likely make this a module or something
-{ pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 {
   services.udev.packages = [ pkgs.openrgb-with-all-plugins ];
   hardware.i2c.enable = true;
@@ -49,4 +54,10 @@
       # ExecStart = "${pkgs.openrgb}/bin/openrgb --profile ${./oppo.orp}";
     };
   };
+
+  environment.persistence.${config.hostSpec.persistFolder}.directories =
+    lib.mkIf config.introdus.impermanence.enable
+      [
+        "/var/lib/OpenRGB" # Settings, LED counts and profiles
+      ];
 }

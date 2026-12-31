@@ -28,5 +28,12 @@
       nssmdns4 = true;
       openFirewall = true;
     };
+
+    environment = lib.optionalAttrs config.introdus.impermanence.enable {
+      persistence = {
+        # Printers and options set up through the CUPS web interface
+        "${config.hostSpec.persistFolder}".directories = [ "/var/lib/cups" ];
+      };
+    };
   };
 }
