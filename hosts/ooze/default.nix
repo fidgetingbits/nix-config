@@ -81,6 +81,10 @@ in
         "opia"
         "moxy"
       ];
+      presharedKeyPeers = [
+        "opia"
+        "moxy"
+      ];
       subnet = wg-subnet;
     };
     services.wireguard-dns.enable = true;
