@@ -448,6 +448,7 @@ in
         name = "borg-backup-btrfs-subvolume";
         runtimeInputs = [
           pkgs.borgbackup
+          pkgs.btrfs-progs
           pkgs.nettools
           pkgs.mount
           pkgs.umount
@@ -472,12 +473,42 @@ in
             ${shellScriptCheckLock}
 
             function borg_backup() {
-              MOUNTDIR=$(mktemp -d)
-              if ! mount -t btrfs -o subvol=/ "$BORG_BTRFS_VOLUME" "$MOUNTDIR"; then
+              TOPDIR=$(mktemp -d)
+              if ! mount -t btrfs -o subvol=/ "$BORG_BTRFS_VOLUME" "$TOPDIR"; then
                 BACKUP_FAILED=1
                 return
               fi
+
+              # Databases change while borg reads them, and files copied at different
+              # moments don't add up to a database that opens. A snapshot has all files
+              # as of one moment.
+              SOURCE="@borg-snapshot"
+              if [ -e "$TOPDIR/$SOURCE" ]; then
+                # Left behind by an interrupted backup
+                btrfs subvolume delete "$TOPDIR/$SOURCE" || true
+              fi
+              if btrfs subvolume snapshot -r "$TOPDIR/$BORG_BTRFS_SUBVOLUME" "$TOPDIR/$SOURCE"; then
+                NESTED=$(btrfs subvolume list -o "$TOPDIR/$BORG_BTRFS_SUBVOLUME" | cut -d" " -f9-)
+                if [ -n "$NESTED" ]; then
+                  echo "WARNING: Nested subvolumes aren't part of the snapshot, so this backup misses:"
+                  echo "$NESTED"
+                  BACKUP_WARNED=1
+                fi
+              else
+                echo "WARNING: Couldn't create a snapshot, backing up the files in use instead"
+                BACKUP_WARNED=1
+                SOURCE="$BORG_BTRFS_SUBVOLUME"
+              fi
+
+              MOUNTDIR=$(mktemp -d)
               BACKUP_PATH="$MOUNTDIR/$BORG_BTRFS_SUBVOLUME"
+              mkdir -p "$BACKUP_PATH"
+              if ! mount -t btrfs -o "subvol=$SOURCE" "$BORG_BTRFS_VOLUME" "$BACKUP_PATH"; then
+                umount "$TOPDIR"
+                BACKUP_FAILED=1
+                return
+              fi
+
               # Borg doesn't let you specify the source parent folder that you
               # want to recover, we enter the temp folder to prevent it from
               # showing up while doing recoveries
@@ -489,7 +520,12 @@ in
                 prune_backups
               fi
               cd -
-              umount "$MOUNTDIR"
+              umount "$BACKUP_PATH"
+              if [ "$SOURCE" != "$BORG_BTRFS_SUBVOLUME" ]; then
+                btrfs subvolume delete "$TOPDIR/$SOURCE" || true
+              fi
+              umount "$TOPDIR"
+              rmdir "$BACKUP_PATH" "$MOUNTDIR" "$TOPDIR"
             }
             borg_backup >"$LOGFILE" 2>&1
             finish_backup
