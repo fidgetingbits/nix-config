@@ -87,6 +87,8 @@ function probe() {
     fi
     keys=$(awk 'NF && !/^#/ { print $2, $3 }' <<<"$out")
     [ -n "$keys" ] || { echo nothing && return; }
+    # Kept for error messages: an initrd whose key isn't pinned looks like the system
+    awk '{ print $1 }' <<<"$keys" | sort -u | paste -sd, >"$seen_file"
     while read -r key; do
         if grep -qxF "$key" <<<"$pinned"; then
             echo initrd && return
@@ -134,19 +136,32 @@ function send_passphrase() {
     die "$host didn't ask for the passphrase"
 }
 
+# A host at its unlock prompt with a key this machine hasn't pinned looks the
+# same as the booted system
+function unpinned_hint() {
+    local types
+    types=$(awk '{ print $1 }' <<<"$pinned" | sort -u | paste -sd, -)
+    echo "If it is at its unlock prompt, its initrd key isn't pinned here: it shows $(cat "$seen_file"), pinned is $types. Add the new keys/$host/initrd*.pub to nix-secrets and rebuild this machine"
+}
+
 function unlock() {
-    local ssh_config pinned known state pass
+    local ssh_config pinned known state pass seen_file
     ssh_config=$(ssh -G "$host-unlock")
     known=$(ssh_option userknownhostsfile)
     known=${known/#\~/$HOME}
     pinned=$(ssh-keygen -F "$host-unlock" -f "$known" 2>/dev/null | awk '!/^#/ { print $2, $3 }') || true
     [ -n "$pinned" ] || die "No pinned initrd key for $host-unlock. Add keys/$host/initrd.pub to nix-secrets and rebuild this machine"
 
+    seen_file=$(mktemp)
+    trap 'rm -f "$seen_file"' EXIT
     state=$(probe)
-    [ "$state" != system ] || die "$host is already up (or not rebooted yet)"
+    [ "$state" != system ] || die "$host is already up (or not rebooted yet). $(unpinned_hint)"
     if [ "$state" = nothing ]; then
         blue "Waiting for $host's unlock prompt"
-        wait_for initrd || die "$host didn't reach its unlock prompt in ${wait_secs}s"
+        if ! wait_for initrd; then
+            [ "$state" != system ] || die "$host didn't reach its unlock prompt in ${wait_secs}s. $(unpinned_hint)"
+            die "$host didn't reach its unlock prompt in ${wait_secs}s"
+        fi
     fi
 
     blue "Decrypting $host's passphrase, the YubiKey may ask for its PIN and a touch"
