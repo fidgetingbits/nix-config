@@ -1,5 +1,4 @@
 {
-  inputs,
   config,
   lib,
   pkgs,
@@ -36,18 +35,5 @@
   #   enable = true;
   #   autostart = lib.mkForce true;
   # };
-
-  sops = {
-    secrets = {
-      # for systems that don't support yubikey
-      "keys/ssh/ed25519" = {
-        path = "${config.home.homeDirectory}/.ssh/id_ed25519";
-      };
-    };
-  };
-
-  home.file = {
-    ".ssh/id_ed25519.pub".source = "${lib.toString inputs.nix-secrets}/keys/oedo/id_ed25519.pub";
-  };
 
 }
