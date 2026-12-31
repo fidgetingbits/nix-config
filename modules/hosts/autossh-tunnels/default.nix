@@ -41,7 +41,12 @@ in
               };
               secretKey = lib.mkOption {
                 type = types.str;
-                description = "Path to the private key to use";
+                description = "Path to the private key to use, or the public key of one held by identityAgent";
+              };
+              identityAgent = lib.mkOption {
+                type = types.nullOr types.str;
+                description = "ssh-agent socket holding the key. null means secretKey is a private key file";
+                default = null;
               };
               tunnels = lib.mkOption {
                 type = types.listOf (
@@ -126,8 +131,12 @@ in
             "-o TCPKeepAlive=yes"
             "-o ServerAliveInterval=30"
             "-i ${session.secretKey}"
-            "${session.user}@${session.host}"
           ]
+          ++ lib.optionals (session.identityAgent != null) [
+            "-o IdentitiesOnly=yes"
+            "-o IdentityAgent=${session.identityAgent}"
+          ]
+          ++ [ "${session.user}@${session.host}" ]
           ++ (map mkTunnel session.tunnels)
         );
       }

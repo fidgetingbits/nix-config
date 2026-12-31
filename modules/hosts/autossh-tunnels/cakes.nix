@@ -1,6 +1,15 @@
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  namespace,
+  ...
+}:
 let
   cfg = config.tunnels.cakes;
+  tpmKey = config.${namespace}.tpmSshKeys.keys.tunnel;
+  # Use the TPM-held key once its public half is in nix-secrets (`just
+  # tpm-pubkeys <host>`). Authorize it on the server first.
+  useTpmKey = lib.custom.tpmPublicKey config.networking.hostName "tunnel" != null;
 in
 {
   options = {
@@ -23,7 +32,19 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    sops = {
+    ${namespace}.tpmSshKeys = {
+      enable = true;
+      keys.tunnel = {
+        user = "autossh";
+        group = "autossh";
+      };
+    };
+    systemd.services.autossh-freshcakes = lib.mkIf useTpmKey {
+      wants = [ "ssh-tpm-agent-tunnel.service" ];
+      after = [ "ssh-tpm-agent-tunnel.service" ];
+    };
+
+    sops = lib.mkIf (!useTpmKey) {
       secrets = {
         "${cfg.sopsEntry}" = {
           owner = "autossh";
@@ -42,7 +63,8 @@ in
         user = "tunnel";
         host = config.hostSpec.networking.hosts.freshcakes;
         port = 22;
-        secretKey = cfg.keyPath;
+        secretKey = if useTpmKey then tpmKey.publicKey else cfg.keyPath;
+        identityAgent = if useTpmKey then tpmKey.socket else null;
         tunnels = [
           {
             localPort = config.hostSpec.networking.ports.tcp.jellyfin;

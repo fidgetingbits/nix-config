@@ -60,22 +60,6 @@
   #   borgNotifyTo = config.hostSpec.email.${config.hostSpec.hostName}.backups;
   # };
 
-  sops = {
-    secrets = {
-      "keys/ssh/ed25519" = {
-        # User/group created by the autosshTunnel module
-        owner = "autossh";
-        group = "autossh";
-        path = "/etc/ssh/id_ed25519";
-      };
-      "keys/ssh/ed25519_pub" = {
-        owner = "autossh";
-        group = "autossh";
-        path = "/etc/ssh/id_ed25519.pub";
-      };
-    };
-  };
-
   tunnels.cakes.enable = true;
 
   services.keyd = {
