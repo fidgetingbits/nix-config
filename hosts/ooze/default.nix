@@ -60,6 +60,10 @@ in
         "oath"
         "onus"
       ];
+      vpnHosts = [
+        "moth"
+        "myth"
+      ];
     };
     wireguard = {
       enable = true;

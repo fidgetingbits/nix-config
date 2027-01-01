@@ -39,6 +39,12 @@ in
     # myth is a direct peer, so traffic between the two doesn't go through ooze. myth
     # connects to us, so the wireguard and rosenpass UDP ports need to be forwarded to moth.
     wireguard.directPeers = [ { host = wg-subnet.hosts.myth; } ];
+    # The hosts next to ooze send their mail through it, so they can't tell when it's down
+    services.heartbeat-check = {
+      enable = true;
+      interval = 10 * 60;
+      vpnHosts = [ "ooze" ];
+    };
     services.monit.health.disks.emmc.disks."mmc-SCA64G_0x56567305" = { };
 
     services.forgejo = {

@@ -8,6 +8,9 @@
 }:
 let
   cfg = config.${namespace}.services.heartbeat-check;
+  vpn = config.hostSpec.networking.subnets.o-lan.wg-subnet.hosts;
+  targets =
+    map (host: "${host}=${host}") cfg.hosts ++ map (host: "${host}=${vpn.${host}.ip}") cfg.vpnHosts;
   heartbeatScript = pkgs.writeScript "heartbeat.sh" ''
     #!/usr/bin/env bash
     set -euo pipefail
@@ -25,14 +28,19 @@ let
       ${lib.getBin pkgs.msmtp}/bin/msmtp -t admin@${config.hostSpec.domain} <"$TMPDIR"/heartbeat.txt
       rm -rf "$TMPDIR"
     }
-    hosts=(${lib.toString cfg.hosts})
+    # <name>=<address to ping>
+    hosts=(${lib.escapeShellArgs targets})
     #echo "Checking hosts: ''${hosts[@]}"
-      for host in ''${hosts[@]}; do
-        if ! ${lib.getBin pkgs.inetutils}/bin/ping -c ${lib.toString cfg.pingCount} -w 1 $host > /dev/null; then
+      for target in ''${hosts[@]}; do
+        host=''${target%%=*}
+        if ! ${lib.getBin pkgs.inetutils}/bin/ping -c ${lib.toString cfg.pingCount} -w ${
+          lib.toString (cfg.pingCount + 1)
+        } ''${target#*=} > /dev/null; then
           #echo "Host down: $host"
           if [ ! -f $STATE_DIR/$host ]; then
-            echo "$(date)" > $STATE_DIR/$host
+            # Only remember it once the mail is out, so a mail that can't be sent is tried again
             notify $host "$host is not responding to pings from ${config.networking.hostName}"
+            echo "$(date)" > $STATE_DIR/$host
           fi
         else
           #echo "Host up: $host"
@@ -58,6 +66,11 @@ in
       type = lib.types.listOf lib.types.str;
       default = [ ];
       description = "List of hosts to check for heartbeat";
+    };
+    vpnHosts = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ ];
+      description = "Names of hosts to check for heartbeat at their VPN address";
     };
     pingCount = lib.mkOption {
       type = lib.types.int;
