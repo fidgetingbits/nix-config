@@ -21,6 +21,10 @@ let
   useTpmKey = tpmCfg.enable && lib.custom.tpmPublicKey config.networking.hostName "backup" != null;
   hasImpermanence = config.introdus.impermanence.enable;
 
+  # Without it, a connection that dies mid-transfer keeps the job running forever, and
+  # the timer doesn't start a second one
+  sshKeepAlive = "-oServerAliveInterval=60 -oServerAliveCountMax=10";
+
   hostName = config.networking.hostName;
   sopsFolder = (lib.toString inputs.nix-secrets) + "/sops";
   homeBase = "/home";
@@ -130,7 +134,7 @@ in
       type = lib.types.str;
       readOnly = true;
       default =
-        "-i ${cfg.borgSshKey} -oIdentitiesOnly=yes"
+        "-i ${cfg.borgSshKey} -oIdentitiesOnly=yes ${sshKeepAlive}"
         + lib.optionalString (cfg.borgSshAgent != null) " -oIdentityAgent=${cfg.borgSshAgent}";
       description = "ssh options selecting the backup key, for scripts that ssh to backup servers";
     };
@@ -312,7 +316,7 @@ in
           export BORG_BTRFS_VOLUME="''${BORG_BTRFS_VOLUME:-${cfg.borgBtrfsVolume}}"
           export BORG_BTRFS_SUBVOLUME="''${BORG_BTRFS_SUBVOLUME:-${cfg.borgBtrfsSubvolume}}"
 
-          export BORG_RSH="ssh -i $BORG_SSH_KEY -oIdentitiesOnly=yes ''${BORG_SSH_AGENT:+-oIdentityAgent=$BORG_SSH_AGENT} -l$BORG_USER -oport=$BORG_PORT -oUpdateHostKeys=no"
+          export BORG_RSH="ssh -i $BORG_SSH_KEY -oIdentitiesOnly=yes ''${BORG_SSH_AGENT:+-oIdentityAgent=$BORG_SSH_AGENT} -l$BORG_USER -oport=$BORG_PORT -oUpdateHostKeys=no ${sshKeepAlive}"
           export BORG_EXPIRY="--keep-daily=${toString cfg.borgBackupExpiryDaily} \
             --keep-weekly=${toString cfg.borgBackupExpiryWeekly} \
             --keep-monthly=${toString cfg.borgBackupExpiryMonthly} \
@@ -345,22 +349,84 @@ in
           }
         '';
 
+      # Keeps track of what went wrong in a backup, so the mail and the exit code can tell
+      shellScriptResult =
+        # bash
+        ''
+          LOGFILE="${cfg.borgBackupLogPath}"
+          # Backups of other hosts can run at the same time as our own
+          if [ "$BORG_HOST" != "${hostName}" ]; then
+            LOGFILE="''${LOGFILE%.log}-$BORG_HOST.log"
+          fi
+
+          BACKUP_WARNED=""
+          BACKUP_FAILED=""
+
+          # Usage: borg_step <borg args>. Only returns non-zero if borg failed, not when it
+          # finished with warnings, like a file that changed while it was being read.
+          function borg_step() {
+            local rc=0
+            borg "$@" || rc=$?
+            case $rc in
+              0) return 0 ;;
+              1 | 1[01][0-9] | 12[0-7])
+                echo "borg $1 finished with warnings (exit code $rc)"
+                BACKUP_WARNED=1
+                return 0
+                ;;
+              *)
+                echo "borg $1 FAILED (exit code $rc)"
+                BACKUP_FAILED=1
+                return 1
+                ;;
+            esac
+          }
+
+          # Prunes, unless this backup is bad. A job that keeps making bad backups would
+          # otherwise push out the good ones.
+          function prune_backups() {
+            if grep -q "^Number of files: 0$" "$LOGFILE"; then
+              echo "FAILED: the backup is empty"
+              BACKUP_FAILED=1
+            fi
+            if [ -n "$BACKUP_FAILED" ]; then
+              echo "Not pruning older backups"
+              return
+            fi
+            # NOTE: --glob-archives works like a tag, so we can rename pinned backups with a none matching prefix like pinned-...
+            #shellcheck disable=SC2086
+            borg_step prune --remote-path "$BORG_REMOTE_PATH" -v --list "$BORG_REMOTE" --glob-archives "$BORG_HOST-*" $BORG_EXPIRY || true
+          }
+
+          function finish_backup() {
+            if [ -n "$BACKUP_FAILED" ]; then
+              cat "$LOGFILE" >&2
+              (email_results "Backup FAILED")
+              exit 1
+            elif [ -n "$BACKUP_WARNED" ]; then
+              email_results "Backup finished with warnings"
+            else
+              email_results "Backup succeeded"
+            fi
+          }
+        '';
+
       shellScriptCheckLock =
         # bash
         ''
-          if ! ${lib.getBin borg-backup-list}/bin/borg-backup-list > /dev/null 2>$LOGFILE; then
+          if ! ${lib.getBin borg-backup-list}/bin/borg-backup-list > /dev/null 2>"$LOGFILE"; then
             reason="the repo can't be opened"
-            if grep -q "Failed to create/acquire the lock" $LOGFILE; then
+            if grep -q "Failed to create/acquire the lock" "$LOGFILE"; then
               # For now we don't auto-break the lock, but notify the user to do so
               #borg-backup-break-lock
-              echo "Run borg-backup-break-lock to break the lock" >> $LOGFILE
+              echo "Run borg-backup-break-lock to break the lock" >> "$LOGFILE"
               reason="lock acquisition failure"
             fi
-            cat $LOGFILE >&2
+            cat "$LOGFILE" >&2
             (email_results "Backup failed: $reason")
             exit 1
           fi
-          echo > $LOGFILE
+          echo > "$LOGFILE"
         '';
 
       borg-backup-test-email = pkgs.writeShellApplication {
@@ -397,7 +463,7 @@ in
             ${shellScriptHelpers}
             ${shellScriptEmail}
             parse_args "0" "$@"
-            LOGFILE="${cfg.borgBackupLogPath}"
+            ${shellScriptResult}
 
             # Configure a new backup if one doesn't already exist
             # Redirect errors to avoid confusing with constant "A repo already exists at" spam
@@ -407,24 +473,26 @@ in
 
             function borg_backup() {
               MOUNTDIR=$(mktemp -d)
-              mount -t btrfs -o subvol=/ "$BORG_BTRFS_VOLUME" "$MOUNTDIR"
+              if ! mount -t btrfs -o subvol=/ "$BORG_BTRFS_VOLUME" "$MOUNTDIR"; then
+                BACKUP_FAILED=1
+                return
+              fi
               BACKUP_PATH="$MOUNTDIR/$BORG_BTRFS_SUBVOLUME"
               # Borg doesn't let you specify the source parent folder that you
               # want to recover, we enter the temp folder to prevent it from
               # showing up while doing recoveries
               cd "$BACKUP_PATH"
               #shellcheck disable=SC2086
-              if borg create --remote-path $BORG_REMOTE_PATH -v --stats --exclude-caches "$BORG_REMOTE::$BORG_BACKUP_NAME" $PWD \
+              if borg_step create --remote-path $BORG_REMOTE_PATH -v --stats --exclude-caches "$BORG_REMOTE::$BORG_BACKUP_NAME" $PWD \
                 --exclude-if-present .nobackup \
                 --exclude-from ${borgExcludesFile}; then
-                # NOTE: --glob-archives works like a tag, so we can rename pinned backups with a none matching prefix like pinned-...
-                borg prune --remote-path $BORG_REMOTE_PATH -v --list "$BORG_REMOTE" --glob-archives "$BORG_HOST-*" $BORG_EXPIRY
+                prune_backups
               fi
               cd -
               umount "$MOUNTDIR"
             }
-            borg_backup >$LOGFILE 2>&1
-            email_results
+            borg_backup >"$LOGFILE" 2>&1
+            finish_backup
           '';
       };
 
@@ -445,7 +513,7 @@ in
             ${shellScriptHelpers}
             ${shellScriptEmail}
             parse_args "0" "$@"
-            LOGFILE="${cfg.borgBackupLogPath}"
+            ${shellScriptResult}
 
             # Configure a new backup if one doesn't already exist
             borg-backup-init 2>/dev/null 1>&2 || true
@@ -465,6 +533,13 @@ in
             }
 
             function borg_backup() {
+                for path in $BORG_BACKUP_PATHS; do
+                    if [ ! -e "$path" ]; then
+                        echo "FAILED: $path does not exist"
+                        BACKUP_FAILED=1
+                    fi
+                done
+
                 # samba mounts that we want to exclude from the backup
                 MOUNT_EXCLUDES=()
                 for MOUNT in $(mount | grep -i cifs | cut -d" " -f3); do
@@ -475,15 +550,15 @@ in
                 done
                 # FIXME(borg): Add a check to see if we need to run borg init
                 #shellcheck disable=SC2096,SC2068,SC2086
-                if borg create --remote-path $BORG_REMOTE_PATH -v --stats --exclude-caches "$BORG_REMOTE::$BORG_BACKUP_NAME" \
+                if borg_step create --remote-path $BORG_REMOTE_PATH -v --stats --exclude-caches "$BORG_REMOTE::$BORG_BACKUP_NAME" \
                   $BORG_BACKUP_PATHS \
                   --exclude-from <(excludes) \
                   ''${MOUNT_EXCLUDES[@]}; then
-                  borg prune --remote-path $BORG_REMOTE_PATH -v --list "$BORG_REMOTE" --glob-archives "$BORG_HOST-*" $BORG_EXPIRY
+                  prune_backups
                 fi
               }
-            borg_backup >$LOGFILE 2>&1
-            email_results
+            borg_backup >"$LOGFILE" 2>&1
+            finish_backup
           '';
       };
 
