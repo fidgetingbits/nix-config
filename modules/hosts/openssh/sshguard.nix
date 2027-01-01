@@ -9,6 +9,10 @@
       blocktime = time.hours 1;
       detection_time = time.days 2;
       blacklist_threshold = 30; # 3 strikes
+      services = [
+        "sshd-session"
+        "sshd"
+      ];
     };
   systemd.services.sshguard.serviceConfig = {
     TimeoutStopSec = "2s"; # Default is 1m30s and holds up restart
