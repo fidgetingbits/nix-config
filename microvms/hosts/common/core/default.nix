@@ -32,6 +32,7 @@ in
   imports = [
     inputs.microvm.nixosModules.microvm
     inputs.home-manager.nixosModules.home-manager
+    (lib.custom.relativeToRoot "modules/hosts/auto/systemd-checks.nix")
   ];
 
   config = {

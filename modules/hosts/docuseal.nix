@@ -36,13 +36,17 @@ in
       #secretKeyBaseFile = "/%d/docusealSecret";
       secretKeyBaseFile = "/run/credentials/docuseal.service/docusealSecret";
     };
-    ${namespace}.services.nginxProxy.services = mkIf cfg.useProxy [
-      {
-        subDomain = "docuseal";
-        port = servicePort;
-        ssl = false;
-      }
-    ];
+    ${namespace} = {
+      services.nginxProxy.services = mkIf cfg.useProxy [
+        {
+          subDomain = "docuseal";
+          port = servicePort;
+          ssl = false;
+        }
+      ];
+      # nixpkgs sets a relative path, which systemd skips
+      systemdChecks.ignore."docuseal.service" = [ "EnvironmentFile" ];
+    };
 
     environment = lib.optionalAttrs config.introdus.impermanence.enable {
       persistence = {

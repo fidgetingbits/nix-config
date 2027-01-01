@@ -245,6 +245,12 @@
       flake = false;
     };
 
+    # Only the library, which checks systemd units in modules/hosts/auto/systemd-checks.nix
+    systemd-nix = {
+      url = "github:lucperkins/systemd.nix";
+      flake = false;
+    };
+
     disko = {
       url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";
