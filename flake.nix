@@ -182,7 +182,8 @@
                 formatter
                 ;
             }
-            // import ./checks/eval-hosts.nix { inherit self pkgs lib; };
+            // import ./checks/eval-hosts.nix { inherit self pkgs lib; }
+            // import ./checks/host-configs.nix { inherit self pkgs lib; };
           inherit formatter;
           devShells = import ./shell.nix {
             inherit
