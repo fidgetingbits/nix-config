@@ -25,6 +25,7 @@
     useAtticCache = true;
     useLanBuildServers = true;
     useYubikey = true;
+    useLanBuilders = false; # NOTE: Use only when network is slow
 
     # Desktop
     useWayland = true;
