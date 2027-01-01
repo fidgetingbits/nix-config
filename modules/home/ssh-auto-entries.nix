@@ -91,6 +91,8 @@ in
 
   config =
     let
+      # Reading another host's config here would evaluate all of its modules
+      inherit (outputs.lib) hostSpecs;
       isCoreHost = n: ((n != "iso") && !(lib.hasSuffix "Minimal" n));
       nixosHostNames =
         outputs.nixosConfigurations
@@ -100,8 +102,8 @@ in
 
       nixosHostsUnlockable =
         (
-          outputs.nixosConfigurations
-          |> lib.filterAttrs (name: host: (isCoreHost name) && host.config.services.remoteLuksUnlock.enable)
+          hostSpecs
+          |> lib.filterAttrs (name: spec: (isCoreHost name) && spec.useRemoteUnlock)
           |> lib.attrNames
         )
         ++ cfg.unlockableHosts;
@@ -163,7 +165,7 @@ in
             Match = "host ${host},${host}.${osConfig.hostSpec.domain}";
             HostName = "${host}.${osConfig.hostSpec.domain}";
             Port = osConfig.hostSpec.networking.ports.tcp.ssh;
-            User = outputs.nixosConfigurations.${host}.config.hostSpec.primaryUsername or cfg.defaultUser;
+            User = hostSpecs.${host}.primaryUsername or cfg.defaultUser;
           };
         })
         |> lib.attrsets.mergeAttrsList;
@@ -189,7 +191,7 @@ in
               # Same known_hosts entry as the public address
               HostKeyAlias = if port == 22 then publicName else "[${publicName}]:${toString port}";
               Port = port;
-              User = outputs.nixosConfigurations.${host}.config.hostSpec.primaryUsername or cfg.defaultUser;
+              User = hostSpecs.${host}.primaryUsername or cfg.defaultUser;
             };
           }
         )

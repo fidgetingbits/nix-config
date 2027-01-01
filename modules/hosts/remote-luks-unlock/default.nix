@@ -14,7 +14,10 @@ in
 {
   options = {
     services.remoteLuksUnlock = {
-      enable = lib.mkEnableOption "Boot-time remote LUKS decrypt unlock service";
+      enable = lib.mkEnableOption "Boot-time remote LUKS decrypt unlock service" // {
+        default = config.hostSpec.useRemoteUnlock;
+        defaultText = lib.literalExpression "config.hostSpec.useRemoteUnlock";
+      };
       unlockOnly = lib.mkOption {
         type = lib.types.bool;
         default = true;

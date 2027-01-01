@@ -12,6 +12,7 @@ in
     wifi = true;
     useNeovimTerminal = true;
     isImpermanent = true;
+    useRemoteUnlock = true;
     isProduction = true;
     isAutoStyled = true;
     isDevelopment = true;

@@ -18,6 +18,7 @@
     isDevelopment = false;
     isIntrodusDev = false;
     isImpermanent = true;
+    useRemoteUnlock = true;
 
     defaultDesktop = "umbriel";
     useWayland = true;

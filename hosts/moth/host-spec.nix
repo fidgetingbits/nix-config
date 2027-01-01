@@ -15,6 +15,7 @@
     isRemote = lib.mkForce true;
     isServer = lib.mkForce true;
     isImpermanent = lib.mkForce true;
+    useRemoteUnlock = true;
     isAutoStyled = lib.mkForce false;
     useWindowManager = lib.mkForce false;
 

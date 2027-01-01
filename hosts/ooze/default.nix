@@ -124,10 +124,7 @@ in
 
   boot.initrd.availableKernelModules = [ "r8169" ];
 
-  services.remoteLuksUnlock = {
-    enable = true;
-    sealWithTpm = true;
-  };
+  services.remoteLuksUnlock.sealWithTpm = true;
 
   services.dyndns = {
     enable = true;

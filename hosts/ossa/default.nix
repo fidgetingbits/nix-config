@@ -75,10 +75,7 @@
       ;
   };
 
-  services.remoteLuksUnlock = {
-    enable = true;
-    sealWithTpm = true;
-  };
+  services.remoteLuksUnlock.sealWithTpm = true;
 
   #  virtualisation.appvm = {
   #    enable = true;

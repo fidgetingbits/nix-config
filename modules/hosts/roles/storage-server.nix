@@ -18,7 +18,6 @@
         interval = lib.mkDefault "monthly"; # The raids use nvmes
       };
       remoteLuksUnlock = {
-        enable = lib.mkDefault true;
         notify.to = lib.mkDefault config.hostSpec.email.${config.hostSpec.hostName}.alerts;
         ssh.users = [
           "aa"

@@ -118,6 +118,21 @@
       hosts = lib.attrNames (
         lib.filterAttrs (name: type: type == "directory" && name != "common") (lib.readDir ./hosts)
       );
+
+      # hostSpec of every host, without evaluating the rest of its config. Use this
+      # instead of nixosConfigurations.<host>.config.hostSpec to look at other hosts
+      hostSpecs = lib.genAttrs hosts (
+        host:
+        (lib.evalModules {
+          specialArgs = commonSpecialArgs;
+          modules = [
+            "${introdus}/modules/nixos/host-spec.nix"
+            ./modules/hosts/host-spec.nix
+            ./hosts/${host}/host-spec.nix
+            { options.assertions = lib.mkOption { type = lib.types.listOf lib.types.raw; }; }
+          ];
+        }).config.hostSpec
+      );
     in
     flake-parts.lib.mkFlake { inherit inputs; } {
       flake = {
@@ -125,7 +140,12 @@
           inherit inputs lib secrets;
         };
         lib = {
-          inherit mkHost customLib secrets;
+          inherit
+            mkHost
+            customLib
+            secrets
+            hostSpecs
+            ;
         };
         nixosConfigurations = mkHostConfigs hosts;
       };

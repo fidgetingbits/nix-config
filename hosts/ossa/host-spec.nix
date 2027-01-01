@@ -18,6 +18,7 @@
     rocmTarget = "gfx1150";
 
     isImpermanent = true;
+    useRemoteUnlock = true;
 
     # Functionality
     useNeovimTerminal = true;

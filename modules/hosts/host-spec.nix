@@ -34,6 +34,11 @@
           type = lib.types.attrsOf lib.types.anything;
           description = "An attribute set of networking information";
         };
+        useRemoteUnlock = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = "Indicate a host whose LUKS disk can be unlocked over ssh at boot";
+        };
         wifi = lib.mkOption {
           type = lib.types.bool;
           default = false;
