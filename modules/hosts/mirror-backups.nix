@@ -95,10 +95,17 @@ let
         # Loop over each collections folder and sync each sub folder
         # shellcheck disable=SC2043
         for collection in ${collectionFolders}; do
+          found=0
           while IFS= read -r -d "" folder
           do
             folders+=("$collection/$folder")
+            found=1
           done < <(find "${cfg.folders.source.base}/$collection" -mindepth 1 -maxdepth 1 -type d -printf "%P\0")
+          if [ "$found" = 0 ]; then
+            echo "Nothing to mirror in ${cfg.folders.source.base}/$collection" | tee "$mirror_log" >&2
+            mail_results "failed, $collection is missing or empty" "$mirror_log"
+            exit 1
+          fi
         done
 
         # Loop over each folder and copy it
