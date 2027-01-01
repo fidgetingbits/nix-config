@@ -123,7 +123,8 @@
           default = true;
           description = ''
             Whether nix uses the LAN's build machines and atticd cache, on hosts that
-            have distributed-builds or useAtticCache enabled
+            have distributed-builds or useAtticCache enabled, and the regional mirror
+            of cache.nixos.org
           '';
         };
         wallpaper = lib.mkOption {
