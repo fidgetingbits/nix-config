@@ -17,6 +17,7 @@ in
       # minimal install small.
       "modules/hosts/auto-styling.nix"
       "modules/hosts/host-spec.nix"
+      "modules/hosts/initrd-tpm-credentials.nix" # Declares options that remote-luks-unlock sets
       "modules/hosts/keyd.nix"
       "modules/hosts/monitors.nix"
       "modules/hosts/nginx-proxy.nix"
