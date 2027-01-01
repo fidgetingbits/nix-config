@@ -15,6 +15,7 @@ let
     tpmCfg.enable
     && lib.custom.tpmPublicKey hostName "builder" != null
     && lib.custom.nixSigningKey hostName != null;
+  offload = ready && config.hostSpec.useLanBuildServers;
 in
 {
   options.${namespace}.distributed-builds.enable =
@@ -26,7 +27,7 @@ in
       + "nix-secrets (just tpm-pubkeys / just nix-signing-key); building locally until then"
     );
 
-    nix.distributedBuilds = ready;
+    nix.distributedBuilds = offload;
     nix.settings = {
       builders-use-substitutes = true;
       fallback = true;
@@ -95,7 +96,7 @@ in
           # }
         ];
       in
-      lib.optionals ready (lib.filter (m: m.hostName != config.networking.hostName) buildMachines);
+      lib.optionals offload (lib.filter (m: m.hostName != config.networking.hostName) buildMachines);
 
     sops.secrets = lib.optionalAttrs ready {
       "keys/nix-signing" = {

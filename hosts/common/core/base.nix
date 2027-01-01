@@ -170,7 +170,7 @@
   services.gnome.gnome-keyring.enable = config.hostSpec.useWindowManager;
 
   "${namespace}" = {
-    attic-client.enable = config.hostSpec.useAtticCache;
+    attic-client.enable = config.hostSpec.useAtticCache && config.hostSpec.useLanBuildServers;
   };
 
   # backup mirror assumes users is a shared gid across hosts, so hardcode it in case nixos ever changes the default

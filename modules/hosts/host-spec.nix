@@ -118,6 +118,14 @@
           default = false;
           description = "Indicate a host that uses LAN atticd for caching";
         };
+        useLanBuildServers = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = ''
+            Whether nix uses the LAN's build machines and atticd cache, on hosts that
+            have distributed-builds or useAtticCache enabled
+          '';
+        };
         wallpaper = lib.mkOption {
           type = lib.types.path;
           default = "${inputs.nix-assets}/images/wallpapers/jigglypuff.webp";

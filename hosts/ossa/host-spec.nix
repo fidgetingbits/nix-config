@@ -23,6 +23,7 @@
     # Functionality
     useNeovimTerminal = true;
     useAtticCache = true;
+    useLanBuildServers = true;
     useYubikey = true;
 
     # Desktop
