@@ -82,7 +82,6 @@ in
         after = [ "network-online.target" ];
         requires = [ "network-online.target" ];
         timerConfig = {
-          Persistent = true;
           OnBootSec = "1min";
           OnUnitInactiveSec = "${lib.toString cfg.interval}";
         };
