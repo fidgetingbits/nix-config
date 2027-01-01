@@ -29,6 +29,10 @@ DEST_HOST=moth
 DEST_ADDRESS=${DEST_ADDRESS:-$DEST_HOST} # VPN address, from the nix package
 DEST_FOLDER="/mnt/storage/mirror/aa/"
 
+# Give up after this many failures in a row
+MAX_FAILURES=20
+RETRY_DELAY=${RETRY_DELAY:-60}
+
 COMPACT=""
 case "${1:-}" in
 "") ;;
@@ -165,8 +169,11 @@ DEST_SSH="ssh -o port=\$DEST_PORT -o HostKeyAlias=$DEST_HOST ${sshArgs[*]} -o Ba
 # from other servers. This means in order to use --delete, we must iterate over each
 # sub directory
 
+found=0
+status=0
 for sub in \$(find "$SOURCE_FOLDER" -mindepth 1 -maxdepth 1 -type d -printf "%P\n"); do
     echo "Processing collection subfolder: \$sub"
+    found=1
 
     # e.g., /mnt/storage/mirror/aa/ossa
     DEST_SUBFOLDER="${DEST_FOLDER%/}/\$sub"
@@ -189,8 +196,16 @@ for sub in \$(find "$SOURCE_FOLDER" -mindepth 1 -maxdepth 1 -type d -printf "%P\
         --chmod=Dg+srwx,Fg+rw,o-rwx \
         -e "\$DEST_SSH" \
         "$SOURCE_FOLDER/\$sub/" \
-        "$DEST_USER@127.0.0.1:\$DEST_SUBFOLDER"
+        "$DEST_USER@127.0.0.1:\$DEST_SUBFOLDER" || {
+        # 24 is only that a host cleaned up its repo in the meantime
+        [ \$? = 24 ] || {
+            echo "FAILED: \$sub"
+            status=1
+        }
+    }
 done
+[ \$found = 1 ] || { echo "FAILED: nothing in $SOURCE_FOLDER"; exit 1; }
+exit \$status
 EOF
 
 runScp "$tmp_dir/$FILENAME" "$SOURCE:$FILENAME"
@@ -210,14 +225,39 @@ EOF
     exit 1
 fi
 
-# Run the rsync command on the source host in a loop until it completes
-# FIXME: This might not always fail in a way we want it to repeat
+# Run the rsync command on the source host in a loop until it completes. A long copy can
+# lose its connection many times, so that only counts as a failure if it happens quickly.
 # ForwardAgent lets the synology's ssh to moth sign with our key, without the
 # key itself leaving this host
+mirror_log="$tmp_dir/mirror.log"
+failures=0
+attempt_started=$SECONDS
 until port=$(randomPort) &&
-    runWithTunnel "$port" -o ForwardAgent=yes "$SOURCE" "DEST_PORT=$port sh < $FILENAME"; do
-    echo "Connection lost, retrying..."
-    sleep 10 # Maybe to cool down disks if connection loss was related? Because of moth historical heat issues...
+    runWithTunnel "$port" -o ForwardAgent=yes "$SOURCE" "DEST_PORT=$port sh < $FILENAME" 2>&1 | tee "$mirror_log"; do
+    # 255 is ssh itself, anything else comes from the script on the synology
+    if [ $? = 255 ] && [ $((SECONDS - attempt_started)) -gt 600 ]; then
+        failures=0
+    else
+        failures=$((failures + 1))
+    fi
+    if [ "$failures" -ge "$MAX_FAILURES" ]; then
+        echo "ERROR: Giving up, mirroring failed $failures times in a row"
+        msmtp -t <<EOF
+To: ${RECIPIENTS:-}
+From: ${DELIVERER:-}
+Subject: [$(hostname): mirror]: Mirroring backups from $SOURCE_HOST to $DEST_HOST FAILED$compact_result
+
+Gave up after $failures failed attempts in a row. Started at $STARTED. The end of the last attempt:
+
+$(tail -c 5000 "$mirror_log" | tr '\r' '\n')
+
+$(cat "$compact_log" 2>/dev/null || true)
+EOF
+        exit 1
+    fi
+    echo "Mirroring failed or lost its connection, retrying..."
+    sleep "$RETRY_DELAY" # Maybe to cool down disks if connection loss was related? Because of moth historical heat issues...
+    attempt_started=$SECONDS
 done
 
 ENDED=$(date "+%Y-%m-%d %H:%M:%S")
