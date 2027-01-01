@@ -31,10 +31,11 @@ let
     text =
       # bash
       ''
-        # errexit would abort on a non-zero smartctl before the standby check
+        # errexit would abort on a non-zero smartctl before the standby check. Standby is
+        # 3 here, because the default of 2 also means that the drive couldn't be opened
         rc=0
-        SMARTCTL_OUTPUT=$(smartctl --json=c --nocheck=standby -A "/dev/disk/by-id/$1") || rc=$?
-        if [[ "$rc" = "2" ]]; then
+        SMARTCTL_OUTPUT=$(smartctl --json=c --nocheck=standby,3 -A "/dev/disk/by-id/$1") || rc=$?
+        if [[ "$rc" = "3" ]]; then
             echo "STANDBY"
             exit 0
         fi
@@ -52,10 +53,11 @@ let
     text =
       # bash
       ''
-        # errexit would abort on a non-zero smartctl before the standby check
+        # errexit would abort on a non-zero smartctl before the standby check. Standby is
+        # 3 here, because the default of 2 also means that the drive couldn't be opened
         rc=0
-        SMARTCTL_OUTPUT=$(smartctl --json=c --nocheck=standby -H "/dev/disk/by-id/$1") || rc=$?
-        if [[ "$rc" = "2" ]]; then
+        SMARTCTL_OUTPUT=$(smartctl --json=c --nocheck=standby,3 -H "/dev/disk/by-id/$1") || rc=$?
+        if [[ "$rc" = "3" ]]; then
             echo "STANDBY"
             exit 0
         fi
@@ -149,14 +151,13 @@ let
       ''
         FAILED_SERVICES=$(systemctl \
           --failed \
-          --type=service \
           --output=json \
           --no-pager \
           | jq -r '.[] | select((.active // "") == "failed" or (.sub // "") == "failed") | .unit'
         )
 
         if [[ -n "$FAILED_SERVICES" ]]; then
-          echo "Failed systemd services detected:"
+          echo "Failed systemd units detected:"
           echo "$FAILED_SERVICES"
           exit 1
         fi
@@ -176,7 +177,7 @@ let
     text =
       # bash
       ''
-        btrfs scrub status "$1" | awk '/uncorrectable/ {if ($2 > 0) exit 1}'
+        btrfs scrub status "$1" | awk '/Uncorrectable:/ {if ($2 > 0) exit 1}'
       '';
   };
 in
@@ -306,7 +307,7 @@ in
             enable = lib.mkOption {
               default = true;
               type = lib.types.bool;
-              description = "Enables failed systemd services check";
+              description = "Enables the check for failed systemd units";
             };
             interval = mkInterval {
               # Every 60 minutes
