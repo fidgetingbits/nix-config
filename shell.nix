@@ -6,10 +6,18 @@
   lib,
   ...
 }:
+let
+  # New enough to get memory management improvements
+  nix = pkgs.unstable.nixVersions.git;
+  iets = inputs.iets.packages.${pkgs.stdenv.hostPlatform.system}.default;
+in
 {
   default = pkgs.mkShell {
     # Nix utility settings
     NIX_CONFIG = "extra-experimental-features = nix-command flakes pipe-operators";
+
+    # iets defaults to 4 threads. Its docs measure no gain past 6
+    IETS_WORKERS = "6";
 
     # Bootstrap script settings
     BOOTSTRAP_USER = "aa";
@@ -54,12 +62,17 @@
       ++ [
         # introdus script for rebuilding a remote/local hosts
         # with optional per-host locking support
-        (pkgs.introdus.rebuild-host.overrideAttrs (_: {
-          perHostLocks = true;
-        }))
-        # New enough to get memory management improvements
-        pkgs.unstable.nixVersions.git
-        inputs.iets.packages.${pkgs.stdenv.hostPlatform.system}.default
+        # and evaluation by iets, which runs the real nix for what it can't do
+        (
+          (pkgs.introdus.rebuild-host.override {
+            nix = inputs.iets.lib.mkClassic pkgs iets nix;
+          }).overrideAttrs
+            (_: {
+              perHostLocks = true;
+            })
+        )
+        nix
+        iets
       ];
 
     shellHook =

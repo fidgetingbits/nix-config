@@ -123,15 +123,25 @@ eval HOST=`hostname`: (guard-private-host HOST)
     set -euo pipefail
     lock=locks/{{ HOST }}.lock
     [ -f "$lock" ] || lock=locks/$(hostname).lock
-    for attr in {{ HOST }} {{ HOST }}Minimal; do
-        [ "$attr" = isoMinimal ] && continue
-        printf '%-14s ' "$attr"
-        NIXPKGS_ALLOW_UNFREE=1 REPO_PATH=$(pwd) nix eval --raw \
+    export NIXPKGS_ALLOW_UNFREE=1 REPO_PATH=$(pwd)
+    # iets is several times faster than nix, but doesn't take every nix flag. If it
+    # fails, nix has the last word
+    eval_attr() {
+        if [ -z "${EVAL_ARGS-}" ] && command -v iets >/dev/null; then
+            iets eval --raw --impure --reference-lock-file "$lock" "$1" && return
+            echo "iets failed, trying nix" >&2
+        fi
+        nix eval --raw \
             --impure \
             --no-write-lock-file \
             --reference-lock-file "$lock" \
             ${EVAL_ARGS-} \
-            ".#nixosConfigurations.${attr}.config.system.build.toplevel.drvPath"
+            "$1"
+    }
+    for attr in {{ HOST }} {{ HOST }}Minimal; do
+        [ "$attr" = isoMinimal ] && continue
+        printf '%-14s ' "$attr"
+        eval_attr ".#nixosConfigurations.${attr}.config.system.build.toplevel.drvPath"
         echo
     done
 
