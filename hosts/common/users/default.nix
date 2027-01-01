@@ -105,6 +105,10 @@ in
           secrets
           ;
       };
+      # Generating home-configuration.nix(5) is slow and happens once per user, see
+      # https://nix-community.github.io/home-manager/options.xhtml instead
+      sharedModules = [ { manual.manpages.enable = false; } ];
+
       # Add all non-root users to home-manager
       users =
         (lib.mergeAttrsList (

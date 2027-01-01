@@ -47,6 +47,7 @@ in
           namespace
           ;
       };
+      sharedModules = [ { manual.manpages.enable = false; } ]; # Slow to generate
       users.${user} = {
         imports = map lib.custom.relativeToRoot [
           "microvms/home/common/core"
