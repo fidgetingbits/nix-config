@@ -157,7 +157,7 @@ FILENAME="rsync.sh"
 cat >>"$tmp_dir"/rsync.sh <<EOF
 set -x
 exec {LOCKFD}>~/"$LOCK".lock
-if ! flock -n $LOCKFD; then
+if ! flock -n \$LOCKFD; then
     echo "Another copy of $TOOL is running; exiting"
     exit 1
 fi
@@ -203,7 +203,8 @@ for sub in \$(find "$SOURCE_FOLDER" -mindepth 1 -maxdepth 1 -type d -printf "%P\
             status=1
         }
     }
-done
+    # This script is read from stdin, so don't let ssh take the rest of it
+done </dev/null
 [ \$found = 1 ] || { echo "FAILED: nothing in $SOURCE_FOLDER"; exit 1; }
 exit \$status
 EOF

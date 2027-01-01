@@ -26,7 +26,7 @@ let
     text =
       # bash
       ''
-        export RECIPIENTS=${lib.concatStringsSep ", " config.hostSpec.email.olanAdmins};
+        export RECIPIENTS=${lib.escapeShellArg (lib.concatStringsSep ", " config.hostSpec.email.olanAdmins)};
         export DELIVERER=${config.hostSpec.email.notifier};
         export SSH_PORT=${toString config.hostSpec.networking.ports.tcp.ssh};
         export DEST_ADDRESS=${config.hostSpec.networking.subnets.o-lan.wg-subnet.hosts.moth.ip};
