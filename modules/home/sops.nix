@@ -143,6 +143,9 @@ in
     home.sessionVariables = lib.mkIf useFido2 { SOPS_AGE_KEY_CMD = lib.getExe sopsAgeIdentity; };
     # The unit decrypts with age.keyFile. With this variable set, sops would also
     # run the command (a slow YubiKey scan) once per recipient of every file.
-    systemd.user.services.sops-nix.Service.UnsetEnvironment = lib.mkIf useFido2 [ "SOPS_AGE_KEY_CMD" ];
+    # sops-nix only defines the unit for users with secrets.
+    systemd.user.services = lib.mkIf (useFido2 && config.sops.secrets != { }) {
+      sops-nix.Service.UnsetEnvironment = [ "SOPS_AGE_KEY_CMD" ];
+    };
   };
 }
