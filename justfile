@@ -4,6 +4,9 @@ import 'just/base.just'
 
 private_hosts := "twig"
 
+# Flake inputs that are local checkouts (path: urls in flake.nix)
+path_inputs := "introdus fidgetingvim nix-secrets"
+
 # Update commonly changing flakes and prep for a build
 [private]
 rebuild-pre HOST=`hostname`:
@@ -124,6 +127,17 @@ eval HOST=`hostname`: (guard-private-host HOST)
     lock=locks/{{ HOST }}.lock
     [ -f "$lock" ] || lock=locks/$(hostname).lock
     export NIXPKGS_ALLOW_UNFREE=1 REPO_PATH=$(pwd)
+    # Any change in the checkouts behind the path inputs breaks their hash in the lock.
+    # Lock them again in a temporary file, to evaluate what a rebuild would use
+    if [ -z "${EVAL_ARGS-}" ]; then
+        tmp=$(mktemp -d)
+        trap 'rm -rf "$tmp"' EXIT
+        nix flake update --quiet \
+            --reference-lock-file "$lock" \
+            --output-lock-file "$tmp/flake.lock" \
+            {{ path_inputs }}
+        lock=$tmp/flake.lock
+    fi
     # iets is several times faster than nix, but doesn't take every nix flag. If it
     # fails, nix has the last word
     eval_attr() {
