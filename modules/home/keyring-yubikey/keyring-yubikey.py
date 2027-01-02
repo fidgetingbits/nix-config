@@ -35,6 +35,9 @@ from jeepney.io.blocking import open_dbus_connection
 DATA_DIR = Path(os.environ["KEYRING_YUBIKEY_DIR"])
 IDENTITIES = DATA_DIR / "identities.txt"
 PASSWORD = DATA_DIR / "password.age"
+KEYRING_FILE = DATA_DIR.parent / "keyrings/login.keyring"
+# The keyring as it was the last time that the password opened it
+KEYRING_COPY = DATA_DIR / "login.keyring"
 
 SECRETS = "org.freedesktop.secrets"
 SERVICE = "org.freedesktop.Secret.Service"
@@ -515,7 +518,13 @@ def unlock_with_touch(serials):
         password = decrypt_patiently(PASSWORD.read_bytes(), names, keys)
     # Someone may have typed the password in the meantime
     if keyring.locked():
+        content = KEYRING_FILE.read_bytes() if KEYRING_FILE.exists() else None
         keyring.unlock(password)
+        if content:
+            try:
+                write_private(KEYRING_COPY, content)
+            except OSError as e:
+                print(f"Couldn't copy the keyring: {e}", file=sys.stderr)
     print("The keyring is open")
     return [password, *keyring.stored_passwords()]
 

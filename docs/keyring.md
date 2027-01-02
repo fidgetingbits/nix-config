@@ -44,5 +44,14 @@ Other keyrings than the login one have their own passwords. They open with the
 same touch once "Automatically unlock this keyring whenever I'm logged in" was
 ticked in their popup.
 
-If the current password of the login keyring is lost, its secrets are too. Move
+Each time the touch opens the keyring, a copy of it from just before is kept in
+`~/.local/share/keyring-yubikey/login.keyring`. If the keyring stops accepting its
+password, put that copy back and reboot. Secrets saved since that login are lost:
+
+```bash
+mv ~/.local/share/keyrings/login.keyring ~/login.keyring.broken
+cp ~/.local/share/keyring-yubikey/login.keyring ~/.local/share/keyrings/
+```
+
+Without a copy or a backup that opens, its secrets are lost. Move
 `~/.local/share/keyrings` away, reboot, and run the setup to make a new one.
