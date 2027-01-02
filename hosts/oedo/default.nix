@@ -25,7 +25,6 @@
     # libvirt.enable = true;
     # binaryninja.enable = true;
     # cynthion.enable = true;
-    printing.enable = true;
     saleae.enable = true;
     remote-builder.enable = true;
     services.backup = {
