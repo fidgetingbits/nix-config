@@ -89,7 +89,9 @@
       drivers = [
         "mt7925e"
       ];
-      configFile = lib.custom.relativeToRoot "secrets/wpa_supplicant-olan.conf";
+      # A string, so that the file is part of the system closure. The bootloader
+      # installer copies it into the initrd
+      configFile = "${lib.custom.relativeToRoot "secrets/wpa_supplicant-olan.conf"}";
     };
   };
 
