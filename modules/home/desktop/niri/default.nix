@@ -60,15 +60,17 @@ let
             # export NVIM_LOG_FILE=$HOME/nvim_debug.log
             NEOVIDE_APP_ID="$APP_ID" nvim-neovide -- -c 'lua require([[resession]]).load([[nix]])' &
 
-            # Poll for window creation (up to 2 seconds max)
-            for _ in $(seq 1 20); do
-                if niri msg --json windows | jq -e --arg app "$APP_ID" '.[] | select(.app_id == $app)' > /dev/null; then
-                    break
+            # Loading the session can take a while right after login, and the
+            # toggle fails until niriusd knows about the window, so keep trying
+            for _ in $(seq 1 600); do
+                if nirius scratchpad-toggle -a "$APP_ID" 2> /dev/null; then
+                    exit 0
                 fi
                 sleep 0.1
             done
 
-            nirius scratchpad-toggle -a "$APP_ID"
+            echo "No $APP_ID window after 60 seconds, so it isn't in the scratchpad" >&2
+            exit 1
         fi
       '';
   };
