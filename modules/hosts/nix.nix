@@ -160,7 +160,7 @@ in
             # Only local systems are used to build anything, so only include there
             !include ${config.sops.secrets."tokens/nix-access-tokens".path}
           ''}
-          ${lib.optionalString hostSpec.isRoaming ''
+          ${lib.optionalString (hostSpec.isRoaming && hostSpec.useLanBuildServers) ''
             # Roaming systems may not have access to builders or caches, and nix doesn't gracefully
             # handle when they are inaccessible. These overrides are dropped by a network
             # dispatcher script and selectively disable some settings
