@@ -22,7 +22,7 @@ in
 
     services.paperless = {
       enable = true;
-      database.createLocally = false; # We already have postgres setup on ooze
+      database.createLocally = false; # Uses SQLite in dataDir, not the postgres on ooze
       port = servicePort;
 
       # https://docs.paperless-ngx.com/configuration/
@@ -47,11 +47,9 @@ in
       persistence = {
         "${config.hostSpec.persistFolder}".directories = [
           {
-            directory = "/var/lib/private/paperless";
-            user = "nobody";
-            group = "nogroup";
+            directory = config.services.paperless.dataDir; # Database and documents
+            inherit (config.services.paperless) user group;
             mode = "u=rwx,g=r-x,o=";
-            # mode = "0700";
           }
         ];
       };
