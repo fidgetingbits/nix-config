@@ -23,9 +23,8 @@
     # Functionality
     useNeovimTerminal = true;
     useAtticCache = true;
-    useLanBuildServers = true;
+    useLanBuildServers = false; # NOTE: Use only when network is slow
     useYubikey = true;
-    useLanBuilders = false; # NOTE: Use only when network is slow
 
     # Desktop
     useWayland = true;
