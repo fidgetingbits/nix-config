@@ -97,6 +97,12 @@ in
       persistence."${config.hostSpec.persistFolder}" = {
         directories = [
           config.services.librechat.dataDir
+          {
+            directory = config.services.mongodb.dbpath; # Accounts and chats
+            user = config.services.mongodb.user;
+            group = config.users.users.${config.services.mongodb.user}.group;
+            mode = "0700";
+          }
         ];
       };
     };
